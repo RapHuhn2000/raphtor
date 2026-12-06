@@ -253,7 +253,7 @@ function createView(tab) {
 
   wc.setWindowOpenHandler(({ url: u }) => { createTab(u, true); return { action: 'deny' }; });
   wc.on('page-title-updated', (_e, t) => { tab.title = t; if (/^https?:/.test(tab.url)) addHistory(tab.url, t); push(); });
-  wc.on('page-favicon-updated', (_e, f) => { tab.favicon = f[0] || null; push(); });
+  wc.on('page-favicon-updated', (_e, f) => { tab.favicon = f[0] || faviconFor(wc.getURL()); if (f[0]) rememberFavicon(wc.getURL(), f[0]); push(); });
   wc.on('audio-state-changed', (e) => { tab.audible = e.audible; push(); });
   wc.on('found-in-page', (_e, r) => { tab.find = { active: r.activeMatchOrdinal, matches: r.matches }; push(); });
   wc.on('did-frame-finish-load', () => {
@@ -263,7 +263,7 @@ function createView(tab) {
   wc.on('did-finish-load', () => { if (/^https?:/.test(wc.getURL())) wc.executeJavaScript(DARK_SWITCHER).catch(() => {}); });
   wc.on('did-start-loading', () => { tab.loading = true; push(); });
   wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; push(); });
-  wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = null; tab.find = null; addHistory(u, wc.getTitle()); push(); });
+  wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = faviconFor(u); tab.find = null; addHistory(u, wc.getTitle()); push(); });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; push(); });
   wc.on('did-fail-load', (_e, code, desc, u, isMain) => {
     if (isMain && code !== -3 && code !== -20) {
@@ -321,11 +321,31 @@ function createView(tab) {
   return wc;
 }
 
+// Seiten-Symbole pro Webseite merken (bleiben nach Neustart, Ruhemodus und Seitenwechsel sichtbar)
+let faviconCache = null, favTimer = null;
+function faviconHost(u) { try { const p = new URL(u); return /^https?:$/.test(p.protocol) ? p.hostname : null; } catch (e) { return null; } }
+function faviconFor(u) {
+  const h = faviconHost(u); if (!h) return null;
+  if (!faviconCache) faviconCache = IS_PRIVATE ? {} : store.read('favicons.json', {});
+  return faviconCache[h] || null;
+}
+function rememberFavicon(u, icon) {
+  const h = faviconHost(u); if (!h || !/^https?:\/\//.test(icon)) return;
+  if (!faviconCache) faviconCache = IS_PRIVATE ? {} : store.read('favicons.json', {});
+  if (faviconCache[h] === icon) return;
+  faviconCache[h] = icon;
+  if (IS_PRIVATE) return;
+  const keys = Object.keys(faviconCache);
+  if (keys.length > 500) delete faviconCache[keys[0]];
+  clearTimeout(favTimer); favTimer = setTimeout(() => store.write('favicons.json', faviconCache), 3000);
+}
+
 function createTab(url, activate = true, opts = {}) {
   const id = nextId++;
   const tab = { id, view: null, title: '', url: '', favicon: null, loading: false, pinned: !!opts.pinned, muted: false, audible: false,
     group: opts.group || null, sleeping: false, lastActive: Date.now(), find: null };
   const target = url ? normalizeInput(url) : START_URL;
+  tab.favicon = faviconFor(target);
   if (opts.pinned) { const i = tabs.filter((t) => t.pinned).length; tabs.splice(i, 0, tab); } else tabs.push(tab);
   if (opts.lazy) { tab.sleeping = true; tab.url = target; }
   else { createView(tab).loadURL(target); }
