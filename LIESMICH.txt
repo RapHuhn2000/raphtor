@@ -1,0 +1,38 @@
+MEIN BROWSER (Electron / Chromium)
+==================================
+
+Installieren:  Mein-Browser-Setup-0.1.0.exe ausfuehren (legt Desktop- und Startmenue-Verknuepfung an)
+Ohne Installation:  MeinBrowser.exe in diesem Ordner starten (oder start.bat)
+
+Funktionen
+- Tabs: anheften, stummschalten (Lautsprecher-Symbol), Gruppen (Farben), Ruhemodus fuer inaktive Tabs,
+  Rechtsklick auf einen Tab = Menue. Beim Start werden die letzten Tabs wiederhergestellt.
+- Adressleiste mit Suche (immer Google), Stern = Lesezeichen (Strg+D), Lesezeichenleiste (Strg+Umschalt+B)
+- Verlauf (Strg+H), Downloads (Strg+J), Suche auf der Seite (Strg+F), Bild-in-Bild (Rechtsklick auf ein Video)
+- Startseite mit Uhr, Suchfeld und Schnellzugriffen; Akzentfarbe und Hintergrund einstellbar
+- Werbeblocker per DNS: AdGuard (dns.adguard.com, Standard), Control D oder eigener Pi-hole.
+  Zusaetzlich: Cookie-Banner werden abgelehnt/ausgeblendet, YouTube-Werbung wird uebersprungen,
+  Popups ohne Klick werden blockiert.
+- Datenschutz: Do-Not-Track, Global-Privacy-Control, WebRTC ohne lokale IP, Berechtigungen standardmaessig aus,
+  Warnung bei unverschluesselten Seiten, Phishing-Hinweis bei verdaechtigen Adressen, privates Fenster
+  (Strg+Umschalt+N), Cookies beim Beenden loeschen (pro Seite ausnehmbar).
+- Passwortmanager (Strg+Umschalt+P): AES-256-GCM, Schluessel per scrypt aus dem Master-Passwort.
+  Passwoerter werden beim Anmelden zum Speichern angeboten und per Klick auf das Feld ausgefuellt.
+  Passwortpruefung zeigt schwache und doppelte Passwoerter. Tresor sperrt nach 5 Minuten.
+- Profile: Menue (drei Punkte) -> Profile. Jedes Profil hat eigene Daten und einen eigenen Tresor.
+
+Einstellungen: Menue (drei Punkte) -> Einstellungen. Daten liegen in %APPDATA%\Mein Browser
+(Profile in %APPDATA%\Mein Browser\Profiles).
+
+Updates fuer Freunde
+1. Lege irgendwo im Netz (z. B. GitHub Pages / raw-Datei) eine version.json ab:
+   { "version": "0.2.0", "url": "https://.../Mein-Browser-Setup-0.2.0.exe", "notes": "Was ist neu" }
+2. Trage die Adresse unter Einstellungen -> Updates ein (bzw. gib den Freunden den Browser mit eingetragener Adresse).
+3. Der Browser prueft beim Start und alle 12 Stunden; bei einer hoeheren Version oeffnet "Herunterladen" den Link.
+
+Tastenkuerzel
+Strg+T neuer Tab | Strg+W Tab zu | Strg+Umschalt+T Tab wiederherstellen | Strg+L Adressleiste
+F5/Strg+R neu laden | Alt+Links/Rechts zurueck/vor | Strg+Tab Tabwechsel | Strg+Plus/Minus/0 Zoom
+F11 Vollbild | F12 Entwicklertools
+
+Gebaut von RapHuhn2000

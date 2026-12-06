@@ -1,0 +1,18 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+const call = (ch, ...a) => ipcRenderer.invoke('pm:' + ch, ...a);
+contextBridge.exposeInMainWorld('pm', {
+  status: () => call('status'),
+  create: (pw) => call('create', pw),
+  unlock: (pw) => call('unlock', pw),
+  lock: () => call('lock'),
+  list: () => call('list'),
+  audit: () => call('audit'),
+  onRefresh: (cb) => ipcRenderer.on('pm:refresh', () => cb()),
+  reveal: (id) => call('reveal', id),
+  copy: (id) => call('copy', id),
+  save: (e) => call('save', e),
+  remove: (id) => call('remove', id),
+  importMany: (rows) => call('import', rows),
+  onLocked: (cb) => ipcRenderer.on('pm:locked', () => cb()),
+});

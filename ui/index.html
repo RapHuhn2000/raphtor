@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta name="color-scheme" content="dark">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: https: http: file:; style-src 'self'; script-src 'self'">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="tabstrip">
+    <div id="tabs"></div>
+    <button id="newtab" title="Neuer Tab (Strg+T)">+</button>
+  </div>
+  <div id="toolbar">
+    <button id="back" title="Zurück (Alt+←)">←</button>
+    <button id="forward" title="Vor (Alt+→)">→</button>
+    <button id="reload" title="Neu laden (Strg+R)">⟳</button>
+    <button id="home" title="Startseite">⌂</button>
+    <div id="addrwrap">
+      <span id="lock"></span>
+      <input id="addr" type="text" spellcheck="false" autocomplete="off" placeholder="Suche oder Adresse eingeben">
+      <button id="star" title="Lesezeichen (Strg+D)">☆</button>
+    </div>
+    <button id="dl" title="Downloads (Strg+J)">⬇</button>
+    <button id="vol" title="Lautstärke verstärken (über 100 %)">🔊</button>
+    <button id="shield"title="Werbeblocker"><span id="shieldicon">🛡</span><span id="count">0</span></button>
+    <button id="menu" title="Menü">⋮</button>
+  </div>
+  <div id="bmbar"></div>
+  <div id="findbar">
+    <input id="findq" type="text" placeholder="Auf der Seite suchen" autocomplete="off" spellcheck="false">
+    <span id="findcount"></span>
+    <button id="findprev" title="Vorheriger Treffer">↑</button>
+    <button id="findnext" title="Nächster Treffer">↓</button>
+    <button id="findclose" title="Schließen (Esc)">✕</button>
+  </div>
+  <script src="ui.js"></script>
+</body>
+</html>

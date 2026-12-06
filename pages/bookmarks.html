@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Lesezeichen</title><link rel="stylesheet" href="common.css"></head>
+<body><div class="wrap">
+  <h1>Lesezeichen</h1>
+  <div class="bar"><input class="search" id="q" placeholder="Lesezeichen durchsuchen …" autocomplete="off"></div>
+  <div id="list"></div>
+</div>
+<script>
+var items = [];
+function esc(s) { return String(s); }
+function render() {
+  var q = document.getElementById('q').value.toLowerCase(), box = document.getElementById('list'); box.textContent = '';
+  var f = items.filter(function (b) { return (b.title + ' ' + b.url).toLowerCase().indexOf(q) >= 0; });
+  if (!f.length) { var d = document.createElement('div'); d.className = 'empty'; d.textContent = items.length ? 'Nichts gefunden.' : 'Noch keine Lesezeichen. Mit dem Stern in der Adressleiste (Strg+D) hinzufügen.'; box.appendChild(d); return; }
+  f.forEach(function (b) {
+    var r = document.createElement('div'); r.className = 'item';
+    var t = document.createElement('div'); t.className = 't';
+    var a = document.createElement('a'); a.href = b.url; a.textContent = b.title || b.url;
+    var u = document.createElement('div'); u.className = 'u'; u.textContent = b.url;
+    t.append(a, u);
+    var x = document.createElement('button'); x.textContent = 'Entfernen';
+    x.addEventListener('click', function () { app.call('bm:remove', b.id).then(load); });
+    r.append(t, x); box.appendChild(r);
+  });
+}
+function load() { app.call('bm:list').then(function (l) { items = l; render(); }); }
+document.getElementById('q').addEventListener('input', render);
+load();
+</script></body></html>

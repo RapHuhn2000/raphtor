@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Verlauf</title><link rel="stylesheet" href="common.css"></head>
+<body><div class="wrap">
+  <h1>Verlauf</h1>
+  <div class="bar"><input class="search" id="q" placeholder="Verlauf durchsuchen …" autocomplete="off"><button class="danger" id="clear">Alles löschen</button></div>
+  <div id="list"></div>
+</div>
+<script>
+var items = [];
+function dayLabel(t) {
+  var d = new Date(t), n = new Date(), y = new Date(Date.now() - 864e5);
+  if (d.toDateString() === n.toDateString()) return 'Heute';
+  if (d.toDateString() === y.toDateString()) return 'Gestern';
+  return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function render() {
+  var q = document.getElementById('q').value.toLowerCase(), box = document.getElementById('list'); box.textContent = '';
+  var f = items.filter(function (h) { return (h.title + ' ' + h.url).toLowerCase().indexOf(q) >= 0; }).slice(0, 600);
+  if (!f.length) { var d = document.createElement('div'); d.className = 'empty'; d.textContent = items.length ? 'Nichts gefunden.' : 'Der Verlauf ist leer.'; box.appendChild(d); return; }
+  var last = '';
+  f.forEach(function (h) {
+    var day = dayLabel(h.t);
+    if (day !== last) { last = day; var g = document.createElement('h3'); g.textContent = day; box.appendChild(g); }
+    var r = document.createElement('div'); r.className = 'item';
+    var tm = document.createElement('div'); tm.className = 'time'; tm.textContent = new Date(h.t).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    var t = document.createElement('div'); t.className = 't';
+    var a = document.createElement('a'); a.href = h.url; a.textContent = h.title || h.url;
+    var u = document.createElement('div'); u.className = 'u'; u.textContent = h.url;
+    t.append(a, u);
+    var x = document.createElement('button'); x.textContent = '✕'; x.title = 'Entfernen';
+    x.addEventListener('click', function () { app.call('history:remove', h.t).then(load); });
+    r.append(tm, t, x); box.appendChild(r);
+  });
+}
+function load() { app.call('history:list').then(function (l) { items = l; render(); }); }
+document.getElementById('q').addEventListener('input', render);
+document.getElementById('clear').addEventListener('click', function () { if (confirm('Den gesamten Verlauf löschen?')) app.call('history:clear').then(load); });
+load();
+</script></body></html>

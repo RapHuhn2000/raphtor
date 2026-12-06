@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Einstellungen</title><link rel="stylesheet" href="common.css">
+<style>
+  .card { background: rgba(255,255,255,.04); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; color: #e4dfff; font-weight: 600; }
+  label.l { display: block; margin: 12px 0 5px; font-size: 12px; color: #a8a8bc; }
+  select, input[type=text], input[type=number] { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: #22222c; color: #fff; font: inherit; outline: 0; }
+  select:focus, input:focus { border-color: #7c5cff; }
+  input[type=color] { width: 56px; height: 36px; border: 0; background: none; padding: 0; cursor: pointer; }
+  .chk { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .chk input { width: 17px; height: 17px; accent-color: #7c5cff; }
+  .hint { font-size: 12px; color: #8a8a9e; margin-top: 6px; line-height: 1.45; }
+  .two { display: flex; gap: 16px; align-items: flex-end; } .two > div { flex: 1; }
+  .actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; } #msg { color: #7de3a3; font-size: 13px; } #msg.err { color: #ffb454; }
+  footer { text-align: center; margin-top: 34px; font-size: 11px; color: rgba(255,255,255,.22); }
+</style></head>
+<body><div class="wrap">
+  <h1>Einstellungen</h1>
+
+  <div class="card">
+    <h3>Werbeblocker</h3>
+    <label class="l" for="prov">Anbieter</label>
+    <select id="prov">
+      <option value="adguard">AdGuard DNS – dns.adguard.com (Standard)</option>
+      <option value="controld">Control D (Werbung + Tracker)</option>
+      <option value="custom">Eigener DNS-Blocker / Pi-hole</option>
+    </select>
+    <div id="ipbox"><label class="l" for="ip">IP-Adresse deines Pi-hole bzw. DNS-Servers</label><input type="text" id="ip" placeholder="192.168.178.80" autocomplete="off"></div>
+    <div class="chk"><input type="checkbox" id="on"><label for="on">Werbeblocker aktiv</label></div>
+    <div class="actions"><button id="test" type="button">Verbindung testen</button><span id="tmsg" class="hint"></span></div>
+  </div>
+
+  <div class="card">
+    <h3>Aussehen</h3>
+    <div class="two">
+      <div><label class="l" for="accent">Akzentfarbe</label><input type="color" id="accent"></div>
+      <div><label class="l" for="bg">Hintergrund der Startseite</label>
+        <select id="bg"><option value="violet">Violett</option><option value="blue">Blau</option><option value="green">Grün</option><option value="sunset">Abendrot</option><option value="black">Schwarz</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Datenschutz</h3>
+    <div class="chk" style="margin-top:0"><input type="checkbox" id="cookies"><label for="cookies">Cookies beim Beenden löschen</label></div>
+    <div class="hint">Einzelne Seiten behältst du über Menü ⋮ → „Cookies dieser Seite beim Beenden behalten".</div>
+    <div class="chk"><input type="checkbox" id="warn"><label for="warn">Vor unverschlüsselten (HTTP) Seiten warnen</label></div>
+    <div class="chk"><input type="checkbox" id="phish"><label for="phish">Vor Phishing-Seiten warnen (Adressen, die bekannten Seiten wie PayPal oder Google täuschend ähnlich sehen)</label></div>
+    <label class="l">Seiten ohne Werbeblocker</label>
+    <div id="offlist" style="border:1px solid #333;border-radius:8px;padding:6px 10px"></div>
+    <div class="hint">Ausschalten pro Seite geht über das Schild in der Werkzeugleiste. Hier kannst du Seiten wieder entfernen (mit „Speichern“ bestätigen).</div>
+  </div>
+
+  <div class="card">
+    <h3>Tabs</h3>
+    <div class="chk" style="margin-top:0"><input type="checkbox" id="restore"><label for="restore">Beim Start die letzten Tabs wiederherstellen</label></div>
+    <label class="l" for="sleep">Inaktive Tabs nach … Minuten in den Ruhemodus (0 = aus)</label>
+    <input type="number" id="sleep" min="0" max="720">
+  </div>
+
+  <div class="card">
+    <h3>Rechtschreibung</h3>
+    <div class="chk" style="margin-top:0"><input type="checkbox" id="spell"><label for="spell">Rechtschreibung in Textfeldern prüfen</label></div>
+    <label class="l">Sprachen (mehrere möglich)</label>
+    <div id="langs" style="max-height:170px;overflow:auto;border:1px solid #333;border-radius:8px;padding:6px 10px"></div>
+    <div class="hint">Neue Wörterbücher werden beim ersten Aktivieren automatisch geladen (Internet nötig). Falsche Wörter: Rechtsklick → Vorschlag oder „zum Wörterbuch hinzufügen".</div>
+  </div>
+
+  <div class="card">
+    <h3>Downloads</h3>
+    <label class="l" for="ddir">Speicherordner</label>
+    <div style="display:flex;gap:8px"><input type="text" id="ddir" readonly style="flex:1"><button type="button" id="dpick">Ändern …</button><button type="button" id="dreset">Standard</button></div>
+    <div class="chk"><input type="checkbox" id="dask"><label for="dask">Vor jedem Download fragen, wohin gespeichert wird</label></div>
+  </div>
+
+  <div class="card">
+    <h3>Übersetzen</h3>
+    <label class="l" for="trl">Seiten und markierten Text übersetzen nach</label>
+    <select id="trl"></select>
+    <div class="hint">Rechtsklick → „Seite übersetzen“ oder „Auswahl übersetzen“ öffnet Google Übersetzer in einem neuen Tab. Dabei geht die Adresse bzw. der Text an Google.</div>
+  </div>
+
+  <div class="card">
+    <h3>Updates</h3>
+    <div class="chk" style="margin-top:0"><input type="checkbox" id="autoupd"><label for="autoupd">Neue Versionen automatisch im Hintergrund laden (installiert wird erst nach deiner Zustimmung)</label></div>
+    <label class="l" for="upd">Adresse der version.json (optional)</label>
+    <input type="text" id="upd" placeholder="https://…/version.json" autocomplete="off">
+    <div class="hint" id="ver"></div>
+    <div class="hint" id="updst" style="margin-top:8px"></div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <button type="button" id="updcheck">Nach Updates suchen</button>
+      <button type="button" id="updact" class="primary" style="display:none"></button>
+    </div>
+    <div style="margin-top:14px"><button type="button" id="report">Fehlerbericht erstellen …</button>
+      <div class="hint">Speichert eine Textdatei mit Version, System und den letzten Fehlern, die du jemandem schicken kannst. Enthält keine Adressen oder Passwörter.</div></div>
+  </div>
+
+  <div class="actions"><button class="primary" id="save" type="button">Speichern</button><span id="msg"></span></div>
+  <footer>Mein Browser · RapHuhn2000</footer>
+</div>
+<script>
+  var $ = function (i) { return document.getElementById(i); };
+  var IPS = { adguard: '94.140.14.14', controld: '76.76.2.2' };
+  function sync() { $('ipbox').style.display = $('prov').value === 'custom' ? 'block' : 'none'; }
+  $('prov').addEventListener('change', sync);
+  app.call('settings:get').then(function (s) {
+    $('prov').value = s.blockProvider; $('ip').value = s.piholeIp; $('on').checked = s.blockEnabled; $('accent').value = s.accent;
+    $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
+    $('restore').checked = s.restoreSession; $('sleep').value = s.sleepMinutes; $('upd').value = s.updateUrl;
+    $('ver').textContent = 'Installierte Version: ' + s.version; sync();
+    $('spell').checked = s.spellcheck; $('dask').checked = s.askDownload; $('phish').checked = s.warnPhish !== false; $('autoupd').checked = s.autoUpdate !== false;
+    Object.keys(s.trLangs).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = s.trLangs[c]; $('trl').appendChild(o); }); $('trl').value = s.translateTo;
+    offHosts = (s.blockOffHosts || []).slice(); renderOff();
+    app.call('dir:default').then(function (d) { defDir = d; $('ddir').value = s.downloadDir || d; });
+    app.call('spell:langs').then(function (r) {
+      var dn; try { dn = new Intl.DisplayNames(['de'], { type: 'language' }); } catch (e) { dn = null; }
+      var box = $('langs'), list = r.available.slice().sort(function (a, b) { return nm(a).localeCompare(nm(b), 'de'); });
+      function nm(c) { try { return dn ? dn.of(c) : c; } catch (e) { return c; } }
+      list.forEach(function (c) {
+        var row = document.createElement('div'); row.className = 'chk'; row.style.margin = '3px 0';
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'lg_' + c; cb.value = c; cb.checked = s.spellLangs.indexOf(c) >= 0;
+        var lb = document.createElement('label'); lb.htmlFor = cb.id; lb.textContent = nm(c) + ' (' + c + ')';
+        row.append(cb, lb); box.appendChild(row);
+      });
+    });
+  });
+  var defDir = '', offHosts = [];
+  function renderOff() {
+    var box = $('offlist'); box.textContent = '';
+    if (!offHosts.length) { var e = document.createElement('div'); e.className = 'hint'; e.textContent = 'Keine – der Werbeblocker gilt überall.'; box.appendChild(e); return; }
+    offHosts.forEach(function (h, i) {
+      var row = document.createElement('div'); row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin:4px 0';
+      var t = document.createElement('span'); t.textContent = h;
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Entfernen';
+      b.addEventListener('click', function () { offHosts.splice(i, 1); renderOff(); });
+      row.append(t, b); box.appendChild(row);
+    });
+  }
+  $('report').addEventListener('click', function () { app.call('report:create'); });
+  $('dpick').addEventListener('click', function () { app.call('dir:pick').then(function (p) { if (p) $('ddir').value = p; }); });
+  $('dreset').addEventListener('click', function () { $('ddir').value = defDir; });
+  var mb = function (n) { return (n / 1048576).toFixed(1) + ' MB'; };
+  function updRefresh() {
+    app.call('update:status').then(function (u) {
+      var t = '', b = '';
+      if (u.state === 'checking') t = 'Suche nach Updates …';
+      else if (u.state === 'current') t = '✓ Du hast die aktuelle Version.';
+      else if (u.state === 'available') { t = 'Neue Version ' + u.version + ' verfügbar.'; b = u.assetUrl ? 'Jetzt herunterladen' : 'Download-Seite öffnen'; }
+      else if (u.state === 'downloading') t = 'Lade Version ' + u.version + ' … ' + mb(u.received) + (u.size ? ' / ' + mb(u.size) : '');
+      else if (u.state === 'ready') { t = 'Version ' + u.version + ' ist heruntergeladen.'; b = 'Installieren & neu starten'; }
+      else if (u.state === 'error') t = 'Fehler: ' + u.error;
+      $('updst').textContent = t; $('updst').className = u.state === 'error' ? 'hint err' : 'hint';
+      $('updact').style.display = b ? '' : 'none'; $('updact').textContent = b; $('updact').dataset.st = u.state;
+      $('updcheck').disabled = u.state === 'checking' || u.state === 'downloading';
+    });
+  }
+  $('updcheck').addEventListener('click', function () { app.call('update:check'); setTimeout(updRefresh, 300); });
+  $('updact').addEventListener('click', function () { app.call($('updact').dataset.st === 'ready' ? 'update:install' : 'update:download'); setTimeout(updRefresh, 300); });
+  setInterval(updRefresh, 1000); updRefresh();
+  $('test').addEventListener('click', function () {
+    $('tmsg').textContent = 'Teste …';
+    var ip = $('prov').value === 'custom' ? $('ip').value.trim() : IPS[$('prov').value];
+    app.call('settings:test', ip).then(function (r) { $('tmsg').textContent = r.ok ? '✓ Der Server antwortet.' : 'Keine Antwort: ' + r.error; });
+  });
+  $('save').addEventListener('click', function () {
+    app.call('settings:save', {
+      blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value,
+      clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').checked,
+      sleepMinutes: parseInt($('sleep').value, 10) || 0, updateUrl: $('upd').value.trim(),
+      spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, autoUpdate: $('autoupd').checked,
+      translateTo: $('trl').value, blockOffHosts: offHosts,
+      spellLangs: Array.prototype.map.call(document.querySelectorAll('#langs input:checked'), function (x) { return x.value; }),
+      downloadDir: $('ddir').value === defDir ? '' : $('ddir').value
+    }).then(function () { $('msg').className = ''; $('msg').textContent = '✓ Gespeichert'; setTimeout(function () { $('msg').textContent = ''; }, 2500); })
+      .catch(function () { $('msg').className = 'err'; $('msg').textContent = 'Speichern fehlgeschlagen'; });
+  });
+</script></body></html>
