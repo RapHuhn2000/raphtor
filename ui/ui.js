@@ -97,11 +97,47 @@ $('reload').addEventListener('click', () => {
   const a = state.tabs.find((t) => t.id === state.active);
   if (a && a.loading) window.api.stop(); else window.api.reload();
 });
+// ---- Vorschlaege unter der Adressleiste
+const omni = $('omni');
+let omniItems = [], omniSel = -1, omniSeq = 0, omniTimer = null, typed = '';
+function omniClose() {
+  omniItems = []; omniSel = -1; omni.style.display = 'none'; omni.textContent = ''; window.api.omniSize(0);
+}
+function omniGo(it) { omniClose(); addr.blur(); window.api.navigate(it.url || it.label); }
+function omniPaint() {
+  omni.textContent = '';
+  if (!omniItems.length) { omniClose(); return; }
+  const r = $('addrwrap').getBoundingClientRect();
+  omni.style.left = r.left + 'px'; omni.style.top = (r.bottom + 4) + 'px'; omni.style.width = r.width + 'px';
+  omniItems.forEach((it, i) => {
+    const row = document.createElement('div'); row.className = 'it' + (i === omniSel ? ' sel' : '');
+    const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = it.kind === 'bookmark' ? '★' : it.kind === 'history' ? '🕘' : '🔍';
+    const tx = document.createElement('span'); tx.className = 'tx'; tx.textContent = it.label;
+    row.append(ic, tx);
+    if (it.sub && it.sub !== it.label) { const sb = document.createElement('span'); sb.className = 'sb'; sb.textContent = it.sub.replace(/^https?:\/\/(www\.)?/, ''); row.append(sb); }
+    row.addEventListener('mousedown', (e) => { e.preventDefault(); omniGo(it); });
+    omni.append(row);
+  });
+  omni.style.display = 'block';
+  window.api.omniSize(Math.ceil(r.bottom + 4 + omni.offsetHeight + 8));
+}
+async function omniUpdate() {
+  const my = ++omniSeq;
+  const list = await window.api.omniQuery(addr.value);
+  if (my !== omniSeq || document.activeElement !== addr) return;
+  omniItems = list; omniSel = -1; typed = addr.value; omniPaint();
+}
+addr.addEventListener('input', () => { clearTimeout(omniTimer); omniTimer = setTimeout(omniUpdate, 90); });
+addr.addEventListener('blur', () => { omniSeq++; omniClose(); });
 addr.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { window.api.navigate(addr.value); addr.blur(); }
-  else if (e.key === 'Escape') { addr.blur(); render(state); }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && omniItems.length) {
+    e.preventDefault();
+    omniSel = e.key === 'ArrowDown' ? (omniSel + 1) % omniItems.length : (omniSel <= 0 ? omniItems.length - 1 : omniSel - 1);
+    addr.value = omniItems[omniSel].url || omniItems[omniSel].label; omniPaint();
+  } else if (e.key === 'Enter') { omniSeq++; omniClose(); window.api.navigate(addr.value); addr.blur(); }
+  else if (e.key === 'Escape') { if (omniItems.length) { addr.value = typed; omniClose(); } else { addr.blur(); render(state); } }
 });
-addr.addEventListener('focus', () => addr.select());
+addr.addEventListener('focus', () => { addr.select(); clearTimeout(omniTimer); omniTimer = setTimeout(omniUpdate, 30); });
 
 const fq = $('findq');
 fq.addEventListener('input', () => window.api.find(fq.value, true, false));

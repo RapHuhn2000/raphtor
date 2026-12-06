@@ -69,3 +69,11 @@ body.find-on #findbar { display: flex; }
 #findbar button:hover { background: #33333d; }
 
 @keyframes pulse { 50% { opacity: .35; } }
+
+#omni { display: none; position: fixed; z-index: 50; background: #1b1b22; border: 1px solid #33333d; border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px #000a; }
+#omni .it { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 8px; cursor: default; overflow: hidden; white-space: nowrap; }
+#omni .it.sel, #omni .it:hover { background: #33295e; }
+#omni .ic { width: 18px; text-align: center; opacity: .8; flex: none; }
+#omni .tx { overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; color: #f0f0f6; }
+#omni .sb { overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #8f8fa3; margin-left: 4px; }
+body.private #omni { background: #261640; border-color: #4a2d80; }

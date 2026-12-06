@@ -39,7 +39,7 @@ const DEFAULTS = {
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/mein-browser/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
-  warnPhish: true, blockOffHosts: [], autoUpdate: true, translateTo: 'de',
+  warnPhish: true, searchSuggest: true, blockOffHosts: [], autoUpdate: true, translateTo: 'de',
 };
 const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'] };
 let settings = { ...DEFAULTS };
@@ -84,6 +84,7 @@ const activeTab = () => tabs.find((t) => t.id === activeId);
 const wcOf = (t) => (t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null);
 const isStartUrl = (u) => !u || u.startsWith(START_URL);
 const chromeH = () => 84 + (settings.showBookmarksBar ? 32 : 0) + (findOpen ? 40 : 0);
+let omniBottom = 0; // untere Kante der Adressleisten-Vorschlaege (px, 0 = geschlossen)
 
 function displayUrl(u) {
   if (!u || isStartUrl(u)) return '';
@@ -130,7 +131,7 @@ function layout() {
   if (!win || win.isDestroyed()) return;
   const b = win.getContentBounds();
   const ch = chromeH();
-  ui.setBounds({ x: 0, y: 0, width: b.width, height: ch });
+  ui.setBounds({ x: 0, y: 0, width: b.width, height: Math.max(ch, omniBottom) });
   const t = activeTab();
   if (t && t.view) t.view.setBounds({ x: 0, y: ch, width: b.width, height: Math.max(0, b.height - ch) });
 }
@@ -338,6 +339,69 @@ function rememberFavicon(u, icon) {
   const keys = Object.keys(faviconCache);
   if (keys.length > 500) delete faviconCache[keys[0]];
   clearTimeout(favTimer); favTimer = setTimeout(() => store.write('favicons.json', faviconCache), 3000);
+}
+
+// Vorschlaege fuer die Adressleiste: Lesezeichen + Verlauf (lokal) und Suchvorschlaege von Google
+async function omniQuery(text) {
+  const q = text.trim().toLowerCase();
+  const out = [], seen = new Set();
+  const add = (kind, label, url, sub) => { const k = kind + '|' + (url || label); if (seen.has(k)) return; seen.add(k); out.push({ kind, label, url, sub }); };
+  if (!q) {
+    for (const h of history) { if (out.length >= 6) break; add('history', h.title || h.url, h.url, h.url); }
+    return out;
+  }
+  const hit = (s) => s && String(s).toLowerCase().includes(q);
+  let n = 0;
+  for (const b of bookmarks) { if (n >= 3) break; if (hit(b.url) || hit(b.title)) { add('bookmark', b.title || b.url, b.url, b.url); n++; } }
+  let m = 0;
+  for (const h of history) { if (m >= 4) break; if (hit(h.url) || hit(h.title)) { const before = out.length; add('history', h.title || h.url, h.url, h.url); if (out.length > before) m++; } }
+  if (settings.searchSuggest !== false && !/^\w+:\/\//.test(q) && q.length >= 2 && ses) {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 2000);
+    try {
+      const r = await ses.fetch('https://suggestqueries.google.com/complete/search?client=firefox&hl=de&q=' + encodeURIComponent(text.trim()), { signal: ctl.signal });
+      const j = await r.json();
+      if (Array.isArray(j[1])) for (const s of j[1].slice(0, 5)) if (typeof s === 'string') add('search', s, null, null);
+    } catch (e) { /* offline: nur lokale Vorschlaege */ } finally { clearTimeout(tm); }
+  }
+  return out.slice(0, 10);
+}
+
+// Symbol fuer eine Schnellzugriff-Kachel: Seite laden, <link rel=icon> suchen (z. B. Pi-hole unter /admin/img/...), als data-URL liefern
+const tileIconCache = new Map();
+async function fetchLimited(u, ms = 6000, max = 400000) {
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), ms);
+  try {
+    const r = await ses.fetch(u, { signal: ctl.signal, redirect: 'follow' });
+    if (!r.ok) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    return buf.length > max ? null : { buf, type: (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase(), url: r.url };
+  } catch (e) { return null; } finally { clearTimeout(tm); }
+}
+async function tileIcon(pageUrl) {
+  let base; try { base = new URL(pageUrl); if (!/^https?:$/.test(base.protocol)) return null; } catch (e) { return null; }
+  if (tileIconCache.has(pageUrl)) return tileIconCache.get(pageUrl);
+  const cands = [];
+  const html = await fetchLimited(pageUrl, 6000, 2000000);
+  if (html && /html/.test(html.type || 'html')) {
+    const text = html.buf.toString('utf8', 0, 200000);
+    for (const m of text.matchAll(/<link\b[^>]*>/gi)) {
+      const tag = m[0];
+      if (!/rel\s*=\s*["'][^"']*icon[^"']*["']/i.test(tag)) continue;
+      const h = /href\s*=\s*["']([^"']+)["']/i.exec(tag);
+      if (h) { try { cands.push(new URL(h[1].replace(/&amp;/g, '&'), html.url || pageUrl).href); } catch (e) { /* egal */ } }
+    }
+  }
+  cands.push(base.origin + '/favicon.ico');
+  let out = null;
+  for (const c of cands.slice(0, 5)) {
+    const img = await fetchLimited(c, 5000);
+    if (img && img.buf.length > 60 && (/^image\//.test(img.type) || /\.ico(\?|$)/i.test(c))) {
+      out = 'data:' + (/^image\//.test(img.type) ? img.type : 'image/x-icon') + ';base64,' + img.buf.toString('base64');
+      break;
+    }
+  }
+  tileIconCache.set(pageUrl, out);
+  return out;
 }
 
 function createTab(url, activate = true, opts = {}) {
@@ -937,6 +1001,14 @@ function setupIpc() {
   ipcMain.on('switch-tab', (_e, id) => activateTab(id));
   ipcMain.on('tab-menu', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) buildTabMenu(t).popup({ window: win }); });
   ipcMain.on('toggle-mute', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) { t.muted = !t.muted; const w = wcOf(t); if (w) w.setAudioMuted(t.muted); push(); } });
+  ipcMain.on('omni-size', (_e, bottom) => {
+    const v = Math.max(0, Math.min(Math.round(Number(bottom) || 0), 600));
+    if (v === omniBottom) return;
+    omniBottom = v;
+    if (v && win && ui) { try { win.contentView.addChildView(ui); } catch (e) { /* egal */ } }
+    layout();
+  });
+  ipcMain.handle('omni-query', async (_e, text) => omniQuery(String(text || '').slice(0, 200)));
   ipcMain.on('navigate', (_e, text) => { const t = activeTab(); const w = wcOf(t); if (w) { w.loadURL(normalizeInput(text)); w.focus(); } });
   ipcMain.on('back', () => { const w = wcActive(); if (w && navState(w).back) w.navigationHistory.goBack(); });
   ipcMain.on('forward', () => { const w = wcActive(); if (w && navState(w).fwd) w.navigationHistory.goForward(); });
@@ -1000,6 +1072,7 @@ function setupIpc() {
       }
       case 'dir:default': return app.getPath('downloads');
       case 'report:create': createErrorReport(); return true;
+      case 'tile:icon': return tileIcon(String(a[0] || ''));
       case 'default:open': shell.openExternal('ms-settings:defaultapps'); return true;
       case 'update:status': return { ...upd, current: app.getVersion() };
       case 'update:check': checkUpdate(true); return true;
@@ -1016,7 +1089,7 @@ function setupIpc() {
     startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
     sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
-    warnPhish: settings.warnPhish, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [],
+    warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [],
   });
   const savePrefs = (s) => {
     if (!s) return false;
@@ -1032,6 +1105,7 @@ function setupIpc() {
     if (Array.isArray(s.spellLangs)) settings.spellLangs = s.spellLangs.filter((l) => /^[a-z]{2,3}(-[A-Z0-9]{2,4})?$/.test(l)).slice(0, 10);
     if (typeof s.askDownload === 'boolean') settings.askDownload = s.askDownload;
     if (typeof s.warnPhish === 'boolean') settings.warnPhish = s.warnPhish;
+    if (typeof s.searchSuggest === 'boolean') settings.searchSuggest = s.searchSuggest;
     if (typeof s.autoUpdate === 'boolean') settings.autoUpdate = s.autoUpdate;
     if (typeof s.translateTo === 'string' && TR_LANGS[s.translateTo]) settings.translateTo = s.translateTo;
     if (Array.isArray(s.blockOffHosts)) settings.blockOffHosts = s.blockOffHosts.filter((h) => /^[a-z0-9.-]+$/.test(h)).slice(0, 500);
