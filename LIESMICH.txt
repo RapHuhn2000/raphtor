@@ -1,8 +1,8 @@
-MEIN BROWSER (Electron / Chromium)
+RAPHTOR (Electron / Chromium)
 ==================================
 
-Installieren:  Mein-Browser-Setup-0.1.0.exe ausfuehren (legt Desktop- und Startmenue-Verknuepfung an)
-Ohne Installation:  MeinBrowser.exe in diesem Ordner starten (oder start.bat)
+Installieren:  Raphtor-Setup.exe ausfuehren (legt Desktop- und Startmenue-Verknuepfung an)
+Ohne Installation:  Raphtor.exe in diesem Ordner starten (oder start.bat)
 
 Funktionen
 - Tabs: anheften, stummschalten (Lautsprecher-Symbol), Gruppen (Farben), Ruhemodus fuer inaktive Tabs,
@@ -21,12 +21,12 @@ Funktionen
   Passwortpruefung zeigt schwache und doppelte Passwoerter. Tresor sperrt nach 5 Minuten.
 - Profile: Menue (drei Punkte) -> Profile. Jedes Profil hat eigene Daten und einen eigenen Tresor.
 
-Einstellungen: Menue (drei Punkte) -> Einstellungen. Daten liegen in %APPDATA%\Mein Browser
-(Profile in %APPDATA%\Mein Browser\Profiles).
+Einstellungen: Menue (drei Punkte) -> Einstellungen. Daten liegen in %APPDATA%\Raphtor
+(Profile in %APPDATA%\Raphtor\Profiles).
 
 Updates fuer Freunde
 1. Lege irgendwo im Netz (z. B. GitHub Pages / raw-Datei) eine version.json ab:
-   { "version": "0.2.0", "url": "https://.../Mein-Browser-Setup-0.2.0.exe", "notes": "Was ist neu" }
+   { "version": "0.3.0", "url": "https://.../Raphtor-Setup-0.3.0.exe", "notes": "Was ist neu" }
 2. Trage die Adresse unter Einstellungen -> Updates ein (bzw. gib den Freunden den Browser mit eingetragener Adresse).
 3. Der Browser prueft beim Start und alle 12 Stunden; bei einer hoeheren Version oeffnet "Herunterladen" den Link.
 
