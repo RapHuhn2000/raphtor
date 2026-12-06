@@ -89,6 +89,16 @@
       try {
         var img = new Image(); var o = new URL(t.url);
         img.onload = function () { if (img.naturalWidth > 1) { ico.textContent = ''; ico.style.background = 'rgba(255,255,255,.92)'; ico.appendChild(img); } };
+        // Standard-Pfad; klappt das nicht (z. B. Pi-hole), sucht der Browser das Symbol auf der Seite selbst
+        var viaApp = function () {
+          if (!window.app) return;
+          app.call('tile:icon', t.url).then(function (d) {
+            if (!d) return;
+            var i2 = new Image(); i2.onload = function () { ico.textContent = ''; ico.style.background = 'rgba(255,255,255,.92)'; ico.appendChild(i2); };
+            i2.src = d;
+          }).catch(function () {});
+        };
+        img.onerror = viaApp;
         img.src = o.origin + '/favicon.ico';
       } catch (e) {}
       var n = document.createElement('div'); n.className = 'name'; n.textContent = t.title;

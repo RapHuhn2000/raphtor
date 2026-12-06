@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('api', {
   tabMenu: (id) => ipcRenderer.send('tab-menu', id),
   toggleMute: (id) => ipcRenderer.send('toggle-mute', id),
   navigate: (text) => ipcRenderer.send('navigate', text),
+  omniQuery: (text) => ipcRenderer.invoke('omni-query', text),
+  omniSize: (bottom) => ipcRenderer.send('omni-size', bottom),
   back: send('back'),
   forward: send('forward'),
   reload: send('reload'),
