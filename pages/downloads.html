@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Downloads</title><link rel="stylesheet" href="common.css"></head>
+<body><div class="wrap">
+  <h1>Downloads</h1>
+  <div class="bar"><span style="flex:1"></span><button id="clear">Liste leeren</button></div>
+  <div id="list"></div>
+</div>
+<script>
+function size(n) { if (n < 1024) return n + ' B'; if (n < 1048576) return (n / 1024).toFixed(0) + ' KB'; if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB'; return (n / 1073741824).toFixed(2) + ' GB'; }
+function render(items) {
+  var box = document.getElementById('list'); box.textContent = '';
+  if (!items.length) { var d = document.createElement('div'); d.className = 'empty'; d.textContent = 'Noch keine Downloads.'; box.appendChild(d); return; }
+  items.forEach(function (it) {
+    var r = document.createElement('div'); r.className = 'item';
+    var t = document.createElement('div'); t.className = 't';
+    var a = document.createElement('div'); a.textContent = it.name; a.style.fontWeight = '600';
+    var u = document.createElement('div'); u.className = 'u';
+    u.textContent = it.state === 'progressing' ? size(it.received) + (it.total ? ' von ' + size(it.total) : '')
+      : it.state === 'completed' ? 'Fertig – ' + size(it.total || it.received) : it.state === 'cancelled' ? 'Abgebrochen' : 'Fehlgeschlagen';
+    t.append(a, u);
+    if (it.state === 'progressing' && it.total) { var p = document.createElement('div'); p.className = 'prog'; var i = document.createElement('i'); i.style.width = Math.round(it.received / it.total * 100) + '%'; p.appendChild(i); t.appendChild(p); }
+    r.appendChild(t);
+    function btn(label, fn) { var b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn); r.appendChild(b); }
+    if (it.state === 'completed') { btn('Öffnen', function () { app.call('dl:open', it.id); }); btn('Im Ordner zeigen', function () { app.call('dl:show', it.id); }); }
+    if (it.state === 'progressing') btn('Abbrechen', function () { app.call('dl:cancel', it.id); });
+    box.appendChild(r);
+  });
+}
+function load() { app.call('dl:list').then(render); }
+document.getElementById('clear').addEventListener('click', function () { app.call('dl:clear').then(load); });
+load(); setInterval(load, 800);
+</script></body></html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Passwortmanager</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #16161c; color: #ececf4; font: 14px "Segoe UI", system-ui, sans-serif; user-select: none; }
+  .screen { display: none; padding: 28px; max-width: 760px; margin: 0 auto; }
+  .screen.on { display: block; }
+  h2 { margin: 0 0 6px; } p.sub { color: #a8a8b8; margin: 0 0 18px; line-height: 1.5; }
+  label { display: block; margin: 12px 0 5px; font-size: 12px; color: #b0b0c4; }
+  input, textarea { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.07); color: #fff; font: inherit; outline: 0; user-select: text; }
+  textarea { height: 70px; padding: 8px 12px; resize: none; }
+  input:focus, textarea:focus { border-color: #7c5cff; }
+  button { height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font: inherit; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.18); } button.primary { background: #7c5cff; } button.danger { background: #8a2f3a; }
+  .row { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+  .msg { min-height: 18px; margin-top: 10px; font-size: 12.5px; color: #ffb454; }
+  .bar { height: 5px; border-radius: 3px; background: #2a2a34; margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: #e5484d; transition: .2s; }
+  #top { display: flex; gap: 8px; margin-bottom: 14px; } #top input { flex: 1; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 6px; border-radius: 12px; background: rgba(255,255,255,.05); }
+  .item .t { flex: 1; min-width: 0; } .item .s { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .item .u { color: #a8a8b8; font-size: 12.5px; }
+  .item button { height: 30px; padding: 0 11px; font-size: 12.5px; }
+  .item .warn { color: #ffb454; font-size: 12px; margin-top: 2px; }
+  .empty { color: #8a8a9a; text-align: center; padding: 40px 0; }
+  .inline { display: flex; gap: 8px; } .inline input { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="screen" id="setup">
+  <h2>Tresor einrichten</h2>
+  <p class="sub">Wähle ein Master-Passwort. Es wird nirgends gespeichert – wer es vergisst, kommt nicht mehr an die Daten (das ist Absicht). Die Passwörter werden mit AES-256 verschlüsselt, der Schlüssel entsteht aus deinem Master-Passwort.</p>
+  <label for="s1">Master-Passwort (mindestens 10 Zeichen)</label><input type="password" id="s1" autocomplete="off">
+  <div class="bar"><i id="str"></i></div>
+  <label for="s2">Wiederholen</label><input type="password" id="s2" autocomplete="off">
+  <div class="msg" id="smsg"></div>
+  <div class="row"><button class="primary" id="sgo">Tresor erstellen</button></div>
+</div>
+
+<div class="screen" id="unlock">
+  <h2>Tresor entsperren</h2>
+  <p class="sub">Gib dein Master-Passwort ein.</p>
+  <input type="password" id="u1" autocomplete="off" placeholder="Master-Passwort">
+  <div class="msg" id="umsg"></div>
+  <div class="row"><button class="primary" id="ugo">Entsperren</button></div>
+</div>
+
+<div class="screen" id="main">
+  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div class="msg" id="impmsg" style="padding:0 4px"></div>
+  <div id="list"></div>
+</div>
+
+<div class="screen" id="edit">
+  <h2 id="etitle">Eintrag</h2>
+  <label for="e1">Webseite</label><input id="e1" autocomplete="off" placeholder="z. B. github.com">
+  <label for="e2">Benutzername / E-Mail</label><input id="e2" autocomplete="off">
+  <label for="e3">Passwort</label>
+  <div class="inline"><input id="e3" type="password" autocomplete="off"><button id="eshow" type="button">Zeigen</button><button id="egen" type="button">Generieren</button></div>
+  <label for="e4">Notizen</label><textarea id="e4"></textarea>
+  <div class="msg" id="emsg"></div>
+  <div class="row"><button class="primary" id="esave">Speichern</button><button id="ecancel">Abbrechen</button><span style="flex:1"></span><button class="danger" id="edel">Löschen</button></div>
+</div>
+
+<script>
+var $ = function (i) { return document.getElementById(i); };
+var items = [], editId = null;
+function show(id) { ['setup', 'unlock', 'main', 'edit'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+function strength(p) {
+  var s = 0; if (p.length >= 10) s++; if (p.length >= 14) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
+  return s;
+}
+$('s1').addEventListener('input', function () {
+  var s = strength($('s1').value); $('str').style.width = (s * 20) + '%'; $('str').style.background = ['#e5484d', '#e5484d', '#d98a1f', '#d9c41f', '#4f9d4f', '#2fbf71'][s];
+});
+$('sgo').addEventListener('click', function () {
+  if ($('s1').value !== $('s2').value) { $('smsg').textContent = 'Die Passwörter stimmen nicht überein.'; return; }
+  $('smsg').textContent = 'Erstelle …';
+  pm.create($('s1').value).then(function () { $('s1').value = $('s2').value = ''; return refresh(); }).catch(function (e) { $('smsg').textContent = clean(e); });
+});
+function clean(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+function doUnlock() {
+  $('umsg').textContent = 'Prüfe …';
+  pm.unlock($('u1').value).then(function () { $('u1').value = ''; $('umsg').textContent = ''; return refresh(); }).catch(function (e) { $('umsg').textContent = clean(e); });
+}
+$('ugo').addEventListener('click', doUnlock);
+$('u1').addEventListener('keydown', function (e) { if (e.key === 'Enter') doUnlock(); });
+$('lock').addEventListener('click', function () { pm.lock().then(start); });
+pm.onLocked(function () { start(); });
+
+function start() {
+  items = []; $('list').textContent = '';
+  pm.status().then(function (s) { if (s.unlocked) { refresh(); return; } show(s.exists ? 'unlock' : 'setup'); setTimeout(function () { $(s.exists ? 'u1' : 's1').focus(); }, 50); });
+}
+var flags = {};
+function refresh() {
+  return Promise.all([pm.list(), pm.audit()]).then(function (r) {
+    items = r[0]; flags = {}; r[1].forEach(function (a) { flags[a.id] = a; }); show('main'); render();
+  });
+}
+pm.onRefresh(function () { if ($('main').classList.contains('on') || $('unlock').classList.contains('on') || $('setup').classList.contains('on')) refresh().catch(function () {}); });
+function render() {
+  var q = $('q').value.toLowerCase(), box = $('list'); box.textContent = '';
+  var f = items.filter(function (i) { return (i.site + ' ' + i.user).toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.site.localeCompare(b.site); });
+  if (!f.length) { var d = document.createElement('div'); d.className = 'empty'; d.textContent = items.length ? 'Nichts gefunden.' : 'Noch keine Passwörter. Mit „+ Neu" anlegen.'; box.appendChild(d); return; }
+  f.forEach(function (i) {
+    var r = document.createElement('div'); r.className = 'item';
+    var t = document.createElement('div'); t.className = 't';
+    var s = document.createElement('div'); s.className = 's'; s.textContent = i.site || '(ohne Namen)';
+    var u = document.createElement('div'); u.className = 'u'; u.textContent = i.user;
+    var fl = flags[i.id];
+    if (fl && (fl.weak || fl.dup)) {
+      var w = document.createElement('div'); w.className = 'warn';
+      w.textContent = (fl.weak ? '⚠ Schwaches Passwort' : '') + (fl.weak && fl.dup ? ' · ' : '') + (fl.dup ? '⚠ Wird mehrfach verwendet' : '');
+      t.append(s, u, w);
+    } else t.append(s, u);
+    var cp = document.createElement('button'); cp.textContent = 'Passwort kopieren';
+    cp.addEventListener('click', function () { pm.copy(i.id).then(function () { cp.textContent = 'Kopiert (20 s)'; setTimeout(function () { cp.textContent = 'Passwort kopieren'; }, 2000); }); });
+    var cu = document.createElement('button'); cu.textContent = 'Name kopieren';
+    cu.addEventListener('click', function () { navigator.clipboard.writeText(i.user); });
+    var ed = document.createElement('button'); ed.textContent = 'Bearbeiten';
+    ed.addEventListener('click', function () { openEdit(i); });
+    r.append(t, cu, cp, ed); box.appendChild(r);
+  });
+}
+$('q').addEventListener('input', render);
+
+// ---- CSV-Import (Chrome, Edge, Brave, Firefox, Bitwarden, 1Password …)
+function parseCsv(txt) {
+  var rows = [], row = [], f = '', q = false, i = 0, c;
+  txt = txt.replace(/^﻿/, '');
+  for (; i < txt.length; i++) {
+    c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; row.push(f); f = ''; rows.push(row); row = []; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(function (r) { return r.some(function (x) { return x !== ''; }); });
+}
+function csvToEntries(txt) {
+  var rows = parseCsv(txt); if (rows.length < 2) return [];
+  var h = rows[0].map(function (x) { return x.trim().toLowerCase(); });
+  function col() { for (var a = 0; a < arguments.length; a++) { var k = h.indexOf(arguments[a]); if (k >= 0) return k; } return -1; }
+  var cs = col('url', 'login_uri', 'website', 'web site', 'origin', 'hostname', 'name'), cu = col('username', 'login_username', 'user', 'login', 'email'),
+    cp = col('password', 'login_password', 'pass'), cn = col('note', 'notes', 'extra');
+  if (cs < 0 || cp < 0) return null;
+  return rows.slice(1).map(function (r) { return { site: r[cs] || '', user: cu >= 0 ? r[cu] || '' : '', pass: r[cp] || '', notes: cn >= 0 ? r[cn] || '' : '' }; });
+}
+$('imp').addEventListener('click', function () { $('impmsg').textContent = ''; $('impfile').value = ''; $('impfile').click(); });
+$('impfile').addEventListener('change', function () {
+  var file = $('impfile').files[0]; if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function () {
+    var ents = csvToEntries(String(rd.result));
+    if (ents === null || !ents.length) { $('impmsg').textContent = 'Datei nicht erkannt: Es werden die Spalten „url“ und „password“ erwartet (CSV-Export aus dem Browser).'; return; }
+    if (!confirm(ents.length + ' Einträge gefunden. In den Tresor importieren?')) return;
+    pm.importMany(ents).then(function (r) {
+      $('impmsg').textContent = '✓ ' + r.added + ' neu, ' + r.updated + ' aktualisiert, ' + r.skipped + ' übersprungen. Lösche jetzt die CSV-Datei – sie enthält deine Passwörter unverschlüsselt!';
+      return refresh();
+    }).catch(function (e) { $('impmsg').textContent = clean(e); });
+  };
+  rd.readAsText(file);
+});
+function openEdit(i) {
+  editId = i ? i.id : null; $('etitle').textContent = i ? 'Eintrag bearbeiten' : 'Neuer Eintrag';
+  $('e1').value = i ? i.site : ''; $('e2').value = i ? i.user : ''; $('e3').value = ''; $('e3').type = 'password'; $('eshow').textContent = 'Zeigen';
+  $('e3').placeholder = i ? 'leer lassen = unverändert' : ''; $('e4').value = i ? i.notes : ''; $('emsg').textContent = '';
+  $('edel').style.display = i ? '' : 'none'; show('edit'); $('e1').focus();
+}
+$('add').addEventListener('click', function () { openEdit(null); });
+$('ecancel').addEventListener('click', function () { show('main'); });
+$('eshow').addEventListener('click', function () {
+  if ($('e3').type === 'password') {
+    if (!$('e3').value && editId) { pm.reveal(editId).then(function (p) { $('e3').value = p || ''; $('e3').type = 'text'; $('eshow').textContent = 'Verbergen'; }); }
+    else { $('e3').type = 'text'; $('eshow').textContent = 'Verbergen'; }
+  } else { $('e3').type = 'password'; $('eshow').textContent = 'Zeigen'; }
+});
+$('egen').addEventListener('click', function () {
+  var cs = 'abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*?-_', out = '', a = new Uint32Array(20);
+  crypto.getRandomValues(a); for (var k = 0; k < a.length; k++) out += cs[a[k] % cs.length];
+  $('e3').value = out; $('e3').type = 'text'; $('eshow').textContent = 'Verbergen';
+});
+$('esave').addEventListener('click', function () {
+  if (!$('e1').value.trim()) { $('emsg').textContent = 'Bitte eine Webseite eintragen.'; return; }
+  if (!editId && !$('e3').value) { $('emsg').textContent = 'Bitte ein Passwort eintragen.'; return; }
+  pm.save({ id: editId, site: $('e1').value.trim(), user: $('e2').value.trim(), pass: $('e3').value, notes: $('e4').value })
+    .then(function () { $('e3').value = ''; return refresh(); }).catch(function (e) { $('emsg').textContent = clean(e); });
+});
+$('edel').addEventListener('click', function () {
+  if (!confirm('Diesen Eintrag endgültig löschen?')) return;
+  pm.remove(editId).then(refresh);
+});
+start();
+</script>
+</body>
+</html>

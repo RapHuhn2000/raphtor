@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Lautstärke</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #1b1830; color: #f2f2f8; font: 13px "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  body { padding: 12px 14px; border: 1px solid #7c5cff; border-radius: 10px; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .top b { font-size: 13px; font-weight: 600; }
+  #pct { font-size: 16px; font-weight: 700; color: #b9a8ff; min-width: 54px; text-align: right; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 2px 0; background: transparent; outline: 0; --p: 0%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #7c5cff 0, #7c5cff var(--p), #2f2a52 var(--p), #2f2a52 100%); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: #b9a8ff; border: 2px solid #1b1830; box-shadow: 0 0 0 1px #7c5cff; }
+  input[type=range]:hover::-webkit-slider-thumb, input[type=range]:focus-visible::-webkit-slider-thumb { background: #d4c9ff; }
+  .scale { display: flex; justify-content: space-between; color: #8c8aa6; font-size: 11px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  button { background: #2a2548; color: #e8e8ee; border: 1px solid #3a3470; border-radius: 7px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  button:hover { background: #3a3470; }
+  .hint { color: #8c8aa6; font-size: 11px; }
+</style></head>
+<body>
+  <div class="top"><b>🔊 Lautstärke dieses Tabs</b><span id="pct">100 %</span></div>
+  <input type="range" id="r" min="100" max="400" step="5" value="100">
+  <div class="scale"><span>100 %</span><span>200 %</span><span>300 %</span><span>400 %</span></div>
+  <div class="row"><span class="hint">Kann übersteuern</span><button id="reset" type="button">Zurücksetzen</button></div>
+<script>
+  var r = document.getElementById('r'), pct = document.getElementById('pct'), last = 0, timer = null;
+  function show() { pct.textContent = r.value + ' %'; r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%'); }
+  function send() { volume.set(r.value / 100); }
+  r.addEventListener('input', function () { show(); var now = Date.now(); clearTimeout(timer); if (now - last > 80) { last = now; send(); } else timer = setTimeout(send, 80); });
+  r.addEventListener('change', send);
+  document.getElementById('reset').addEventListener('click', function () { r.value = 100; show(); send(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') volume.close(); });
+  volume.get().then(function (g) { r.value = Math.round((g || 1) * 100); show(); r.focus(); });
+</script>
+</body></html>

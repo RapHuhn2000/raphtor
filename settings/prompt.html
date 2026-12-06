@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta name="color-scheme" content="dark">
+<meta charset="utf-8">
+<title>Neues Profil</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  body { margin: 0; padding: 24px; background: #1b1830; color: #f2f2f8; font: 14px "Segoe UI", system-ui, sans-serif; }
+  p { margin: 0 0 12px; color: #b9b3d6; line-height: 1.5; }
+  input { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.15); background: #2a2545; color: #fff; font-size: 14px; outline: 0; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  button { height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-size: 13px; cursor: pointer; } button.primary { background: #7c5cff; }
+</style>
+</head>
+<body>
+  <p>Ein Profil hat eigene Lesezeichen, Verlauf, Cookies, Einstellungen und einen eigenen Passwort-Tresor.</p>
+  <input id="n" placeholder="Name des Profils" autocomplete="off" maxlength="30" autofocus>
+  <div class="row"><button id="c" type="button">Abbrechen</button><button id="ok" type="button" class="primary">Profil öffnen</button></div>
+<script>
+  function go() { var v = document.getElementById('n').value.trim(); if (v) settingsApi.createProfile(v); }
+  document.getElementById('ok').addEventListener('click', go);
+  document.getElementById('n').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  document.getElementById('c').addEventListener('click', function () { window.close(); });
+</script>
+</body>
+</html>
