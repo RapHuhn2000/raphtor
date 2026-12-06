@@ -1,22 +1,22 @@
-; Registriert Mein Browser bei Windows als Browser (erscheint unter Einstellungen -> Standard-Apps)
+; Registriert Raphtor bei Windows als Browser (erscheint unter Einstellungen -> Standard-Apps)
 !macro customInstall
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser" "" "Mein Browser"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\DefaultIcon" "" "$INSTDIR\MeinBrowser.exe,0"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\shell\open\command" "" '"$INSTDIR\MeinBrowser.exe"'
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities" "ApplicationName" "Mein Browser"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities" "ApplicationDescription" "Mein Browser"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities" "ApplicationIcon" "$INSTDIR\MeinBrowser.exe,0"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities\URLAssociations" "http" "MeinBrowserURL"
-  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities\URLAssociations" "https" "MeinBrowserURL"
-  WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "MeinBrowser" "Software\Clients\StartMenuInternet\MeinBrowser\Capabilities"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\MeinBrowserURL" "" "Mein Browser URL"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\MeinBrowserURL" "URL Protocol" ""
-  WriteRegStr SHELL_CONTEXT "Software\Classes\MeinBrowserURL\DefaultIcon" "" "$INSTDIR\MeinBrowser.exe,0"
-  WriteRegStr SHELL_CONTEXT "Software\Classes\MeinBrowserURL\shell\open\command" "" '"$INSTDIR\MeinBrowser.exe" "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor" "" "Raphtor"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\shell\open\command" "" '"$INSTDIR\Raphtor.exe"'
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities" "ApplicationName" "Raphtor"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities" "ApplicationDescription" "Raphtor"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities" "ApplicationIcon" "$INSTDIR\Raphtor.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\URLAssociations" "http" "RaphtorURL"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\URLAssociations" "https" "RaphtorURL"
+  WriteRegStr SHELL_CONTEXT "Software\RegisteredApplications" "Raphtor" "Software\Clients\StartMenuInternet\Raphtor\Capabilities"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL" "" "Raphtor URL"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL" "URL Protocol" ""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL\shell\open\command" "" '"$INSTDIR\Raphtor.exe" "%1"'
 !macroend
 
 !macro customUnInstall
-  DeleteRegKey SHELL_CONTEXT "Software\Clients\StartMenuInternet\MeinBrowser"
-  DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "MeinBrowser"
-  DeleteRegKey SHELL_CONTEXT "Software\Classes\MeinBrowserURL"
+  DeleteRegKey SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor"
+  DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "Raphtor"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\RaphtorURL"
 !macroend

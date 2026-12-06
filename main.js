@@ -1,5 +1,5 @@
 ﻿'use strict';
-// Mein Browser von RapHuhn2000 - Hauptprozess
+// Raphtor von RapHuhn2000 - Hauptprozess
 const { app, BaseWindow, WebContentsView, BrowserWindow, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -13,8 +13,8 @@ const ARGV = process.argv.slice(1);
 const IS_PRIVATE = ARGV.includes('--private');
 const profArg = ARGV.find((a) => a.startsWith('--profile='));
 const PROFILE = profArg ? profArg.slice(10).replace(/[^\wäöüÄÖÜß -]/g, '').trim().slice(0, 30) : '';
-const BASE_DIR = path.join(app.getPath('appData'), 'Mein Browser');
-const USER_DIR = IS_PRIVATE ? path.join(os.tmpdir(), 'mein-browser-private-' + process.pid)
+const BASE_DIR = path.join(app.getPath('appData'), 'Raphtor');
+const USER_DIR = IS_PRIVATE ? path.join(os.tmpdir(), 'raphtor-private-' + process.pid)
   : (PROFILE ? path.join(BASE_DIR, 'Profiles', PROFILE) : BASE_DIR);
 app.setPath('userData', USER_DIR);
 
@@ -37,7 +37,7 @@ const ICON = path.join(__dirname, 'icon.ico');
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
-  restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/mein-browser/main/version.json', showBookmarksBar: false, neverSave: [],
+  restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, blockOffHosts: [], autoUpdate: true, translateTo: 'de',
 };
@@ -520,7 +520,7 @@ function uniqueName(dir, name) {
 }
 function setupSession() {
   ses = session.fromPartition(IS_PRIVATE ? 'private' : 'persist:main');
-  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|mein-?browser)\/\S+/gi, ''));
+  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|mein-?browser|raphtor)\/\S+/gi, ''));
   applySpell();
   try { ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-page.js') }); } catch (e) { /* alte Version */ }
 
@@ -645,7 +645,7 @@ function buildReport() {
   let log = '(noch keine Fehler aufgezeichnet)';
   try { const t = fs.readFileSync(LOG_FILE, 'utf8').trim().split('\n'); if (t.length && t[0]) log = t.slice(-80).join('\n'); } catch (e) { /* kein Log */ }
   const lines = [
-    'Fehlerbericht – Mein Browser', `Erstellt: ${new Date().toLocaleString('de-DE')}`, '',
+    'Fehlerbericht – Raphtor', `Erstellt: ${new Date().toLocaleString('de-DE')}`, '',
     `Version: ${app.getVersion()}`, `Electron: ${process.versions.electron}  Chromium: ${process.versions.chrome}  Node: ${process.versions.node}`,
     `System: ${os.type()} ${os.release()} ${os.arch()}  RAM: ${Math.round(os.totalmem() / 1048576)} MB (frei ${Math.round(os.freemem() / 1048576)} MB)`,
     `Profil: ${IS_PRIVATE ? 'privat' : (PROFILE || 'Standard')}  Offene Tabs: ${tabs.length}`,
@@ -658,14 +658,14 @@ function buildReport() {
 }
 async function createErrorReport() {
   const text = buildReport();
-  const def =path.join(app.getPath('desktop'), `MeinBrowser-Fehlerbericht-${new Date().toISOString().slice(0, 10)}.txt`);
+  const def =path.join(app.getPath('desktop'), `Raphtor-Fehlerbericht-${new Date().toISOString().slice(0, 10)}.txt`);
   const r = await dialog.showSaveDialog(win, { title: 'Fehlerbericht speichern', defaultPath: def, filters: [{ name: 'Textdatei', extensions: ['txt'] }] });
   if (r.canceled || !r.filePath) return;
   try { fs.writeFileSync(r.filePath, text, 'utf8'); shell.showItemInFolder(r.filePath); }
   catch (e) { dialog.showMessageBox(win, { type: 'error', message: 'Bericht konnte nicht gespeichert werden.', detail: String(e.message || e), buttons: ['OK'] }); }
 }
 
-const REPO = 'RapHuhn2000/mein-browser';
+const REPO = 'RapHuhn2000/raphtor';
 const upd = { state: 'idle', version: '', notes: '', assetUrl: '', size: 0, received: 0, file: '', error: '' };
 const okAsset = (u) => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)(github\.com|githubusercontent\.com)$/.test(x.hostname); } catch (e) { return false; } };
 async function fetchLatest() {
@@ -710,7 +710,7 @@ async function startUpdateDownload(askWhenReady) {
   if (upd.state === 'downloading') return;
   if (!okAsset(upd.assetUrl)) { if (upd.page && /^https?:\/\//.test(upd.page)) shell.openExternal(upd.page); return; }
   upd.state = 'downloading'; upd.received = 0; upd.error = '';
-  const file = path.join(os.tmpdir(), 'Mein-Browser-Setup-' + upd.version.replace(/[^\w.-]/g, '') + '.exe');
+  const file = path.join(os.tmpdir(), 'Raphtor-Setup-' + upd.version.replace(/[^\w.-]/g, '') + '.exe');
   try {
     const r = await fetch(upd.assetUrl);
     if (!r.ok || !r.body) throw new Error('Download fehlgeschlagen (HTTP ' + r.status + ')');
@@ -954,12 +954,12 @@ function setupVaultIpc() {
 function makeShortcut(where) {
   try {
     const dir = where === 'desktop' ? app.getPath('desktop') : path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
-    const lnk = path.join(dir, 'Mein Browser.lnk');
+    const lnk = path.join(dir, 'Raphtor.lnk');
     const ok = shell.writeShortcutLink(lnk, 'create', {
       target: process.execPath, args: app.isPackaged ? '' : `"${app.getAppPath()}"`, cwd: path.dirname(process.execPath),
-      description: 'Mein Browser', icon: process.execPath, iconIndex: 0, appUserModelId: 'de.meinbrowser.app',
+      description: 'Raphtor', icon: process.execPath, iconIndex: 0, appUserModelId: 'de.raphtor.app',
     });
-    const msg = ok ? (where === 'desktop' ? 'Verknüpfung auf dem Desktop erstellt.' : 'Im Startmenü abgelegt. Dort Rechtsklick auf „Mein Browser" → „An Taskleiste anheften".') : 'Die Verknüpfung konnte nicht erstellt werden.';
+    const msg = ok ? (where === 'desktop' ? 'Verknüpfung auf dem Desktop erstellt.' : 'Im Startmenü abgelegt. Dort Rechtsklick auf „Raphtor" → „An Taskleiste anheften".') : 'Die Verknüpfung konnte nicht erstellt werden.';
     dialog.showMessageBox(win, { type: ok ? 'info' : 'error', message: msg, buttons: ['OK'] });
   } catch (e) { dialog.showErrorBox('Verknüpfung', String(e.message || e)); }
 }
@@ -1138,7 +1138,7 @@ else {
     if (url) createTab(url, true);
   });
 
-  app.setAppUserModelId('de.meinbrowser.app');
+  app.setAppUserModelId('de.raphtor.app');
   let cleaned = false;
   app.on('before-quit', (e) => {
     if (cleaned) return;
@@ -1161,7 +1161,7 @@ else {
     setInterval(() => blocker.probe(), 30000);
 
     win = new BaseWindow({
-      width: 1360, height: 860, minWidth: 640, minHeight: 420, title: IS_PRIVATE ? 'Mein Browser – Privat' : (PROFILE ? `Mein Browser – ${PROFILE}` : 'Mein Browser'),
+      width: 1360, height: 860, minWidth: 640, minHeight: 420, title: IS_PRIVATE ? 'Raphtor – Privat' : (PROFILE ? `Raphtor – ${PROFILE}` : 'Raphtor'),
       backgroundColor: IS_PRIVATE ? '#1d1030' : '#101014', icon: ICON, titleBarStyle: 'hidden',
       titleBarOverlay: { color: IS_PRIVATE ? '#1d1030' : '#101014', symbolColor: '#e8e8ee', height: 40 },
     });

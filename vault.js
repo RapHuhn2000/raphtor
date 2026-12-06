@@ -9,7 +9,7 @@ const scrypt = promisify(crypto.scrypt);
 
 const PARAMS = { N: 1 << 17, r: 8, p: 1 }; // ~128 MB RAM, macht Brute-Force sehr teuer
 const MAXMEM = 256 * 1024 * 1024;
-const AAD = Buffer.from('mein-browser-vault-v1');
+const AAD = Buffer.from('raphtor-vault-v1');
 
 let file = null;
 let key = null;       // abgeleiteter Schluessel, nur im RAM solange entsperrt
