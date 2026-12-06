@@ -35,7 +35,7 @@ const ICON = path.join(__dirname, 'icon.ico');
 
 // ------------------------------------------------------------------ Einstellungen
 const DEFAULTS = {
-  blockProvider: 'adguard', piholeIp: '192.168.178.80', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
+  blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/mein-browser/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
