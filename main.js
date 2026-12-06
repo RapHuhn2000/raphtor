@@ -980,6 +980,7 @@ function setupIpc() {
       }
       case 'dir:default': return app.getPath('downloads');
       case 'report:create': createErrorReport(); return true;
+      case 'default:open': shell.openExternal('ms-settings:defaultapps'); return true;
       case 'update:status': return { ...upd, current: app.getVersion() };
       case 'update:check': checkUpdate(true); return true;
       case 'update:download': startUpdateDownload(); return true;
