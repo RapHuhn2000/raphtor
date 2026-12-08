@@ -151,6 +151,7 @@ function doPush() {
     showBar: settings.showBookmarksBar, bookmarks: settings.showBookmarksBar ? bookmarks : [],
     bookmarked: !!(a && bookmarks.some((b) => b.url === a.url)), findOpen, find: a ? a.find || null : null, darkOffer: a && a.darkOffer ? a.darkOffer.label : null,
     dlActive: downloads.some((d) => d.state === 'progressing'),
+    dlList: downloads.slice(0, 5).map((d) => ({ id: d.id, name: d.name, state: d.state, received: d.received, total: d.total, danger: !!(d.warn && d.warn.level === 'danger') })),
     tabs: tabs.map((t) => {
       const w = wcOf(t); const n = w ? navState(w) : { back: false, fwd: false };
       return { id: t.id, title: isStartUrl(t.url) ? 'Startseite' : (t.title || displayUrl(t.url) || t.url), url: t.url, display: displayUrl(t.url),
@@ -675,8 +676,8 @@ function setupSession() {
     callback({ requestHeaders: h });
   });
 
-  ses.on('will-download', (_e, item) => {
-    const ctxAtStart = cur;
+  ses.on('will-download', (_e, item, dwc) => {
+    const ctxAtStart = ctxOfWC(dwc) || cur;
     let dir = settings.downloadDir;
     try { if (!dir || !fs.statSync(dir).isDirectory()) dir = app.getPath('downloads'); } catch (e) { dir = app.getPath('downloads'); }
     const name = uniqueName(dir, item.getFilename() || 'download');
@@ -686,12 +687,14 @@ function setupSession() {
     const d = { id: Date.now() + '' + Math.floor(Math.random() * 1000), name, path: full, total: item.getTotalBytes(), received: 0, state: 'progressing', item };
     const sync = () => { const p = item.getSavePath(); if (p) { d.path = p; d.name = path.basename(p); } };
     downloads.unshift(d);
-    item.on('updated', () => { sync(); d.received = item.getReceivedBytes(); d.total = item.getTotalBytes(); push(); });
+    if (ctxAtStart && ctxs.includes(ctxAtStart)) { useCtx(ctxAtStart); try { ctxAtStart.ui.webContents.send('dl-fly'); } catch (e) { /* egal */ } }
+    item.on('updated', () => { sync(); d.received = item.getReceivedBytes(); d.total = item.getTotalBytes(); if (ctxAtStart && ctxs.includes(ctxAtStart)) useCtx(ctxAtStart); push(); });
     item.once('done', (_ev, state) => {
       sync(); d.state = state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'failed'; d.received = item.getReceivedBytes(); d.item = null;
       if (ask && state === 'cancelled' && !d.received) { const i = downloads.indexOf(d); if (i >= 0) downloads.splice(i, 1); } // Speichern-Dialog abgebrochen
       push();
       if (d.state === 'completed') guardDownload(d, ctxAtStart);
+      if (ctxAtStart && ctxs.includes(ctxAtStart)) { useCtx(ctxAtStart); push(); }
     });
     push();
   });
@@ -1340,6 +1343,14 @@ function setupIpc() {
     w.findInPage(text, { forward: forward !== false, findNext: !!next });
   });
   ipcMain.on('find-close', closeFind);
+  // Download-Fenster am Pfeil: Aktionen und durchsichtiger Hintergrund waehrend der Flug-Animation
+  ipcMain.on('dl-act', (_e, id, action) => {
+    const d = downloads.find((x) => x.id === id); if (!d) return;
+    if (action === 'open' && d.state === 'completed' && !(d.warn && d.warn.level === 'danger')) shell.openPath(d.path);
+    if (action === 'show') shell.showItemInFolder(d.path);
+    if (action === 'cancel' && d.item) { d.item.cancel(); push(); }
+  });
+  ipcMain.on('ui-transparent', (_e, on) => { if (ui && !ui.webContents.isDestroyed() && !appMenuOpen) ui.setBackgroundColor(on ? '#00000000' : (IS_PRIVATE ? '#1d1030' : '#101014')); });
   ipcMain.on('dark-offer', (_e, action) => {
     const t = activeTab(); if (!t || !t.darkOffer) return;
     const { host } = t.darkOffer; const w = wcOf(t);

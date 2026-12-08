@@ -96,6 +96,56 @@ window.api.onTearHover((m) => {
   } else if (idx !== ghostIdx) { ghostIdx = idx; ghostPlace(); window.api.tearSlot(idx); }
 });
 
+// ---- Download-Fenster am Pfeil (Hover) und Flug-Animation
+let dlList = [], dlOpen = false, dlOver = false, dlTimer = 0, dlHold = 0, dlPinned = false;
+function dlMb(b) { return (b / 1048576).toFixed(1) + ' MB'; }
+function dlRender() {
+  const p = $('dlpanel'); p.textContent = '';
+  if (!dlList.length) { const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Noch keine Downloads.'; p.append(e); }
+  dlList.forEach((n) => {
+    const run = n.state === 'progressing', done = n.state === 'completed';
+    const row = document.createElement('div'); row.className = 'row';
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = n.name; nm.title = n.name; row.append(nm);
+    if (run) { const b = document.createElement('div'); b.className = 'bar'; const i = document.createElement('i'); if (n.total) i.style.width = Math.min(100, Math.round(n.received / n.total * 100)) + '%'; else i.className = 'ind'; b.append(i); row.append(b); }
+    const sub = document.createElement('div'); sub.className = 'sub';
+    const t = document.createElement('span');
+    t.textContent = run ? dlMb(n.received) + (n.total ? ' von ' + dlMb(n.total) + ' (' + Math.round(n.received / n.total * 100) + ' %)' : '')
+      : done ? 'Fertig – ' + dlMb(n.total || n.received) + (n.danger ? ' – ⚠ verdächtig' : '') : n.state === 'cancelled' ? 'Abgebrochen' : n.state === 'removed' ? 'Gelöscht' : 'Fehlgeschlagen';
+    const sp = document.createElement('span'); sp.className = 'sp'; sub.append(t, sp);
+    const btn = (label, act) => { const x = document.createElement('button'); x.textContent = label; x.addEventListener('click', () => window.api.dlAct(n.id, act)); sub.append(x); };
+    if (run) btn('Abbrechen', 'cancel');
+    if (done && !n.danger) btn('Öffnen', 'open');
+    if (done) btn('Im Ordner', 'show');
+    row.append(sub); p.append(row);
+  });
+  const all = document.createElement('div'); all.className = 'all'; all.textContent = 'Downloads öffnen'; all.addEventListener('click', () => { dlPinned = false; dlHide(); window.api.openDownloads(); }); p.append(all);
+  const b = $('dl').getBoundingClientRect();
+  p.style.top = Math.ceil($('toolbar').getBoundingClientRect().bottom + 4) + 'px';
+  p.style.left = Math.max(8, Math.min(innerWidth - 368, Math.round(b.right - 360 + 24))) + 'px';
+  window.api.omniSize(Math.ceil(p.getBoundingClientRect().bottom + 8));
+}
+function dlShow() { clearTimeout(dlTimer); if (!dlOpen) { dlOpen = true; document.body.classList.add('dlp-on'); } dlRender(); }
+function dlHide() { clearTimeout(dlTimer); if (!dlOpen) return; dlOpen = false; document.body.classList.remove('dlp-on'); window.api.omniSize(0); }
+function dlLater() { clearTimeout(dlTimer); dlTimer = setTimeout(() => { if (!dlOver && !dlHold && !dlPinned) dlHide(); }, 400); }
+window.api.onDlFly(() => {
+  const chip = $('dlchip'), b = $('dl').getBoundingClientRect();
+  const sx = Math.round(innerWidth / 2 - 15), sy = 250;
+  window.api.uiTransparent(true);
+  $('chromebg').style.height = Math.ceil($('toolbar').getBoundingClientRect().bottom) + 'px';
+  document.body.classList.add('fly-on'); window.api.omniSize(300);
+  chip.style.display = 'block'; chip.style.transition = 'none'; chip.style.opacity = '1'; chip.style.transform = 'translate(' + sx + 'px,' + sy + 'px) scale(1)';
+  void chip.offsetWidth;
+  chip.style.transition = 'transform .7s cubic-bezier(.45,.05,.85,.35), opacity .7s ease-in';
+  chip.style.transform = 'translate(' + Math.round(b.left + b.width / 2 - 15) + 'px,' + Math.round(b.top + b.height / 2 - 15) + 'px) scale(.45)';
+  chip.style.opacity = '.35';
+  setTimeout(() => {
+    chip.style.display = 'none'; document.body.classList.remove('fly-on'); window.api.uiTransparent(false);
+    const d = $('dl'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump');
+    // Fenster kurz oeffnen, damit man den Fortschritt sieht (schliesst sich von selbst, solange die Maus nicht darauf ist)
+    dlHold++; dlShow(); setTimeout(() => { dlHold--; dlLater(); }, 3500);
+  }, 720);
+});
+
 function render(s) {
   if (dragging) { pendingState = s; return; }
   state = s;
@@ -104,6 +154,7 @@ function render(s) {
   document.body.classList.toggle('bar-on', !!s.showBar);
   document.body.classList.toggle('find-on', !!s.findOpen);
   document.body.classList.toggle('dark-on', !!s.darkOffer);
+  dlList = s.dlList || []; if (dlOpen) dlRender();
   if (s.darkOffer) $('darktext').textContent = 'Diese Seite hat einen eigenen Dunkelmodus („' + s.darkOffer + '“). Einschalten?';
 
   tabsEl.textContent = '';
@@ -225,7 +276,15 @@ window.api.onMenuHide(() => document.body.classList.remove('menu-on'));
 $('menuback').addEventListener('mousedown', (e) => { e.preventDefault(); window.api.menuClose(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-on')) window.api.menuClose(); });
 $('star').addEventListener('click', () => window.api.bmToggle());
-$('dl').addEventListener('click', () => window.api.openDownloads());
+// Klick auf den Pfeil: die letzten 5 Downloads bleiben offen; erst "Downloads oeffnen" oeffnet den Tab
+$('dl').addEventListener('click', () => { if (dlOpen && dlPinned) { dlPinned = false; dlHide(); } else { dlPinned = true; dlShow(); } });
+document.addEventListener('mousedown', (e) => { if (dlOpen && dlPinned && !e.target.closest('#dlpanel') && !e.target.closest('#dl')) { dlPinned = false; dlHide(); } }, true);
+window.addEventListener('blur', () => { if (dlOpen && dlPinned) { dlPinned = false; dlHide(); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dlOpen) { dlPinned = false; dlHide(); } });
+$('dl').addEventListener('mouseenter', () => { dlOver = true; dlShow(); });
+$('dl').addEventListener('mouseleave', () => { dlOver = false; dlLater(); });
+$('dlpanel').addEventListener('mouseenter', () => { dlOver = true; });
+$('dlpanel').addEventListener('mouseleave', () => { dlOver = false; dlLater(); });
 $('reload').addEventListener('click', () => {
   const a = state.tabs.find((t) => t.id === state.active);
   if (a && a.loading) window.api.stop(); else window.api.reload();
