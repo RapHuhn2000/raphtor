@@ -50,7 +50,7 @@
 
 
   <dialog id="dlg">
-    <h3 style="margin:0 0 6px">Schnellzugriff hinzufügen</h3>
+    <h3 id="dh" style="margin:0 0 6px">Schnellzugriff hinzufügen</h3>
     <label for="dn">Name</label><input id="dn" autocomplete="off">
     <label for="du">Adresse</label><input id="du" placeholder="beispiel.de" autocomplete="off">
     <div class="row"><button id="dc" type="button">Abbrechen</button><button id="ds" class="primary" type="button">Speichern</button></div>
@@ -64,13 +64,26 @@
     { title: 'Reddit', url: 'https://www.reddit.com' },
     { title: 'GitHub', url: 'https://github.com' },
     { title: 'Wikipedia', url: 'https://de.wikipedia.org' },
-    { title: 'Steam', url: 'https://store.steampowered.com' },
-    { title: 'Claude', url: 'https://claude.ai' },
-    { title: 'Pi-hole', url: 'http://pi.hole/admin' }
+    { title: 'Steam', url: 'https://store.steampowered.com' }
   ];
   var COLORS = ['#e5484d', '#8d72ff', '#2f9e8f', '#d98a1f', '#3b82f6', '#c2478c', '#4f9d4f', '#5b6577'];
 
-  function load() { try { var d = JSON.parse(localStorage.getItem('dial')); if (Array.isArray(d)) return d; } catch (e) {} return DEFAULTS.slice(); }
+  // Einmalig: zwei fruehere Standard-Kacheln aus bereits gespeicherten Listen entfernen
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem('dial'));
+      if (Array.isArray(d)) {
+        if (!localStorage.getItem('dial-mig1')) {
+          d = d.filter(function (t) { var h = ''; try { h = new URL(t.url).hostname.toLowerCase(); } catch (e) {} return h !== 'claude.ai' && h !== 'pi.hole'; });
+          localStorage.setItem('dial', JSON.stringify(d)); localStorage.setItem('dial-mig1', '1');
+        }
+        // Liste ist nach der Bereinigung leer: einmalig die neuen Standard-Kacheln anzeigen
+        if (!d.length && !localStorage.getItem('dial-mig2')) { localStorage.setItem('dial-mig2', '1'); d = DEFAULTS.slice(); localStorage.setItem('dial', JSON.stringify(d)); }
+        return d;
+      }
+    } catch (e) {}
+    return DEFAULTS.slice();
+  }
   function save(d) { localStorage.setItem('dial', JSON.stringify(d)); }
   var dial = load();
 
@@ -79,6 +92,18 @@
     if (/^https?:\/\//i.test(u)) return u;
     return (/^(localhost|\d+\.\d+\.\d+\.\d+)/.test(u) ? 'http://' : 'https://') + u;
   }
+
+  var editIdx = -1;
+  // Rechtsklick auf eine Kachel -> "Kachel bearbeiten" (wird vom Browser aufgerufen)
+  window.__editTile = function (href) {
+    var idx = -1;
+    dial.forEach(function (t, i) { if (idx < 0) { try { if (new URL(t.url).href === href) idx = i; } catch (e) {} } });
+    if (idx < 0) return;
+    editIdx = idx;
+    document.getElementById('dh').textContent = 'Schnellzugriff bearbeiten';
+    document.getElementById('dn').value = dial[idx].title; document.getElementById('du').value = dial[idx].url;
+    document.getElementById('dlg').showModal(); document.getElementById('dn').focus();
+  };
 
   function render() {
     var g = document.getElementById('grid'); g.textContent = '';
@@ -108,7 +133,7 @@
     });
     var add = document.createElement('div'); add.className = 'tile add';
     add.innerHTML = '<div class="ico">+</div><div class="name">Hinzufügen</div>';
-    add.addEventListener('click', function () { document.getElementById('dn').value = ''; document.getElementById('du').value = ''; document.getElementById('dlg').showModal(); document.getElementById('dn').focus(); });
+    add.addEventListener('click', function () { editIdx = -1; document.getElementById('dh').textContent = 'Schnellzugriff hinzufügen'; document.getElementById('dn').value = ''; document.getElementById('du').value = ''; document.getElementById('dlg').showModal(); document.getElementById('dn').focus(); });
     g.appendChild(add);
   }
 
@@ -117,7 +142,8 @@
     var u = norm(document.getElementById('du').value); var n = document.getElementById('dn').value.trim();
     if (!u) return;
     try { if (!n) n = new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return; }
-    dial.push({ title: n, url: u }); save(dial); render(); document.getElementById('dlg').close();
+    if (editIdx >= 0 && dial[editIdx]) dial[editIdx] = { title: n, url: u }; else dial.push({ title: n, url: u });
+    editIdx = -1; save(dial); render(); document.getElementById('dlg').close();
   });
 
   var eng = document.getElementById('engine');
