@@ -17,5 +17,11 @@ contextBridge.exposeInMainWorld('pm', {
   save: (e) => call('save', e),
   remove: (id) => call('remove', id),
   importMany: (rows) => call('import', rows),
+  syncStatus: () => call('syncstatus'),
+  syncSet: (on) => call('syncset', on),
+  syncPair: () => call('syncpair'),
+  syncUnpair: () => call('syncunpair'),
+  syncRemove: (id) => call('syncremove', id),
+  onSync: (cb) => ipcRenderer.on('pm:sync', () => cb()),
   onLocked: (cb) => ipcRenderer.on('pm:locked', () => cb()),
 });

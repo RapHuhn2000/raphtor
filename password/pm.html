@@ -28,6 +28,13 @@
   .inline { display: flex; gap: 8px; } .inline input { flex: 1; }
   #bulb { width: 42px; padding: 0; font-size: 18px; flex: none; }
   .hintbox { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,210,80,.12); border: 1px solid rgba(255,210,80,.35); color: #ffe08a; font-size: 13px; line-height: 1.45; user-select: text; }
+  .syncbanner { display: none; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: rgba(124,92,255,.16); border: 1px solid rgba(124,92,255,.45); line-height: 1.4; }
+  .syncbanner span { flex: 1; } .syncbanner button { height: 30px; font-size: 12.5px; }
+  ol.steps { margin: 0 0 14px; padding-left: 22px; line-height: 1.7; color: #d6d6e4; } ol.steps b { color: #fff; }
+  .pairbox { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); user-select: text; }
+  .pairbox .big { font: 600 26px Consolas, monospace; letter-spacing: 2px; color: #fff; margin: 4px 0 8px; }
+  .pairbox .kv { color: #a8a8b8; margin: 3px 0; } .pairbox .kv b { color: #fff; font-family: Consolas, monospace; font-size: 15px; }
+  .dev { display: flex; align-items: center; gap: 10px; padding: 9px 12px; margin-top: 6px; border-radius: 10px; background: rgba(255,255,255,.05); } .dev .t { flex: 1; }
   .note { color: #8a8a9a; font-size: 12px; line-height: 1.45; margin-top: 6px; }
 </style>
 </head>
@@ -55,9 +62,30 @@
 </div>
 
 <div class="screen" id="main">
-  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="phone" title="Passwörter per WLAN mit der Handy-App abgleichen">📱 Handy</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div class="syncbanner" id="sbanner"><span>📱 <b>Neu:</b> Deine Passwörter lassen sich per WLAN mit der Raphtor-Handy-App abgleichen.</span><button class="primary" id="sbopen">Anleitung ansehen</button><button id="sbx" title="Ausblenden">✕</button></div>
   <div class="msg" id="impmsg" style="padding:0 4px"></div>
   <div id="list"></div>
+</div>
+
+<div class="screen" id="sync">
+  <h2>📱 Mit dem Handy abgleichen (WLAN)</h2>
+  <p class="sub">Deine Passwörter werden direkt zwischen PC und Handy ausgetauscht – ohne Internet und ohne Cloud. Alles bleibt verschlüsselt, das Master-Passwort verlässt nie den PC.</p>
+  <ol class="steps">
+    <li>PC und Handy sind im <b>selben WLAN</b>.</li>
+    <li>Unten <b>„Abgleich im WLAN erlauben“</b> anhaken.</li>
+    <li>Auf <b>„Handy koppeln“</b> klicken – es erscheinen Adresse, Port und ein Code.</li>
+    <li>In der Raphtor-Handy-App bei den Passwörtern <b>„Mit PC koppeln“</b> wählen und die drei Angaben eintippen.</li>
+    <li>Danach in der App <b>„Jetzt abgleichen“</b> tippen. Dabei muss der Passwortmanager hier am PC <b>entsperrt</b> sein.</li>
+  </ol>
+  <div class="chk" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="syncon" style="width:auto;height:auto"><label for="syncon" style="margin:0;font-size:14px;color:#ececf4">Abgleich im WLAN erlauben (nur solange der Passwortmanager entsperrt ist)</label></div>
+  <div class="note" id="syncstate"></div>
+  <div class="row"><button class="primary" id="syncpair">Handy koppeln</button><button id="syncback">Zurück</button></div>
+  <div class="pairbox" id="pairbox" style="display:none"></div>
+  <div class="msg" id="syncmsg"></div>
+  <label>Gekoppelte Handys</label>
+  <div id="devs"></div>
+  <div class="note" style="margin-top:14px">Beim ersten Einschalten fragt Windows eventuell nach der Firewall: dann „Private Netzwerke“ zulassen. Es wird nur im Heimnetz gelauscht. Ein Gerät lässt sich hier jederzeit wieder entfernen.</div>
 </div>
 
 <div class="screen" id="chg">
@@ -86,7 +114,7 @@
 <script>
 var $ = function (i) { return document.getElementById(i); };
 var items = [], editId = null;
-function show(id) { ['setup', 'unlock', 'main', 'edit', 'chg'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+function show(id) { ['setup', 'unlock', 'main', 'edit', 'chg', 'sync'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
 function strength(p) {
   var s = 0; if (p.length >= 10) s++; if (p.length >= 14) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
   return s;
@@ -147,7 +175,7 @@ function start() {
 var flags = {};
 function refresh() {
   return Promise.all([pm.list(), pm.audit()]).then(function (r) {
-    items = r[0]; flags = {}; r[1].forEach(function (a) { flags[a.id] = a; }); show('main'); render();
+    items = r[0]; flags = {}; r[1].forEach(function (a) { flags[a.id] = a; }); show('main'); render(); pm.syncStatus().then(renderSync).catch(function () {});
   });
 }
 pm.onRefresh(function () { if ($('main').classList.contains('on') || $('unlock').classList.contains('on') || $('setup').classList.contains('on')) refresh().catch(function () {}); });
@@ -245,6 +273,52 @@ $('edel').addEventListener('click', function () {
   if (!confirm('Diesen Eintrag endgültig löschen?')) return;
   pm.remove(editId).then(refresh);
 });
+// ---- Handy-Abgleich (WLAN)
+function fmtDate(t) { return t ? new Date(t).toLocaleString('de-DE') : 'noch nie'; }
+function renderSync(s) {
+  $('syncon').checked = !!s.enabled; $('syncon').disabled = !!s.priv;
+  var st = s.priv ? 'Im privaten Fenster nicht verfügbar.' : !s.enabled ? 'Aus – der PC antwortet nicht auf Anfragen.'
+    : s.running ? 'Bereit – wartet auf das Handy (Port ' + s.port + ').' : 'Eingeschaltet, aber der Passwortmanager ist gesperrt.';
+  if (s.lastSync) st += ' Letzter Abgleich: ' + fmtDate(s.lastSync.t) + ' (' + s.lastSync.added + ' neu, ' + s.lastSync.changed + ' geändert, ' + s.lastSync.removed + ' entfernt).';
+  $('syncstate').textContent = st;
+  $('syncpair').disabled = !s.running;
+  var pb = $('pairbox');
+  if (s.pairing && s.running) {
+    var left = Math.max(0, Math.round((s.pairing.expires - Date.now()) / 1000));
+    pb.style.display = 'block'; pb.textContent = '';
+    var a = document.createElement('div'); a.className = 'kv'; a.append('Adresse: ');
+    var ab = document.createElement('b'); ab.textContent = s.addrs.length ? s.addrs.join('  oder  ') : 'keine WLAN-Adresse gefunden'; a.appendChild(ab);
+    var p = document.createElement('div'); p.className = 'kv'; p.append('Port: '); var pbb = document.createElement('b'); pbb.textContent = String(s.port); p.appendChild(pbb);
+    var c = document.createElement('div'); c.className = 'kv'; c.textContent = 'Code:';
+    var big = document.createElement('div'); big.className = 'big'; big.textContent = s.pairing.code;
+    var t = document.createElement('div'); t.className = 'note'; t.textContent = 'Gültig noch ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + ' Minuten, nur einmal verwendbar. Gib Adresse, Port und Code in der Handy-App ein.';
+    var cancel = document.createElement('button'); cancel.textContent = 'Kopplung abbrechen'; cancel.style.marginTop = '8px';
+    cancel.addEventListener('click', function () { pm.syncUnpair().then(renderSync); });
+    pb.append(a, p, c, big, t, cancel);
+  } else pb.style.display = 'none';
+  var box = $('devs'); box.textContent = '';
+  if (!(s.devices || []).length) { var e = document.createElement('div'); e.className = 'note'; e.textContent = 'Noch kein Handy gekoppelt.'; box.appendChild(e); }
+  (s.devices || []).forEach(function (d) {
+    var r = document.createElement('div'); r.className = 'dev';
+    var t = document.createElement('div'); t.className = 't'; t.textContent = d.name + ' – gekoppelt am ' + fmtDate(d.added) + ', letzter Abgleich: ' + fmtDate(d.last);
+    var b = document.createElement('button'); b.textContent = 'Entfernen';
+    b.addEventListener('click', function () { if (confirm('Dieses Handy entfernen? Es kann danach nicht mehr abgleichen, bis du es neu koppelst.')) pm.syncRemove(d.id).then(renderSync); });
+    r.append(t, b); box.appendChild(r);
+  });
+  // Hinweis-Leiste im Hauptbildschirm: nur solange noch kein Handy gekoppelt ist
+  var seen = false; try { seen = localStorage.getItem('syncHintSeen') === '1'; } catch (er) { /* egal */ }
+  $('sbanner').style.display = !seen && !(s.devices || []).length && !s.priv ? 'flex' : 'none';
+}
+function openSync() { $('syncmsg').textContent = ''; pm.syncStatus().then(function (s) { renderSync(s); show('sync'); }).catch(function (e) { $('impmsg').textContent = clean(e); }); }
+$('phone').addEventListener('click', openSync);
+$('sbopen').addEventListener('click', function () { try { localStorage.setItem('syncHintSeen', '1'); } catch (er) { /* egal */ } openSync(); });
+$('sbx').addEventListener('click', function () { try { localStorage.setItem('syncHintSeen', '1'); } catch (er) { /* egal */ } $('sbanner').style.display = 'none'; });
+$('syncback').addEventListener('click', function () { show('main'); });
+$('syncon').addEventListener('change', function () { pm.syncSet($('syncon').checked).then(renderSync).catch(function (e) { $('syncmsg').textContent = clean(e); }); });
+$('syncpair').addEventListener('click', function () { $('syncmsg').textContent = ''; pm.syncPair().then(renderSync).catch(function (e) { $('syncmsg').textContent = clean(e); }); });
+pm.onSync(function () { if ($('sync').classList.contains('on')) pm.syncStatus().then(renderSync).catch(function () {}); });
+setInterval(function () { if ($('sync').classList.contains('on')) pm.syncStatus().then(renderSync).catch(function () {}); }, 1000);
+
 start();
 </script>
 </body>

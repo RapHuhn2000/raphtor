@@ -20,6 +20,7 @@ app.setPath('userData', USER_DIR);
 
 const store = require('./store');
 const vault = require('./vault');
+const psync = require('./sync');
 const blocker = require('./blocker');
 const filters = require('./filters');
 const phish = require('./phish');
@@ -40,7 +41,7 @@ const DEFAULTS = {
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
-  warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
+  warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
 const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'] };
 let settings = { ...DEFAULTS };
@@ -1271,16 +1272,31 @@ const frameHost = (e) => { try { return new URL(e.senderFrame.url).hostname; } c
 
 function setupVaultIpc() {
   vault.init(IS_PRIVATE ? BASE_DIR : USER_DIR, app.getVersion());
+  psync.init(vault, () => { if (pmWin && !pmWin.isDestroyed()) pmWin.webContents.send('pm:sync'); });
+  vault.setLockHook(() => psync.stop());
+  const syncAfterUnlock = () => { if (settings.pmSync && !IS_PRIVATE) psync.start().catch(() => {}); };
   const guard = (fn) => async (e, ...a) => {
     if (!pmWin || pmWin.isDestroyed() || e.sender !== pmWin.webContents) throw new Error('Nicht erlaubt');
     const r = await fn(...a); pmTouch(); return r;
   };
   ipcMain.handle('pm:status', guard(() => ({ exists: vault.exists(), unlocked: vault.isUnlocked() })));
-  ipcMain.handle('pm:create', guard(async (pw, hint) => { await vault.create(pw, hint); flushPending(); }));
+  ipcMain.handle('pm:create', guard(async (pw, hint) => { await vault.create(pw, hint); flushPending(); syncAfterUnlock(); }));
   ipcMain.handle('pm:hint', guard(() => vault.getHint()));
   ipcMain.handle('pm:sethint', guard((t) => vault.setHint(t)));
   ipcMain.handle('pm:change', guard((oldPw, newPw) => vault.changePassword(oldPw, newPw)));
-  ipcMain.handle('pm:unlock', guard(async (pw) => { await vault.unlock(pw); flushPending(); }));
+  ipcMain.handle('pm:unlock', guard(async (pw) => { await vault.unlock(pw); flushPending(); syncAfterUnlock(); }));
+  // WLAN-Abgleich mit der Handy-App
+  const syncInfo = () => ({ enabled: !!settings.pmSync && !IS_PRIVATE, priv: IS_PRIVATE, ...psync.status(), devices: vault.isUnlocked() ? vault.deviceList() : [] });
+  ipcMain.handle('pm:syncstatus', (e) => { if (!pmWin || pmWin.isDestroyed() || e.sender !== pmWin.webContents) throw new Error('Nicht erlaubt'); return syncInfo(); }); // ohne pmTouch: das Abfragen soll die automatische Sperre nicht verlaengern
+  ipcMain.handle('pm:syncset', guard(async (on) => {
+    if (IS_PRIVATE) throw new Error('Im privaten Fenster nicht möglich');
+    settings.pmSync = !!on; saveSettings();
+    if (on && vault.isUnlocked()) await psync.start(); else psync.stop();
+    return syncInfo();
+  }));
+  ipcMain.handle('pm:syncpair', guard(() => { psync.createPairing(); return syncInfo(); }));
+  ipcMain.handle('pm:syncunpair', guard(() => { psync.cancelPairing(); return syncInfo(); }));
+  ipcMain.handle('pm:syncremove', guard((id) => { vault.deviceRemove(String(id)); return syncInfo(); }));
   ipcMain.handle('pm:lock', guard(() => vault.lock()));
   ipcMain.handle('pm:list', guard(() => vault.list()));
   ipcMain.handle('pm:audit', guard(() => vault.audit()));
