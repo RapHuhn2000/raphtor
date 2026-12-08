@@ -1,6 +1,6 @@
 ﻿'use strict';
 // Raphtor von RapHuhn2000 - Hauptprozess
-const { app, BaseWindow, WebContentsView, BrowserWindow, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme } = require('electron');
+const { app, BaseWindow, WebContentsView, BrowserWindow, screen, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -75,7 +75,7 @@ let ses = null;
 let nextId = 1;
 let activeId = null;
 let findOpen = false;
-const tabs = [];
+let tabs = [];
 const closedStack = [];
 const allowedHosts = new Set();
 const GROUPS = { red: 'Rot', blue: 'Blau', green: 'Grün', yellow: 'Gelb', purple: 'Lila' };
@@ -86,6 +86,45 @@ const isStartUrl = (u) => !u || u.startsWith(START_URL);
 const darkOfferOpen = () => { const t = activeTab(); return !!(t && t.darkOffer); };
 const chromeH = () => 84 + (settings.showBookmarksBar ? 32 : 0) + (findOpen ? 40 : 0) + (darkOfferOpen() ? 40 : 0);
 let omniBottom = 0; // untere Kante der Adressleisten-Vorschlaege (px, 0 = geschlossen)
+
+// ---- Mehrere Fenster: jedes Fenster hat einen Kontext. Die Variablen win/ui/tabs/activeId/... gehoeren immer zum
+// aktuellen Kontext; bei jedem Einstieg (IPC, Seiten-Ereignis, Menue) wird per useCtx() auf das richtige Fenster gewechselt.
+const ctxs = [];
+let cur = null;
+const newCtx = () => ({ win: null, ui: null, activeId: null, findOpen: false, tabs: [], omniBottom: 0, volWin: null, appMenuOpen: false, appMenuMap: new Map(), pushTimer: null });
+function syncCur() {
+  if (!cur) return;
+  cur.win = win; cur.ui = ui; cur.activeId = activeId; cur.findOpen = findOpen; cur.tabs = tabs; cur.omniBottom = omniBottom;
+  cur.volWin = volWin; cur.appMenuOpen = appMenuOpen; cur.appMenuMap = appMenuMap; cur.pushTimer = pushTimer;
+}
+function useCtx(c) {
+  if (!c || c === cur) return;
+  syncCur(); cur = c;
+  win = c.win; ui = c.ui; activeId = c.activeId; findOpen = c.findOpen; tabs = c.tabs; omniBottom = c.omniBottom;
+  volWin = c.volWin; appMenuOpen = c.appMenuOpen; appMenuMap = c.appMenuMap; pushTimer = c.pushTimer;
+}
+function ctxOfWC(wc) {
+  if (!wc) return null;
+  syncCur();
+  for (const c of ctxs) {
+    try {
+      if (c.ui && c.ui.webContents === wc) return c;
+      if (c.volWin && !c.volWin.isDestroyed() && c.volWin.webContents === wc) return c;
+      for (const t of c.tabs) if (t.view && t.view.webContents === wc) return c;
+    } catch (e) { /* Fenster schon weg */ }
+  }
+  return null;
+}
+function focusedCtx() {
+  const f = BaseWindow.getFocusedWindow();
+  return ctxs.find((c) => c.win === f) || null;
+}
+// Fuer alle Fenster neu zeichnen (z. B. Lesezeichen, Werbeblocker-Zaehler)
+function pushAll() {
+  const keep = cur;
+  for (const c of ctxs.slice()) { useCtx(c); push(); }
+  useCtx(keep);
+}
 
 function displayUrl(u) {
   if (!u || isStartUrl(u)) return '';
@@ -99,7 +138,10 @@ function navState(wc) {
   try { const h = wc.navigationHistory; return { back: h.canGoBack(), fwd: h.canGoForward() }; } catch (e) { return { back: false, fwd: false }; }
 }
 let pushTimer = null;
-function push() { clearTimeout(pushTimer); pushTimer = setTimeout(doPush, 25); }
+function push() {
+  const c = cur; clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { if (!c || !ctxs.includes(c)) return; useCtx(c); doPush(); }, 25);
+}
 function doPush() {
   if (!ui || ui.webContents.isDestroyed()) return;
   const a = activeTab();
@@ -123,8 +165,16 @@ function saveSession() {
   if (IS_PRIVATE) return;
   clearTimeout(sessTimer);
   sessTimer = setTimeout(() => {
-    const list = tabs.filter((t) => t.url && !t.url.startsWith('data:') && !t.url.startsWith(APP_URL + 'pages/warning'));
-    store.write('session.json', { tabs: list.map((t) => ({ url: t.url, pinned: t.pinned, group: t.group })), active: Math.max(0, list.findIndex((t) => t.id === activeId)) });
+    syncCur();
+    const list = []; let active = 0;
+    ctxs.forEach((c, ci) => {
+      for (const t of c.tabs) {
+        if (!t.url || t.url.startsWith('data:') || t.url.startsWith(APP_URL + 'pages/warning')) continue;
+        if (ci === 0 && t.id === c.activeId) active = list.length;
+        list.push(t);
+      }
+    });
+    store.write('session.json', { tabs: list.map((t) => ({ url: t.url, pinned: t.pinned, group: t.group })), active });
   }, 800);
 }
 
@@ -291,7 +341,10 @@ function createView(tab) {
   try { wc.debugger.attach('1.3'); } catch (e) { /* egal */ }
   applyAutoDark(wc, '');
 
-  wc.setWindowOpenHandler(({ url: u }) => { createTab(u, true); return { action: 'deny' }; });
+  // Alle Seiten-Ereignisse laufen im Kontext des Fensters, in dem der Tab gerade liegt
+  const onWc = wc.on.bind(wc);
+  wc.on = (ev, fn) => onWc(ev, (...a) => { useCtx(tab.ctx); return fn(...a); });
+  wc.setWindowOpenHandler(({ url: u }) => { useCtx(tab.ctx); createTab(u, true); return { action: 'deny' }; });
   wc.on('page-title-updated', (_e, t) => { tab.title = t; if (/^https?:/.test(tab.url)) addHistory(tab.url, t); push(); });
   wc.on('page-favicon-updated', (_e, f) => { tab.favicon = f[0] || faviconFor(wc.getURL()); if (f[0]) rememberFavicon(wc.getURL(), f[0]); push(); });
   wc.on('audio-state-changed', (e) => { tab.audible = e.audible; push(); });
@@ -447,7 +500,7 @@ async function tileIcon(pageUrl) {
 function createTab(url, activate = true, opts = {}) {
   const id = nextId++;
   const tab = { id, view: null, title: '', url: '', favicon: null, loading: false, pinned: !!opts.pinned, muted: false, audible: false,
-    group: opts.group || null, sleeping: false, lastActive: Date.now(), find: null };
+    group: opts.group || null, sleeping: false, lastActive: Date.now(), find: null, ctx: cur };
   const target = url ? normalizeInput(url) : START_URL;
   tab.favicon = faviconFor(target);
   if (opts.pinned) { const i = tabs.filter((t) => t.pinned).length; tabs.splice(i, 0, tab); } else tabs.push(tab);
@@ -491,7 +544,7 @@ function closeTab(id) {
   if (!isStartUrl(t.url) && t.url && !t.url.startsWith('data:')) { closedStack.push(t.url); if (closedStack.length > 20) closedStack.shift(); }
   tabs.splice(i, 1);
   if (t.view) { win.contentView.removeChildView(t.view); try { t.view.webContents.close(); } catch (e) { /* schon zu */ } }
-  if (tabs.length === 0) { createTab(); return; }
+  if (tabs.length === 0) { if (ctxs.length > 1) win.close(); else createTab(); return; }
   if (activeId === id) activateTab(tabs[Math.min(i, tabs.length - 1)].id);
   else push();
 }
@@ -523,7 +576,7 @@ function toggleBookmark() {
   if (!a || isStartUrl(a.url) || !/^https?:/.test(a.url)) return;
   const i = bookmarks.findIndex((b) => b.url === a.url);
   if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ id: Date.now() + '' + Math.floor(Math.random() * 1000), title: a.title || a.url, url: a.url });
-  saveBookmarks(); push();
+  saveBookmarks(); pushAll();
 }
 function openFind() { findOpen = true; layout(); push(); ui.webContents.send('focus-find'); }
 function closeFind() {
@@ -566,6 +619,7 @@ function setupSession() {
 
   const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
   ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    useCtx(ctxOfWC(_wc));
     if (SILENT_OK.includes(permission)) { cb(true); return; }
     const kinds = permKinds(permission, details);
     if (!kinds.length) { cb(false); return; }
@@ -622,6 +676,7 @@ function setupSession() {
   });
 
   ses.on('will-download', (_e, item) => {
+    const ctxAtStart = cur;
     let dir = settings.downloadDir;
     try { if (!dir || !fs.statSync(dir).isDirectory()) dir = app.getPath('downloads'); } catch (e) { dir = app.getPath('downloads'); }
     const name = uniqueName(dir, item.getFilename() || 'download');
@@ -636,6 +691,7 @@ function setupSession() {
       sync(); d.state = state === 'completed' ? 'completed' : state === 'cancelled' ? 'cancelled' : 'failed'; d.received = item.getReceivedBytes(); d.item = null;
       if (ask && state === 'cancelled' && !d.received) { const i = downloads.indexOf(d); if (i >= 0) downloads.splice(i, 1); } // Speichern-Dialog abgebrochen
       push();
+      if (d.state === 'completed') guardDownload(d, ctxAtStart);
     });
     push();
   });
@@ -651,7 +707,47 @@ function applySpell() {
   } catch (e) { /* egal */ }
 }
 
-const pubDl = (d) => ({ id: d.id, name: d.name, total: d.total, received: d.received, state: d.state });
+const pubDl = (d) => ({ id: d.id, name: d.name, total: d.total, received: d.received, state: d.state, warn: d.warn || null });
+
+// ---- Download-Waechter: Dateianfang (echter Typ) gegen Endung und Namen pruefen
+const EXT_SAFE = new Set('jpg jpeg png gif webp bmp ico svg pdf txt rtf csv doc docx xls xlsx ppt pptx odt ods mp3 mp4 wav avi mkv mov flac ogg webm m4a zip rar 7z'.split(' '));
+const EXT_RUN = new Set('exe msi bat cmd com scr pif ps1 psm1 vbs vbe js jse wsf wsh hta jar lnk reg cpl dll apk'.split(' '));
+function sniffType(buf) {
+  const h = (n) => buf.slice(0, n).toString('hex');
+  if (h(2) === '4d5a') return 'programm';
+  if (h(4) === '7f454c46') return 'programm';
+  if (h(4) === '4c000000') return 'verknuepfung';
+  if (h(2) === '2321') return 'skript';
+  if (h(4) === '25504446') return 'pdf';
+  if (h(4) === '89504e47' || h(3) === 'ffd8ff' || h(3) === '474946') return 'bild';
+  if (h(4) === '504b0304') return 'zip';
+  return '';
+}
+async function checkDownload(file) {
+  const name = path.basename(file);
+  const ext = path.extname(name).slice(1).toLowerCase();
+  let buf = Buffer.alloc(0);
+  try { const fd = await fs.promises.open(file, 'r'); try { const r = await fd.read(Buffer.alloc(16), 0, 16, 0); buf = r.buffer.slice(0, r.bytesRead); } finally { await fd.close(); } } catch (e) { return null; }
+  const real = sniffType(buf);
+  if (/\.(jpe?g|png|gif|webp|pdf|docx?|xlsx?|pptx?|txt|mp3|mp4|zip|rar|7z)\.(exe|scr|bat|cmd|com|js|vbs|ps1|msi|lnk|hta|jar)$/i.test(name))
+    return { level: 'danger', text: 'Doppelte Endung: Die Datei tarnt sich als harmlose Datei, ist aber ein Programm.' };
+  if (EXT_SAFE.has(ext) && ['programm', 'verknuepfung', 'skript'].includes(real))
+    return { level: 'danger', text: 'Die Datei heißt .' + ext + ', ist aber in Wahrheit ein ' + (real === 'programm' ? 'Programm' : real === 'skript' ? 'Skript' : 'Verknüpfung') + '.' };
+  if (EXT_RUN.has(ext)) return { level: 'info', text: 'Ausführbare Datei (.' + ext + ') – nur starten, wenn du der Quelle vertraust.' };
+  return null;
+}
+async function guardDownload(d, c) {
+  try {
+    const w = await checkDownload(d.path);
+    if (!w) return;
+    d.warn = w;
+    useCtx(c && ctxs.includes(c) ? c : cur); push();
+    if (w.level !== 'danger') return;
+    const { response } = await dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, { type: 'warning', title: 'Download-Wächter', message: 'Diese Datei ist verdächtig: ' + d.name,
+      detail: w.text + '\n\nEmpfehlung: Datei löschen.', buttons: ['Datei löschen', 'Behalten'], defaultId: 0, cancelId: 1 });
+    if (response === 0) { try { await fs.promises.unlink(d.path); d.state = 'removed'; d.warn = { level: 'danger', text: 'Vom Download-Wächter gelöscht.' }; } catch (e) { /* egal */ } push(); }
+  } catch (e) { /* egal */ }
+}
 
 async function cleanupCookies() {
   if (IS_PRIVATE || !settings.clearCookiesOnExit || !ses) return;
@@ -945,6 +1041,7 @@ function appMenuTemplate() {
   const profiles = listProfiles();
   return [
     { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => createTab() },
+    { label: 'Neues Fenster', accelerator: 'CmdOrCtrl+N', click: () => newWindow() },
     { label: 'Neues privates Fenster', accelerator: 'CmdOrCtrl+Shift+N', click: () => spawnSelf(['--private']) },
     { label: PROFILE ? `Profil: ${PROFILE}` : 'Profile', submenu: [
       { label: 'Standardprofil', type: 'radio', checked: !PROFILE, click: () => { if (PROFILE) spawnSelf([]); } },
@@ -1002,6 +1099,7 @@ function buildMenu() {
   const tpl = [{
     label: 'Browser', submenu: [
       { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => createTab() },
+      { label: 'Neues Fenster', accelerator: 'CmdOrCtrl+N', click: () => newWindow() },
       { label: 'Neues privates Fenster', accelerator: 'CmdOrCtrl+Shift+N', click: () => spawnSelf(['--private']) },
       { label: 'Tab schließen', accelerator: 'CmdOrCtrl+W', click: () => closeTab(activeId) },
       { label: 'Geschlossenen Tab öffnen', accelerator: 'CmdOrCtrl+Shift+T', click: () => { const u = closedStack.pop(); if (u) createTab(u, true); } },
@@ -1028,6 +1126,12 @@ function buildMenu() {
       { label: 'Vollbild', accelerator: 'F11', click: () => { win.setFullScreen(!win.isFullScreen()); } },
     ],
   }];
+  // Tastenkuerzel wirken auf das Fenster, das gerade im Vordergrund ist
+  const wrap = (items) => items.forEach((it) => {
+    if (it.submenu) wrap(it.submenu);
+    if (it.click) { const f = it.click; it.click = (...a) => { useCtx(focusedCtx()); return f(...a); }; }
+  });
+  wrap(tpl);
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
 }
 
@@ -1168,6 +1272,22 @@ function setupIpc() {
   ipcMain.on('new-tab', () => createTab());
   ipcMain.on('close-tab', (_e, id) => closeTab(id));
   ipcMain.on('switch-tab', (_e, id) => activateTab(id));
+  // Tab per Ziehen verschieben (angeheftete bleiben vorn, normale dahinter)
+  ipcMain.on('tab-move', (_e, id, to) => {
+    const from = tabs.findIndex((t) => t.id === id);
+    if (from < 0 || typeof to !== 'number') return;
+    const tab = tabs[from];
+    const pinnedN = tabs.filter((t) => t.pinned).length;
+    to = Math.max(0, Math.min(tabs.length - 1, Math.round(to)));
+    to = tab.pinned ? Math.min(to, pinnedN - 1) : Math.max(to, pinnedN);
+    if (to === from) return;
+    tabs.splice(from, 1); tabs.splice(to, 0, tab);
+    push();
+  });
+  ipcMain.on('tear-start', (_e, id) => startTear(id));
+  ipcMain.on('tear-end', () => endTear());
+  ipcMain.on('tear-slot', (e, i) => { if (tearDrag && tearDrag.hover && e.sender === tearDrag.hover.ui.webContents && Number.isInteger(i)) tearDrag.slot = i; });
+  ipcMain.on('tear-poke', () => { if (tearDrag && Date.now() - tearDrag.t0 > 400) endTear(); });
   ipcMain.on('tab-menu', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) buildTabMenu(t).popup({ window: win }); });
   ipcMain.on('toggle-mute', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) { t.muted = !t.muted; const w = wcOf(t); if (w) w.setAudioMuted(t.muted); push(); } });
   ipcMain.on('omni-size', (_e, bottom) => {
@@ -1245,7 +1365,17 @@ function setupIpc() {
       case 'history:remove': history = history.filter((h) => h.t !== a[0]); saveHistory(); return true;
       case 'history:clear': history = []; saveHistory(); return true;
       case 'dl:list': return downloads.map(pubDl);
-      case 'dl:open': { const d = find(a[0]); if (d && d.state === 'completed') shell.openPath(d.path); return true; }
+      case 'dl:open': {
+        const d = find(a[0]);
+        if (d && d.state === 'completed') {
+          if (d.warn && d.warn.level === 'danger') {
+            const r = await dialog.showMessageBox(win, { type: 'warning', message: 'Wirklich öffnen?', detail: d.warn.text, buttons: ['Abbrechen', 'Trotzdem öffnen'], defaultId: 0, cancelId: 0 });
+            if (r.response !== 1) return true;
+          }
+          shell.openPath(d.path);
+        }
+        return true;
+      }
       case 'dl:show': { const d = find(a[0]); if (d) shell.showItemInFolder(d.path); return true; }
       case 'dl:cancel': { const d = find(a[0]); if (d && d.item) d.item.cancel(); return true; }
       case 'dl:clear': for (let i = downloads.length - 1; i >= 0; i--) if (downloads[i].state !== 'progressing') downloads.splice(i, 1); push(); return true;
@@ -1321,6 +1451,115 @@ function setupIpc() {
   });
 }
 
+// ------------------------------------------------------------------ Fenster erzeugen
+function createWindow(o = {}) {
+  const c = newCtx(); ctxs.push(c);
+  const bg = IS_PRIVATE ? '#1d1030' : '#101014';
+  const w = new BaseWindow({
+    width: o.width || 1360, height: o.height || 860, ...(Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: Math.round(o.x), y: Math.round(o.y) } : {}),
+    minWidth: 640, minHeight: 420, title: IS_PRIVATE ? 'Raphtor – Privat' : (PROFILE ? `Raphtor – ${PROFILE}` : 'Raphtor'),
+    backgroundColor: bg, icon: ICON, titleBarStyle: 'hidden',
+    titleBarOverlay: { color: bg, symbolColor: '#e8e8ee', height: 40 },
+  });
+  const v = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload-ui.js'), contextIsolation: true, sandbox: true } });
+  v.setBackgroundColor(bg);
+  w.contentView.addChildView(v);
+  v.webContents.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  w.setMenuBarVisibility(false);
+  c.win = w; c.ui = v;
+  useCtx(c);
+  for (const ev of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) w.on(ev, () => { useCtx(c); layout(); });
+  w.on('blur', () => { useCtx(c); closeAppMenu(); });
+  w.on('closed', () => {
+    const i = ctxs.indexOf(c); if (i >= 0) ctxs.splice(i, 1);
+    for (const t of c.tabs) { try { if (t.view) t.view.webContents.close(); } catch (e) { /* schon zu */ } }
+    try { v.webContents.close(); } catch (e) { /* schon zu */ }
+    if (!ctxs.length) { app.quit(); return; }
+    if (cur === c) { cur = null; useCtx(ctxs[0]); }
+  });
+  return c;
+}
+function newWindow() { createWindow(); createTab(); }
+// Tab aus dem Fenster herausloesen und in einem neuen Fenster (gleiches Profil) oeffnen
+function detachTab(id, sx, sy) {
+  const i = tabs.findIndex((t) => t.id === id);
+  if (i < 0 || tabs.length < 2) return;
+  const tab = tabs[i];
+  tabs.splice(i, 1);
+  if (tab.view) { try { win.contentView.removeChildView(tab.view); } catch (e) { /* egal */ } }
+  if (activeId === id) activateTab(tabs[Math.min(i, tabs.length - 1)].id); else push();
+  createWindow({ x: sx - 220, y: sy - 18, width: 1100, height: 760 });
+  tab.ctx = cur; tab.pinned = false;
+  tabs.push(tab);
+  if (tab.view) win.contentView.addChildView(tab.view);
+  activateTab(tab.id);
+}
+
+// Tab herausziehen: das Fenster folgt dem Mauszeiger, beim Loslassen ueber der Tab-Leiste eines anderen Fensters wird der Tab dort eingefuegt
+let tearDrag = null;
+function hoverTarget(c, p) {
+  return ctxs.find((o) => {
+    if (o === c || !o.win || o.win.isDestroyed() || o.win.isMinimized() || !o.ui || o.ui.webContents.isDestroyed()) return false;
+    const b = o.win.getBounds();
+    return p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + 46;
+  }) || null;
+}
+function tearHoverSend(o, msg) { try { if (o && o.ui && !o.ui.webContents.isDestroyed()) o.ui.webContents.send('tear-hover', msg); } catch (e) { /* egal */ } }
+function tearOpacity(c, v) { try { if (c.win && !c.win.isDestroyed() && c.win.setOpacity) c.win.setOpacity(v); } catch (e) { /* egal */ } }
+function stopTear() {
+  if (!tearDrag) return;
+  clearInterval(tearDrag.iv);
+  if (tearDrag.hover) tearHoverSend(tearDrag.hover, null);
+  tearOpacity(tearDrag.ctx, 1);
+  tearDrag = null;
+}
+function startTear(id) {
+  stopTear();
+  const pt = screen.getCursorScreenPoint();
+  if (tabs.length >= 2) detachTab(id, pt.x, pt.y);
+  else if (win.isMaximized() || win.isFullScreen()) return;
+  const c = cur;
+  const b = c.win.getBounds();
+  const off = { x: pt.x - b.x, y: pt.y - b.y };
+  const t = c.tabs[0] || {};
+  const info = { title: isStartUrl(t.url) ? 'Startseite' : (t.title || t.url || ''), favicon: t.favicon || null, start: isStartUrl(t.url) };
+  const td = { ctx: c, id, t0: Date.now(), hover: null, slot: null, iv: null };
+  td.iv = setInterval(() => {
+    try {
+      const p = screen.getCursorScreenPoint();
+      c.win.setPosition(Math.round(p.x - off.x), Math.round(p.y - off.y));
+      const h = hoverTarget(c, p);
+      if (h !== td.hover) {
+        if (td.hover) tearHoverSend(td.hover, null);
+        td.hover = h; td.slot = null;
+        tearOpacity(c, h ? 0 : 1); // ueber einer fremden Tab-Leiste: Fenster ausblenden, der Tab erscheint dort
+      }
+      if (h) { const cb = h.win.getContentBounds(); tearHoverSend(h, { x: p.x - cb.x, ...info }); }
+    } catch (e) { logError('Fenster-Ziehen', String(e && e.stack)); stopTear(); }
+  }, 8);
+  tearDrag = td;
+}
+function endTear() {
+  if (!tearDrag) return;
+  const { ctx: c, id, hover: target, slot } = tearDrag; stopTear();
+  if (!target || !ctxs.includes(target)) return;
+  useCtx(c);
+  if (tabs.length !== 1 || tabs[0].id !== id) return;
+  const tab = tabs[0];
+  tabs.length = 0;
+  if (tab.view) { try { win.contentView.removeChildView(tab.view); } catch (e) { /* egal */ } }
+  const oldWin = c.win;
+  useCtx(target);
+  tab.ctx = target; tab.pinned = false;
+  const pinnedN = tabs.filter((t) => t.pinned).length;
+  const at = Number.isInteger(slot) ? Math.max(pinnedN, Math.min(tabs.length, slot)) : tabs.length;
+  tabs.splice(at, 0, tab);
+  if (tab.view) win.contentView.addChildView(tab.view);
+  activateTab(tab.id);
+  oldWin.close();
+  win.focus();
+}
+
 // ------------------------------------------------------------------ Start
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
@@ -1345,29 +1584,21 @@ else {
     loadSettings();
     bookmarks = store.read('bookmarks.json', []);
     history = IS_PRIVATE ? [] : store.read('history.json', []);
+    // Jeder IPC-Aufruf wird im Kontext des Fensters ausgefuehrt, aus dem er kommt
+    for (const m of ['on', 'handle']) {
+      const orig = ipcMain[m].bind(ipcMain);
+      ipcMain[m] = (ch, fn) => orig(ch, (e, ...a) => { try { useCtx(ctxOfWC(e.sender)); } catch (err) { /* egal */ } return fn(e, ...a); });
+    }
     setupSession();
     setupIpc();
     setupVaultIpc();
-    blocker.init(() => settings, push);
+    blocker.init(() => settings, pushAll);
     blocker.reset();
     setInterval(() => blocker.probe(), 30000);
 
-    win = new BaseWindow({
-      width: 1360, height: 860, minWidth: 640, minHeight: 420, title: IS_PRIVATE ? 'Raphtor – Privat' : (PROFILE ? `Raphtor – ${PROFILE}` : 'Raphtor'),
-      backgroundColor: IS_PRIVATE ? '#1d1030' : '#101014', icon: ICON, titleBarStyle: 'hidden',
-      titleBarOverlay: { color: IS_PRIVATE ? '#1d1030' : '#101014', symbolColor: '#e8e8ee', height: 40 },
-    });
+    createWindow();
     win.maximize(); // immer maximiert starten (Taskleiste bleibt sichtbar)
-    ui = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'preload-ui.js'), contextIsolation: true, sandbox: true } });
-    ui.setBackgroundColor(IS_PRIVATE ? '#1d1030' : '#101014');
-    win.contentView.addChildView(ui);
-    ui.webContents.loadFile(path.join(__dirname, 'ui', 'index.html'));
     buildMenu();
-    win.setMenuBarVisibility(false);
-
-    for (const ev of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) win.on(ev, layout);
-    win.on('blur', closeAppMenu);
-    win.on('closed', () => { win = null; app.quit(); });
 
     const startArg = ARGV.find((a) => /^https?:\/\//i.test(a));
     const saved = !IS_PRIVATE && !startArg && settings.restoreSession ? store.read('session.json', null) : null;
@@ -1381,7 +1612,10 @@ else {
     setInterval(() => {
       if (!settings.sleepMinutes) return;
       const limit = settings.sleepMinutes * 60000;
-      for (const t of tabs) if (t.id !== activeId && t.view && !t.audible && !t.loading && !isStartUrl(t.url) && Date.now() - t.lastActive > limit) sleepTab(t);
+      for (const c of ctxs.slice()) {
+        useCtx(c);
+        for (const t of tabs.slice()) if (t.id !== activeId && t.view && !t.audible && !t.loading && !isStartUrl(t.url) && Date.now() - t.lastActive > limit) sleepTab(t);
+      }
     }, 60000);
     setTimeout(() => checkUpdate(false), 8000);
     setInterval(() => checkUpdate(false), 12 * 3600 * 1000);
