@@ -310,9 +310,20 @@ function showVolPanel(rect) {
 
 const hostOf = (u) => { try { return new URL(u).hostname; } catch (e) { return ''; } };
 // Chromiums automatische Abdunklung nur dort, wo die Seite keinen eigenen (vom Nutzer aktivierten) Dunkelmodus nutzt
+// Seiten, die von sich aus schon dunkel sind: dort darf Chromium nicht zusaetzlich abdunkeln (sonst werden weisse Regler/Symbole unsichtbar)
+const darkPages = new Set();
+const DARK_PAGE = `(function(){try{if(!/^https?:$/.test(location.protocol))return false;var L=(${darkLib.toString()})();return L.pageDark();}catch(e){return false;}})()`;
+function checkPageDark(wc) {
+  const h = hostOf(wc.getURL()); if (!h) return;
+  wc.executeJavaScript(DARK_PAGE).then((dark) => {
+    if (wc.isDestroyed() || hostOf(wc.getURL()) !== h) return;
+    if (dark && !darkPages.has(h)) { darkPages.add(h); applyAutoDark(wc, wc.getURL()); }
+  }).catch(() => {});
+}
 function applyAutoDark(wc, u) {
   try {
-    const own = (settings.darkOwn || []).includes(hostOf(u || wc.getURL()));
+    const h = hostOf(u || wc.getURL());
+    const own = (settings.darkOwn || []).includes(h) || darkPages.has(h);
     wc.debugger.sendCommand('Emulation.setAutoDarkModeOverride', { enabled: !own }).catch(() => {});
   } catch (e) { /* egal */ }
 }
@@ -354,7 +365,7 @@ function createView(tab) {
     if (tab.boost && tab.boost !== 1) applyBoost(tab);
     try { for (const f of wc.mainFrame.framesInSubtree) if (/(^|\.)google\.[a-z.]+$/.test(new URL(f.url).hostname)) f.executeJavaScript(PROMO_KILLER).catch(() => {}); } catch (e) { /* egal */ }
   });
-  wc.on('did-finish-load', () => offerDark(tab, wc));
+  wc.on('did-finish-load', () => { offerDark(tab, wc); checkPageDark(wc); setTimeout(() => { if (!wc.isDestroyed()) checkPageDark(wc); }, 2500); });
   wc.on('did-start-loading', () => { tab.loading = true; push(); });
   wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; push(); });
   wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = faviconFor(u); tab.find = null; applyAutoDark(wc, u); if (tab.darkOffer && tab.darkOffer.host !== hostOf(u)) { tab.darkOffer = null; layout(); } addHistory(u, wc.getTitle()); push(); });
