@@ -41,5 +41,8 @@ contextBridge.exposeInMainWorld('api', {
   find: (text, forward, next) => ipcRenderer.send('find', text, forward, next),
   findClose: send('find-close'),
   darkOffer: (a) => ipcRenderer.send('dark-offer', a),
+  dlAct: (id, a) => ipcRenderer.send('dl-act', id, a),
+  uiTransparent: (on) => ipcRenderer.send('ui-transparent', on),
+  onDlFly: (cb) => ipcRenderer.on('dl-fly', () => cb()),
   ready: send('ui-ready'),
 });

@@ -109,3 +109,26 @@ html:has(body.menu-on), body.menu-on { background: transparent; }
 body.tabdrag #tabstrip { -webkit-app-region: no-drag; }
 body.tabdrag .tab { cursor: grabbing; }
 .tab.ghost { transition: width .15s ease-out; overflow: hidden; flex: none; opacity: .92; pointer-events: none; }
+
+
+#dlpanel { display: none; position: fixed; top: 0; width: 360px; z-index: 30; background: #24242c; border: 1px solid #3a3a46; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.55); padding: 8px; font-size: 13px; color: #dcdce8; }
+body.dlp-on #dlpanel { display: block; }
+#dlpanel .row { padding: 8px 8px 9px; border-radius: 8px; }
+#dlpanel .row:hover { background: #2d2d36; }
+#dlpanel .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+#dlpanel .sub { color: #9a9aa8; font-size: 12px; margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+#dlpanel .sub .sp { flex: 1; }
+#dlpanel .bar { height: 5px; border-radius: 3px; background: #3a3a46; margin-top: 6px; overflow: hidden; }
+#dlpanel .bar i { display: block; height: 100%; background: var(--accent, #6c8cff); transition: width .25s; }
+#dlpanel .bar i.ind { width: 35% !important; animation: dlslide 1.1s infinite ease-in-out; }
+@keyframes dlslide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+#dlpanel button { height: 22px; padding: 0 8px; border: 0; border-radius: 6px; background: #33333d; color: #dcdce8; font-size: 12px; cursor: pointer; }
+#dlpanel button:hover { background: #3f3f4b; }
+#dlpanel .all { margin-top: 4px; padding: 8px; text-align: center; color: var(--accent, #6c8cff); cursor: pointer; border-radius: 8px; }
+#dlpanel .all:hover { background: #2d2d36; }
+#dlpanel .empty { padding: 14px; text-align: center; color: #9a9aa8; }
+#dlchip { display: none; position: fixed; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--accent, #6c8cff); color: #fff; font-size: 17px; line-height: 30px; text-align: center; z-index: 40; pointer-events: none; box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+body.fly-on #chromebg { display: block; }
+html:has(body.fly-on), body.fly-on { background: transparent; }
+#dl.bump { animation: dlbump .5s ease-out; }
+@keyframes dlbump { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
