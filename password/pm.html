@@ -26,6 +26,9 @@
   .item .warn { color: #ffb454; font-size: 12px; margin-top: 2px; }
   .empty { color: #8a8a9a; text-align: center; padding: 40px 0; }
   .inline { display: flex; gap: 8px; } .inline input { flex: 1; }
+  #bulb { width: 42px; padding: 0; font-size: 18px; flex: none; }
+  .hintbox { display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,210,80,.12); border: 1px solid rgba(255,210,80,.35); color: #ffe08a; font-size: 13px; line-height: 1.45; user-select: text; }
+  .note { color: #8a8a9a; font-size: 12px; line-height: 1.45; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -36,6 +39,8 @@
   <label for="s1">Master-Passwort (mindestens 10 Zeichen)</label><input type="password" id="s1" autocomplete="off">
   <div class="bar"><i id="str"></i></div>
   <label for="s2">Wiederholen</label><input type="password" id="s2" autocomplete="off">
+  <label for="s3">Hinweis (optional)</label><input id="s3" maxlength="200" autocomplete="off" placeholder="z. B. Name meines ersten Haustiers + Geburtsjahr">
+  <div class="note">Der Hinweis ist nicht verschlüsselt. Er erscheint später unter einer Glühbirne, bevor du entsperrst. Schreibe nie das Passwort selbst hinein.</div>
   <div class="msg" id="smsg"></div>
   <div class="row"><button class="primary" id="sgo">Tresor erstellen</button></div>
 </div>
@@ -43,15 +48,28 @@
 <div class="screen" id="unlock">
   <h2>Tresor entsperren</h2>
   <p class="sub">Gib dein Master-Passwort ein.</p>
-  <input type="password" id="u1" autocomplete="off" placeholder="Master-Passwort">
+  <div class="inline"><input type="password" id="u1" autocomplete="off" placeholder="Master-Passwort"><button id="bulb" type="button" title="Hinweis anzeigen" style="display:none">💡</button></div>
+  <div class="hintbox" id="hintbox"></div>
   <div class="msg" id="umsg"></div>
   <div class="row"><button class="primary" id="ugo">Entsperren</button></div>
 </div>
 
 <div class="screen" id="main">
-  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
   <div class="msg" id="impmsg" style="padding:0 4px"></div>
   <div id="list"></div>
+</div>
+
+<div class="screen" id="chg">
+  <h2>Master-Passwort &amp; Hinweis</h2>
+  <p class="sub">Lasse die Passwort-Felder leer, wenn du nur den Hinweis ändern willst. Ältere Sicherungskopien des Tresors (vault.prev, vault-backups) bleiben mit dem früheren Master-Passwort verschlüsselt.</p>
+  <label for="c0">Aktuelles Master-Passwort</label><input type="password" id="c0" autocomplete="off">
+  <label for="c1">Neues Master-Passwort (mindestens 10 Zeichen)</label><input type="password" id="c1" autocomplete="off">
+  <div class="bar"><i id="cstr"></i></div>
+  <label for="c2">Neues Master-Passwort wiederholen</label><input type="password" id="c2" autocomplete="off">
+  <label for="c3">Hinweis (unverschlüsselt, erscheint unter der Glühbirne)</label><input id="c3" maxlength="200" autocomplete="off">
+  <div class="msg" id="cmsg"></div>
+  <div class="row"><button class="primary" id="csave">Speichern</button><button id="ccancel">Abbrechen</button></div>
 </div>
 
 <div class="screen" id="edit">
@@ -68,7 +86,7 @@
 <script>
 var $ = function (i) { return document.getElementById(i); };
 var items = [], editId = null;
-function show(id) { ['setup', 'unlock', 'main', 'edit'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+function show(id) { ['setup', 'unlock', 'main', 'edit', 'chg'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
 function strength(p) {
   var s = 0; if (p.length >= 10) s++; if (p.length >= 14) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
   return s;
@@ -79,7 +97,7 @@ $('s1').addEventListener('input', function () {
 $('sgo').addEventListener('click', function () {
   if ($('s1').value !== $('s2').value) { $('smsg').textContent = 'Die Passwörter stimmen nicht überein.'; return; }
   $('smsg').textContent = 'Erstelle …';
-  pm.create($('s1').value).then(function () { $('s1').value = $('s2').value = ''; return refresh(); }).catch(function (e) { $('smsg').textContent = clean(e); });
+  pm.create($('s1').value, $('s3').value).then(function () { $('s1').value = $('s2').value = $('s3').value = ''; return refresh(); }).catch(function (e) { $('smsg').textContent = clean(e); });
 });
 function clean(e) { return String(e && e.message || e).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
 function doUnlock() {
@@ -89,11 +107,42 @@ function doUnlock() {
 $('ugo').addEventListener('click', doUnlock);
 $('u1').addEventListener('keydown', function (e) { if (e.key === 'Enter') doUnlock(); });
 $('lock').addEventListener('click', function () { pm.lock().then(start); });
+$('bulb').addEventListener('click', function () { var b = $('hintbox'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; });
+
+// ---- Master-Passwort aendern / Hinweis
+$('sec').addEventListener('click', function () {
+  $('c0').value = $('c1').value = $('c2').value = ''; $('cmsg').textContent = ''; $('cstr').style.width = '0';
+  pm.hint().then(function (h) { $('c3').value = h || ''; }).catch(function () {});
+  show('chg'); $('c0').focus();
+});
+$('ccancel').addEventListener('click', function () { show('main'); });
+$('c1').addEventListener('input', function () {
+  var n = strength($('c1').value); $('cstr').style.width = (n * 20) + '%'; $('cstr').style.background = ['#e5484d', '#e5484d', '#d98a1f', '#d9c41f', '#4f9d4f', '#2fbf71'][n];
+});
+$('csave').addEventListener('click', function () {
+  var o = $('c0').value, n = $('c1').value, hint = $('c3').value.trim(), m = $('cmsg');
+  if (n) {
+    if (n !== $('c2').value) { m.textContent = 'Die neuen Passwörter stimmen nicht überein.'; return; }
+    if (!o) { m.textContent = 'Bitte das aktuelle Master-Passwort eingeben.'; return; }
+    if (hint && hint.toLowerCase().indexOf(n.toLowerCase()) >= 0) { m.textContent = 'Der Hinweis darf das Passwort nicht enthalten.'; return; }
+  }
+  m.textContent = 'Speichere …';
+  var step = n ? pm.changePw(o, n) : Promise.resolve();
+  step.then(function () { return pm.setHint(hint); }).then(function () {
+    $('c0').value = $('c1').value = $('c2').value = '';
+    return refresh();
+  }).then(function () { $('impmsg').textContent = n ? '✓ Master-Passwort und Hinweis gespeichert.' : '✓ Hinweis gespeichert.'; }).catch(function (e) { m.textContent = clean(e); });
+});
 pm.onLocked(function () { start(); });
 
 function start() {
   items = []; $('list').textContent = '';
-  pm.status().then(function (s) { if (s.unlocked) { refresh(); return; } show(s.exists ? 'unlock' : 'setup'); setTimeout(function () { $(s.exists ? 'u1' : 's1').focus(); }, 50); });
+  pm.status().then(function (s) {
+    if (s.unlocked) { refresh(); return; }
+    show(s.exists ? 'unlock' : 'setup'); setTimeout(function () { $(s.exists ? 'u1' : 's1').focus(); }, 50);
+    $('hintbox').style.display = 'none'; $('bulb').style.display = 'none';
+    if (s.exists) pm.hint().then(function (h) { if (h) { $('bulb').style.display = ''; $('hintbox').textContent = h; } }).catch(function () {});
+  });
 }
 var flags = {};
 function refresh() {
