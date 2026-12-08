@@ -1064,13 +1064,16 @@ function flushPending() {
 const frameHost = (e) => { try { return new URL(e.senderFrame.url).hostname; } catch (er) { return ''; } };
 
 function setupVaultIpc() {
-  vault.init(IS_PRIVATE ? BASE_DIR : USER_DIR);
+  vault.init(IS_PRIVATE ? BASE_DIR : USER_DIR, app.getVersion());
   const guard = (fn) => async (e, ...a) => {
     if (!pmWin || pmWin.isDestroyed() || e.sender !== pmWin.webContents) throw new Error('Nicht erlaubt');
     const r = await fn(...a); pmTouch(); return r;
   };
   ipcMain.handle('pm:status', guard(() => ({ exists: vault.exists(), unlocked: vault.isUnlocked() })));
-  ipcMain.handle('pm:create', guard(async (pw) => { await vault.create(pw); flushPending(); }));
+  ipcMain.handle('pm:create', guard(async (pw, hint) => { await vault.create(pw, hint); flushPending(); }));
+  ipcMain.handle('pm:hint', guard(() => vault.getHint()));
+  ipcMain.handle('pm:sethint', guard((t) => vault.setHint(t)));
+  ipcMain.handle('pm:change', guard((oldPw, newPw) => vault.changePassword(oldPw, newPw)));
   ipcMain.handle('pm:unlock', guard(async (pw) => { await vault.unlock(pw); flushPending(); }));
   ipcMain.handle('pm:lock', guard(() => vault.lock()));
   ipcMain.handle('pm:list', guard(() => vault.list()));
