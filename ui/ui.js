@@ -12,6 +12,8 @@ function render(s) {
   document.body.classList.toggle('private', !!s.isPrivate);
   document.body.classList.toggle('bar-on', !!s.showBar);
   document.body.classList.toggle('find-on', !!s.findOpen);
+  document.body.classList.toggle('dark-on', !!s.darkOffer);
+  if (s.darkOffer) $('darktext').textContent = 'Diese Seite hat einen eigenen Dunkelmodus („' + s.darkOffer + '“). Einschalten?';
 
   tabsEl.textContent = '';
   for (const t of s.tabs) {
@@ -91,6 +93,42 @@ $('home').addEventListener('click', () => window.api.home());
 $('shield').addEventListener('click', () => window.api.shieldMenu());
 $('vol').addEventListener('click', () => { const r = $('vol').getBoundingClientRect(); window.api.volMenu({ x: r.x, y: r.y, width: r.width, height: r.height }); });
 $('menu').addEventListener('click', () => window.api.appMenu());
+
+// ---- Hauptmenue (Modell kommt aus main.js; Untermenues klappen auf, Berechtigungen/Quellen schliessen das Menue nicht)
+const appmenu = $('appmenu');
+let menuModel = [];
+const menuOpenSubs = new Set();
+function menuRows(items, into) {
+  items.forEach((it) => {
+    if (it.t === 'sep') { const d = document.createElement('div'); d.className = 'sp'; into.append(d); return; }
+    const row = document.createElement('div'); row.className = 'mi' + (it.enabled ? '' : ' dis');
+    const mk = document.createElement('span'); mk.className = 'mk';
+    mk.textContent = it.t === 'checkbox' ? (it.checked ? '✓' : '') : it.t === 'radio' ? (it.checked ? '●' : '○') : '';
+    const lb = document.createElement('span'); lb.className = 'lb'; lb.textContent = it.label;
+    row.append(mk, lb);
+    if (it.accel) { const a = document.createElement('span'); a.className = 'ac'; a.textContent = it.accel; row.append(a); }
+    if (it.t === 'sub') {
+      const open = menuOpenSubs.has(it.id);
+      const ar = document.createElement('span'); ar.className = 'ar'; ar.textContent = open ? '▾' : '▸'; row.append(ar);
+      row.addEventListener('click', () => { if (!it.enabled) return; if (open) menuOpenSubs.delete(it.id); else menuOpenSubs.add(it.id); menuPaint(); });
+      into.append(row);
+      if (open) { const box = document.createElement('div'); box.className = 'sub'; menuRows(it.items, box); into.append(box); }
+    } else {
+      row.addEventListener('click', () => { if (it.enabled) window.api.menuClick(it.id); });
+      into.append(row);
+    }
+  });
+}
+function menuPaint() { const top = appmenu.scrollTop; appmenu.textContent = ''; menuRows(menuModel, appmenu); appmenu.scrollTop = top; }
+window.api.onMenuShow((m) => {
+  let bottom = 0;
+  ['tabstrip', 'toolbar', 'bmbar', 'findbar', 'darkbar'].forEach((id) => { const e = $(id); if (e && getComputedStyle(e).display !== 'none') bottom = Math.max(bottom, e.getBoundingClientRect().bottom); });
+  $('chromebg').style.height = Math.ceil(bottom) + 'px';
+  menuModel = m; menuOpenSubs.clear(); appmenu.scrollTop = 0; menuPaint(); document.body.classList.add('menu-on'); });
+window.api.onMenuUpdate((m) => { menuModel = m; menuPaint(); });
+window.api.onMenuHide(() => document.body.classList.remove('menu-on'));
+$('menuback').addEventListener('mousedown', (e) => { e.preventDefault(); window.api.menuClose(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('menu-on')) window.api.menuClose(); });
 $('star').addEventListener('click', () => window.api.bmToggle());
 $('dl').addEventListener('click', () => window.api.openDownloads());
 $('reload').addEventListener('click', () => {
@@ -148,6 +186,9 @@ fq.addEventListener('keydown', (e) => {
 $('findnext').addEventListener('click', () => window.api.find(fq.value, true, true));
 $('findprev').addEventListener('click', () => window.api.find(fq.value, false, true));
 $('findclose').addEventListener('click', () => window.api.findClose());
+$('darkyes').addEventListener('click', () => window.api.darkOffer('yes'));
+$('darkno').addEventListener('click', () => window.api.darkOffer('no'));
+$('darknever').addEventListener('click', () => window.api.darkOffer('never'));
 
 window.api.onFocusAddress(() => { addr.focus(); addr.select(); });
 window.api.onFocusFind(() => { setTimeout(() => { fq.focus(); fq.select(); }, 30); });

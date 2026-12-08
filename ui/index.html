@@ -6,6 +6,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div id="chromebg"></div>
   <div id="tabstrip">
     <div id="tabs"></div>
     <button id="newtab" title="Neuer Tab (Strg+T)">+</button>
@@ -26,6 +27,8 @@
     <button id="menu" title="Menü">⋮</button>
   </div>
   <div id="omni"></div>
+  <div id="menuback"></div>
+  <div id="appmenu"></div>
   <div id="bmbar"></div>
   <div id="findbar">
     <input id="findq" type="text" placeholder="Auf der Seite suchen" autocomplete="off" spellcheck="false">
@@ -33,6 +36,12 @@
     <button id="findprev" title="Vorheriger Treffer">↑</button>
     <button id="findnext" title="Nächster Treffer">↓</button>
     <button id="findclose" title="Schließen (Esc)">✕</button>
+  </div>
+  <div id="darkbar">
+    <span id="darktext"></span>
+    <button id="darkyes" class="pri">Aktivieren</button>
+    <button id="darkno">Nicht jetzt</button>
+    <button id="darknever" title="Keine Hinweise mehr auf eigene Dunkelmodi">Nie fragen</button>
   </div>
   <script src="ui.js"></script>
 </body>

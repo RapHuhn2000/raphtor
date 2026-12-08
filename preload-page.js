@@ -7,6 +7,44 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 let adsOff = false;
 try { if (/^https?:$/.test(location.protocol)) adsOff = ipcRenderer.sendSync('ads-off', location.hostname) === true; } catch (e) { /* egal */ }
 
+// ---------------------------------------------------------------- Gewaehlte Kamera/Mikrofon-Quelle (Menue -> Berechtigungen)
+if (/^https?:$/.test(location.protocol)) {
+  try {
+    const prefs = ipcRenderer.sendSync('media-prefs') || {};
+    if (prefs.videoinput || prefs.audioinput) {
+  // p = gewaehlte Geraetenamen; Geraete-IDs sind pro Seite verschieden, daher erst oeffnen, dann per Name das richtige Geraet suchen
+  function shim(p) {
+    try {
+      var md = navigator.mediaDevices; if (!md || !md.getUserMedia) return;
+      var o = md.getUserMedia.bind(md);
+      var KINDS = [['audio', 'audioinput', 'getAudioTracks'], ['video', 'videoinput', 'getVideoTracks']];
+      md.getUserMedia = function (c) {
+        return o(c).then(function (s) {
+          try {
+            if (!c || typeof c !== 'object') return s;
+            var want = KINDS.filter(function (k) { var t = s[k[2]]()[0]; return c[k[0]] && p[k[1]] && t && t.label !== p[k[1]] && !(c[k[0]] && c[k[0]].deviceId); });
+            if (!want.length) return s;
+            return md.enumerateDevices().then(function (devs) {
+              var c2 = Object.assign({}, c), n = 0;
+              want.forEach(function (k) {
+                var d = devs.filter(function (x) { return x.kind === k[1] && x.label === p[k[1]]; })[0];
+                if (!d) return;
+                var v = c[k[0]] === true ? {} : Object.assign({}, c[k[0]]); v.deviceId = { exact: d.deviceId }; c2[k[0]] = v; n++;
+              });
+              if (!n) return s;
+              s.getTracks().forEach(function (t) { t.stop(); });
+              return o(c2).catch(function () { return o(c); });
+            }).catch(function () { return s; });
+          } catch (e) { return s; }
+        });
+      };
+    } catch (e) { /* egal */ }
+  }
+  webFrame.executeJavaScript('(' + shim.toString() + ')(' + JSON.stringify(prefs) + ');');
+    }
+  } catch (e) { /* egal */ }
+}
+
 // ---------------------------------------------------------------- Popup-Schutz (Hauptwelt der Seite)
 try {
   webFrame.executeJavaScript('(function(){try{var o=window.open;window.open=function(){' +

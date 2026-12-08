@@ -77,3 +77,30 @@ body.find-on #findbar { display: flex; }
 #omni .tx { overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; color: #f0f0f6; }
 #omni .sb { overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: #8f8fa3; margin-left: 4px; }
 body.private #omni { background: #261640; border-color: #4a2d80; }
+
+#darkbar { display: none; height: 40px; padding: 0 12px; gap: 8px; align-items: center; background: #24242c; border-top: 1px solid #101014; color: #dcdce8; font-size: 13px; }
+body.dark-on #darkbar { display: flex; }
+#darktext { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#darkbar button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: #33333d; color: #dcdce8; font-size: 13px; }
+#darkbar button:hover { background: #3f3f4b; }
+#darkbar button.pri { background: var(--accent, #6c8cff); color: #fff; }
+
+#menuback { display: none; position: fixed; inset: 0; z-index: 60; }
+#appmenu { display: none; position: fixed; z-index: 61; top: 46px; right: 8px; width: 400px; max-width: calc(100vw - 16px); max-height: calc(100vh - 56px); overflow-y: auto;
+  background: #1b1b22; border: 1px solid #33333d; border-radius: 12px; padding: 6px; box-shadow: 0 8px 28px #000a; font-size: 13.5px; color: #f0f0f6; user-select: none; }
+body.menu-on #menuback, body.menu-on #appmenu { display: block; }
+body.private #appmenu { background: #261640; border-color: #4a2d80; }
+#appmenu .mi { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 10px; border-radius: 8px; cursor: default; }
+#appmenu .mi:hover:not(.dis) { background: #33295e; }
+#appmenu .mi.dis { color: #77778a; }
+#appmenu .mk { width: 16px; flex: none; text-align: center; color: var(--accent, #7c5cff); font-size: 12px; }
+#appmenu .lb { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#appmenu .ac { color: #8f8fa3; font-size: 12px; flex: none; margin-left: 10px; }
+#appmenu .ar { color: #8f8fa3; flex: none; font-size: 11px; }
+#appmenu .sp { height: 1px; background: #33333d; margin: 5px 4px; }
+#appmenu .sub { margin: 0 0 4px 14px; padding-left: 6px; border-left: 1px solid #33333d; }
+
+#chromebg { display: none; position: fixed; left: 0; top: 0; right: 0; z-index: -1; background: #101014; }
+body.private #chromebg { background: #1d1030; }
+body.menu-on #chromebg { display: block; }
+html:has(body.menu-on), body.menu-on { background: transparent; }

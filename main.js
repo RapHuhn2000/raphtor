@@ -39,7 +39,7 @@ const DEFAULTS = {
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
-  warnPhish: true, searchSuggest: true, blockOffHosts: [], autoUpdate: true, translateTo: 'de',
+  warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], autoUpdate: true, translateTo: 'de',
 };
 const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'] };
 let settings = { ...DEFAULTS };
@@ -83,7 +83,8 @@ const GROUPS = { red: 'Rot', blue: 'Blau', green: 'Grün', yellow: 'Gelb', purpl
 const activeTab = () => tabs.find((t) => t.id === activeId);
 const wcOf = (t) => (t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null);
 const isStartUrl = (u) => !u || u.startsWith(START_URL);
-const chromeH = () => 84 + (settings.showBookmarksBar ? 32 : 0) + (findOpen ? 40 : 0);
+const darkOfferOpen = () => { const t = activeTab(); return !!(t && t.darkOffer); };
+const chromeH = () => 84 + (settings.showBookmarksBar ? 32 : 0) + (findOpen ? 40 : 0) + (darkOfferOpen() ? 40 : 0);
 let omniBottom = 0; // untere Kante der Adressleisten-Vorschlaege (px, 0 = geschlossen)
 
 function displayUrl(u) {
@@ -106,7 +107,7 @@ function doPush() {
     active: activeId, blockedTotal: blocker.state.total, piholeOnline: blocker.state.online, providerLabel: blocker.label(),
     blockEnabled: settings.blockEnabled, isPrivate: IS_PRIVATE, profile: PROFILE, accent: settings.accent,
     showBar: settings.showBookmarksBar, bookmarks: settings.showBookmarksBar ? bookmarks : [],
-    bookmarked: !!(a && bookmarks.some((b) => b.url === a.url)), findOpen, find: a ? a.find || null : null,
+    bookmarked: !!(a && bookmarks.some((b) => b.url === a.url)), findOpen, find: a ? a.find || null : null, darkOffer: a && a.darkOffer ? a.darkOffer.label : null,
     dlActive: downloads.some((d) => d.state === 'progressing'),
     tabs: tabs.map((t) => {
       const w = wcOf(t); const n = w ? navState(w) : { back: false, fwd: false };
@@ -131,7 +132,7 @@ function layout() {
   if (!win || win.isDestroyed()) return;
   const b = win.getContentBounds();
   const ch = chromeH();
-  ui.setBounds({ x: 0, y: 0, width: b.width, height: Math.max(ch, omniBottom) });
+  ui.setBounds({ x: 0, y: 0, width: b.width, height: appMenuOpen ? b.height : Math.max(ch, omniBottom) });
   const t = activeTab();
   if (t && t.view) t.view.setBounds({ x: 0, y: ch, width: b.width, height: Math.max(0, b.height - ch) });
 }
@@ -162,38 +163,51 @@ const PROMO_KILLER = `(function(){
   sweep();
 })();`;
 
-// Schaltet vorhandene "Dunkelmodus"-Schalter einer Seite einmal pro Seite automatisch ein
-const DARK_SWITCHER = `(function(){
-  try {
-    if (window.__darkSw || !/^https?:$/.test(location.protocol)) return; window.__darkSw = 1;
-    var key = 'mb-dark-done:' + location.hostname;
-    if (localStorage.getItem(key)) return;
-    var re = /(dark\\s*(mode|theme|appearance)|dunkel(modus|er modus|es design|e darstellung)?|nachtmodus|night\\s*mode)/i;
-    var tries = 0;
-    function labelOf(el) {
-      var t = (el.getAttribute('aria-label') || '') + ' ' + (el.title || '');
-      if (el.id) { var l = document.querySelector('label[for="' + el.id.replace(/"/g, '') + '"]'); if (l) t += ' ' + l.textContent; }
-      var p = el.closest('label'); if (p) t += ' ' + p.textContent;
-      var by = el.getAttribute('aria-labelledby'); if (by) { var n = document.getElementById(by); if (n) t += ' ' + n.textContent; }
-      return t.length < 80 ? t : '';
+// Eigener Dunkelmodus der Seite: Suche (laeuft IN der Seite, daher als Funktion serialisiert)
+function darkLib() {
+  var RE_FLAG = /(dark\s*(mode|theme|appearance)|dunkel(modus|er modus|es design|e darstellung)?|nachtmodus|night\s*mode)/i;
+  var RE_WORD = /^\s*(dark|dunkel|dark mode|dark theme|dunkler modus|dunkelmodus|dunkles design|dunkle darstellung|nachtmodus|night mode)\s*$/i;
+  function lum(c) { var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?/.exec(c); if (!m || (m[4] !== undefined && +m[4] === 0)) return null; return (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255; }
+  function pageDark() { var l = lum(getComputedStyle(document.body).backgroundColor); if (l === null) l = lum(getComputedStyle(document.documentElement).backgroundColor); return l !== null && l < 0.35; }
+  function visible(el) { return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length); }
+  function labelOf(el) {
+    var t = (el.getAttribute('aria-label') || '') + ' ' + (el.title || '');
+    if (el.id) { var l = document.querySelector('label[for="' + el.id.replace(/"/g, '') + '"]'); if (l) t += ' ' + l.textContent; }
+    var p = el.closest('label'); if (p) t += ' ' + p.textContent;
+    var by = el.getAttribute('aria-labelledby'); if (by) { var n = document.getElementById(by); if (n) t += ' ' + n.textContent; }
+    t = t.trim();
+    return t.length < 80 ? t : '';
+  }
+  function findDark() {
+    var i, el, boxes = document.querySelectorAll('input[type=checkbox],[role=switch],[role=checkbox]');
+    for (i = 0; i < boxes.length; i++) {
+      el = boxes[i]; if (!RE_FLAG.test(labelOf(el))) continue;
+      var on = el.tagName === 'INPUT' ? el.checked : el.getAttribute('aria-checked') === 'true';
+      return on ? null : { el: el, label: labelOf(el) };
     }
-    function scan() {
-      var done = false;
-      document.querySelectorAll('input[type=checkbox],[role=switch],[role=checkbox]').forEach(function (el) {
-        if (done || !re.test(labelOf(el))) return;
-        var on = el.tagName === 'INPUT' ? el.checked : el.getAttribute('aria-checked') === 'true';
-        if (!on) { el.click(); }
-        done = true;
-      });
-      if (done) { localStorage.setItem(key, '1'); obs.disconnect(); }
-      else if (++tries > 20) obs.disconnect();
+    var rs = document.querySelectorAll('input[type=radio]');
+    for (i = 0; i < rs.length; i++) {
+      el = rs[i]; var lb = labelOf(el);
+      if ((RE_WORD.test(lb) || /^(dark|dunkel|night)$/i.test(el.value || '')) && !el.checked) return { el: el, label: lb || el.value };
     }
-    var obs = new MutationObserver(function () { scan(); });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-    scan();
-    setTimeout(function () { obs.disconnect(); }, 15000);
-  } catch (e) {}
-})();`;
+    var bs = document.querySelectorAll('button,a,[role=button],[role=menuitem],[role=menuitemradio],[role=option]');
+    for (i = 0; i < bs.length; i++) {
+      el = bs[i]; var tx = ((el.getAttribute('aria-label') || el.textContent || '') + '').trim();
+      if (tx.length <= 24 && RE_WORD.test(tx) && visible(el) && el.getAttribute('aria-checked') !== 'true' && el.getAttribute('aria-selected') !== 'true') return { el: el, label: tx };
+    }
+    return null;
+  }
+  return { pageDark: pageDark, findDark: findDark };
+}
+const DARK_FIND = `(function(){ return new Promise(function(res){ try {
+  if (!/^https?:$/.test(location.protocol)) { res(null); return; }
+  var L = (${darkLib.toString()})();
+  var tries = 0;
+  function go() { if (L.pageDark()) { res(null); return true; } var f = L.findDark(); if (f) { res({ label: String(f.label || '').slice(0, 40) }); return true; } return false; }
+  if (go()) return;
+  var iv = setInterval(function(){ if (go()) { clearInterval(iv); return; } if (++tries > 12) { clearInterval(iv); res(null); } }, 500);
+} catch (e) { res(null); } }); })()`;
+const DARK_CLICK = `(function(){ try { var L = (${darkLib.toString()})(); var f = L.findDark(); if (!f) return false; f.el.click(); return true; } catch (e) { return false; } })()`;
 
 // Lautstaerke-Verstaerker: Audio/Video der Seite laeuft ueber einen Web-Audio-Gain (bis 400 %)
 const boostJs = (g) => `(function(g){
@@ -243,6 +257,28 @@ function showVolPanel(rect) {
   volWin.on('closed', () => { volWin = null; });
 }
 
+const hostOf = (u) => { try { return new URL(u).hostname; } catch (e) { return ''; } };
+// Chromiums automatische Abdunklung nur dort, wo die Seite keinen eigenen (vom Nutzer aktivierten) Dunkelmodus nutzt
+function applyAutoDark(wc, u) {
+  try {
+    const own = (settings.darkOwn || []).includes(hostOf(u || wc.getURL()));
+    wc.debugger.sendCommand('Emulation.setAutoDarkModeOverride', { enabled: !own }).catch(() => {});
+  } catch (e) { /* egal */ }
+}
+// Beim ersten Besuch einer Seite nach einem eigenen Dunkelmodus suchen und dem Nutzer einen Hinweis zeigen
+function offerDark(tab, wc) {
+  const u = wc.getURL();
+  if (!/^https?:/.test(u) || settings.darkHint === false) return;
+  const host = hostOf(u);
+  if (!host || (settings.darkOwn || []).includes(host) || (settings.darkAsked || []).includes(host)) return;
+  wc.executeJavaScript(DARK_FIND).then((r) => {
+    if (!r || wc.isDestroyed() || hostOf(wc.getURL()) !== host) return;
+    settings.darkAsked = [...(settings.darkAsked || []), host]; saveSettings();
+    tab.darkOffer = { host, label: r.label || 'Dunkelmodus' };
+    layout(); push();
+  }).catch(() => {});
+}
+
 function createView(tab) {
   const view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } });
   const wc = view.webContents;
@@ -251,6 +287,9 @@ function createView(tab) {
   win.contentView.addChildView(view);
   view.setVisible(false);
   wc.setWebRTCIPHandlingPolicy('default_public_interface_only');
+  // Dunkelmodus erzwingen: Chromiums automatische Abdunklung fuer jede Seite einschalten (Seiten mit eigenem Dunkel-Design bleiben unveraendert)
+  try { wc.debugger.attach('1.3'); } catch (e) { /* egal */ }
+  applyAutoDark(wc, '');
 
   wc.setWindowOpenHandler(({ url: u }) => { createTab(u, true); return { action: 'deny' }; });
   wc.on('page-title-updated', (_e, t) => { tab.title = t; if (/^https?:/.test(tab.url)) addHistory(tab.url, t); push(); });
@@ -261,10 +300,10 @@ function createView(tab) {
     if (tab.boost && tab.boost !== 1) applyBoost(tab);
     try { for (const f of wc.mainFrame.framesInSubtree) if (/(^|\.)google\.[a-z.]+$/.test(new URL(f.url).hostname)) f.executeJavaScript(PROMO_KILLER).catch(() => {}); } catch (e) { /* egal */ }
   });
-  wc.on('did-finish-load', () => { if (/^https?:/.test(wc.getURL())) wc.executeJavaScript(DARK_SWITCHER).catch(() => {}); });
+  wc.on('did-finish-load', () => offerDark(tab, wc));
   wc.on('did-start-loading', () => { tab.loading = true; push(); });
   wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; push(); });
-  wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = faviconFor(u); tab.find = null; addHistory(u, wc.getTitle()); push(); });
+  wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = faviconFor(u); tab.find = null; applyAutoDark(wc, u); if (tab.darkOffer && tab.darkOffer.host !== hostOf(u)) { tab.darkOffer = null; layout(); } addHistory(u, wc.getTitle()); push(); });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; push(); });
   wc.on('did-fail-load', (_e, code, desc, u, isMain) => {
     if (isMain && code !== -3 && code !== -20) {
@@ -281,6 +320,7 @@ function createView(tab) {
       items.push({ label: `„${p.misspelledWord}“ zum Wörterbuch hinzufügen`, click: () => ses.addWordToSpellCheckerDictionary(p.misspelledWord) });
       sep();
     }
+    if (p.linkURL && isStartUrl(wc.getURL())) items.push({ label: 'Kachel bearbeiten …', click: () => wc.executeJavaScript('window.__editTile && window.__editTile(' + JSON.stringify(p.linkURL) + ')').catch(() => {}) }, { type: 'separator' });
     if (p.linkURL) items.push({ label: 'Link in neuem Tab öffnen', click: () => createTab(p.linkURL, true) },
       { label: 'Link in privatem Fenster öffnen', click: () => spawnSelf(['--private', p.linkURL]) },
       { label: 'Link speichern unter …', click: () => wc.downloadURL(p.linkURL) },
@@ -524,7 +564,24 @@ function setupSession() {
   applySpell();
   try { ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-page.js') }); } catch (e) { /* alte Version */ }
 
-  ses.setPermissionRequestHandler((_wc, permission, cb) => cb(['fullscreen', 'clipboard-sanitized-write', 'pointerLock'].includes(permission)));
+  const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
+  ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
+    if (SILENT_OK.includes(permission)) { cb(true); return; }
+    const kinds = permKinds(permission, details);
+    if (!kinds.length) { cb(false); return; }
+    askPermissions(hostOf((details && details.requestingUrl) || _wc.getURL()), kinds).then(cb).catch(() => cb(false));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, origin, details) => {
+    if (SILENT_OK.includes(permission)) return true;
+    const p = (settings.perms || {})[hostOf(origin || (details && details.requestingUrl) || '')] || {};
+    if (permission === 'media') { // Pruefung (z. B. Geraetenamen lesen): Typ steht in mediaType, nicht mediaTypes
+      const mt = details && details.mediaType;
+      const need = mt === 'audio' ? ['microphone'] : mt === 'video' ? ['camera'] : ['camera', 'microphone'];
+      return need.some((k) => p[k] === 'allow');
+    }
+    const kinds = permKinds(permission, details || {});
+    return kinds.length > 0 && kinds.every((k) => p[k] === 'allow');
+  });
 
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, async (details, callback) => {
     try {
@@ -560,6 +617,7 @@ function setupSession() {
     }
     h['DNT'] = '1';
     h['Sec-GPC'] = '1';
+    h['Sec-CH-Prefers-Color-Scheme'] = 'dark'; // Seiten (Google, GitHub ...) liefern gleich ihr dunkles Design
     callback({ requestHeaders: h });
   });
 
@@ -772,13 +830,120 @@ function openPrompt() {
 // ------------------------------------------------------------------ Menues
 function wcActive() { return wcOf(activeTab()); }
 function zoom(d) { const w = wcActive(); if (w) w.setZoomLevel(d === 0 ? 0 : w.getZoomLevel() + d); }
+// Berechtigungen pro Seite (Kamera, Mikrofon, Standort, Benachrichtigungen): fragen, merken, im Menue aenderbar
+const PERM_LABELS = { camera: 'Kamera', microphone: 'Mikrofon', geolocation: 'Standort', notifications: 'Benachrichtigungen' };
+function permKinds(permission, details) {
+  if (permission === 'media') {
+    const mt = (details && details.mediaTypes) || [];
+    const k = [];
+    if (mt.includes('video')) k.push('camera');
+    if (mt.includes('audio')) k.push('microphone');
+    return k;
+  }
+  return PERM_LABELS[permission] ? [permission] : [];
+}
+const permPending = new Map();
+function askPermissions(host, kinds) {
+  if (!host) return Promise.resolve(false);
+  const saved = (settings.perms || {})[host] || {};
+  if (kinds.some((k) => saved[k] === 'block')) return Promise.resolve(false);
+  if (kinds.every((k) => saved[k] === 'allow')) return Promise.resolve(true);
+  const key = host + '|' + kinds.join(',');
+  if (permPending.has(key)) return permPending.get(key);
+  const what = kinds.map((k) => PERM_LABELS[k]).join(' und ');
+  const pr = dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, {
+    type: 'question', title: 'Berechtigung', message: `${host} möchte auf ${what} zugreifen.`,
+    buttons: ['Erlauben', 'Blockieren'], defaultId: 1, cancelId: 1,
+    checkboxLabel: 'Entscheidung für diese Seite merken', checkboxChecked: !IS_PRIVATE,
+  }).then((r) => {
+    const ok = r.response === 0;
+    if (r.checkboxChecked && !IS_PRIVATE) {
+      settings.perms = settings.perms || {};
+      settings.perms[host] = { ...(settings.perms[host] || {}) };
+      for (const k of kinds) settings.perms[host][k] = ok ? 'allow' : 'block';
+      saveSettings();
+    }
+    return ok;
+  }).finally(() => permPending.delete(key));
+  permPending.set(key, pr);
+  return pr;
+}
+function setPerm(host, kind, val) {
+  settings.perms = settings.perms || {};
+  const p = { ...(settings.perms[host] || {}) };
+  if (val) p[kind] = val; else delete p[kind];
+  if (Object.keys(p).length) settings.perms[host] = p; else delete settings.perms[host];
+  saveSettings();
+}
+// Kamera-/Mikrofon-Quelle: Geraeteliste aus dem UI-Fenster lesen, Wahl in settings.devices, Seiten uebernehmen sie per preload-page.js
+let devCache = [];
+function refreshDevices() {
+  if (!ui || ui.webContents.isDestroyed()) return Promise.resolve();
+  return ui.webContents.executeJavaScript(`navigator.mediaDevices.enumerateDevices().then(d=>d.filter(x=>x.kind==='audioinput'||x.kind==='videoinput').map(x=>({kind:x.kind,label:x.label,id:x.deviceId})))`)
+    .then((l) => { devCache = Array.isArray(l) ? l : []; }).catch(() => {});
+}
+const DEV_KIND = { camera: 'videoinput', microphone: 'audioinput' };
+const pickDevice = (dk, label) => () => { settings.devices = { ...(settings.devices || {}) }; if (label) settings.devices[dk] = label; else delete settings.devices[dk]; saveSettings(); };
+function deviceItems(kind) {
+  const dk = DEV_KIND[kind]; if (!dk) return [];
+  const cur = (settings.devices || {})[dk] || '';
+  const list = devCache.filter((d) => d.kind === dk && d.id !== 'default' && d.id !== 'communications');
+  return [{ type: 'separator' }, { label: 'Quelle (gilt nach dem Neuladen der Seite)', enabled: false },
+    { label: 'Standardgerät des Systems', type: 'radio', keepOpen: true, checked: !cur || !list.some((d) => d.label === cur), click: pickDevice(dk, '') },
+    ...list.map((d) => ({ label: d.label || 'Unbenanntes Gerät', type: 'radio', keepOpen: true, checked: d.label === cur, click: pickDevice(dk, d.label) }))];
+}
+function permMenu(host) {
+  const p = (settings.perms || {})[host] || {};
+  const items = Object.keys(PERM_LABELS).map((k) => ({
+    label: PERM_LABELS[k] + (DEV_KIND[k] ? ' / Quelle' : ''), enabled: !!host && !IS_PRIVATE,
+    submenu: [['', 'Fragen'], ['allow', 'Erlauben'], ['block', 'Blockieren']].map(([v, l]) => ({
+      label: l, type: 'radio', keepOpen: true, checked: (p[k] || '') === v, click: () => setPerm(host, k, v),
+    })).concat(deviceItems(k)),
+  }));
+  // Quelle auch ohne Seiten-Berechtigung waehlbar (z. B. im privaten Fenster)
+  items.forEach((it, i) => { const k = Object.keys(PERM_LABELS)[i]; if (DEV_KIND[k] && IS_PRIVATE) { it.enabled = true; it.submenu = deviceItems(k).slice(1); } });
+  items.push({ type: 'separator' }, { label: 'Alle für diese Seite zurücksetzen', keepOpen: true, enabled: !!host && !!settings.perms && !!settings.perms[host], click: () => { delete settings.perms[host]; saveSettings(); } });
+  return items;
+}
 function activeHost() { const a = activeTab(); try { return a ? new URL(a.url).hostname : ''; } catch (e) { return ''; } }
 
-function buildAppMenu() {
+// ---- Eigenes Hauptmenue (im Browserfenster gezeichnet, damit es bei Berechtigungen/Quellen offen bleiben kann)
+let appMenuOpen = false;
+let appMenuMap = new Map();
+const ACCEL_DE = { CmdOrCtrl: 'Strg', Ctrl: 'Strg', Shift: 'Umschalt', Alt: 'Alt' };
+function menuModel(items, path) {
+  return items.map((it, i) => {
+    if (it.type === 'separator') return { t: 'sep' };
+    const id = path + i;
+    const m = { id, t: it.submenu ? 'sub' : (it.type || 'item'), label: it.label || '', enabled: it.enabled !== false, checked: !!it.checked, keep: !!it.keepOpen,
+      accel: it.accelerator ? String(it.accelerator).split('+').map((x) => ACCEL_DE[x] || x).join('+') : '' };
+    if (it.submenu) m.items = menuModel(it.submenu, id + '.'); else appMenuMap.set(id, it);
+    return m;
+  });
+}
+function appMenuPayload() { appMenuMap = new Map(); return menuModel(appMenuTemplate(), ''); }
+async function openAppMenu() {
+  if (!ui || ui.webContents.isDestroyed()) return;
+  if (appMenuOpen) { closeAppMenu(); return; }
+  await Promise.race([refreshDevices(), new Promise((r) => setTimeout(r, 400))]);
+  appMenuOpen = true;
+  ui.setBackgroundColor('#00000000'); // Seite bleibt hinter dem Menue sichtbar
+  try { win.contentView.addChildView(ui); } catch (e) { /* egal */ }
+  layout();
+  ui.webContents.send('menu-show', appMenuPayload());
+  ui.webContents.focus();
+}
+function closeAppMenu() {
+  if (!appMenuOpen) return;
+  appMenuOpen = false;
+  if (ui && !ui.webContents.isDestroyed()) { ui.setBackgroundColor(IS_PRIVATE ? '#1d1030' : '#101014'); ui.webContents.send('menu-hide'); }
+  layout();
+}
+function appMenuTemplate() {
   const host = activeHost();
   const keep = (settings.keepCookieHosts || []).includes(host);
   const profiles = listProfiles();
-  return Menu.buildFromTemplate([
+  return [
     { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => createTab() },
     { label: 'Neues privates Fenster', accelerator: 'CmdOrCtrl+Shift+N', click: () => spawnSelf(['--private']) },
     { label: PROFILE ? `Profil: ${PROFILE}` : 'Profile', submenu: [
@@ -798,6 +963,7 @@ function buildAppMenu() {
       const set = new Set(settings.keepCookieHosts || []); if (mi.checked) set.add(host); else set.delete(host);
       settings.keepCookieHosts = [...set]; saveSettings();
     } },
+    { label: host ? `Berechtigungen von ${host}` : 'Berechtigungen dieser Seite', submenu: permMenu(host), enabled: !!host },
     { label: 'Zoom', submenu: [{ label: 'Vergrößern', click: () => zoom(0.5) }, { label: 'Verkleinern', click: () => zoom(-0.5) }, { label: 'Zurücksetzen', click: () => zoom(0) }] },
     { type: 'separator' },
     { label: 'Einstellungen …', click: openSettingsWindow },
@@ -809,7 +975,7 @@ function buildAppMenu() {
     { label: 'Verknüpfung im Startmenü erstellen (zum Anheften an die Taskleiste)', click: () => makeShortcut('start') },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
-  ]);
+  ];
 }
 function toggleBar() { settings.showBookmarksBar = !settings.showBookmarksBar; saveSettings(); layout(); push(); }
 
@@ -1026,7 +1192,18 @@ function setupIpc() {
     t.boost = v; applyBoost(t); push();
   });
   ipcMain.on('vol-close', (e) => { if (volWin && !volWin.isDestroyed() && e.sender === volWin.webContents) closeVolPanel(); });
-  ipcMain.on('app-menu', () => buildAppMenu().popup({ window: win }));
+  ipcMain.on('app-menu', (e) => { if (e.sender === ui.webContents) openAppMenu(); });
+  ipcMain.on('menu-close', (e) => { if (e.sender === ui.webContents) closeAppMenu(); });
+  ipcMain.on('menu-click', (e, id) => {
+    if (e.sender !== ui.webContents || !appMenuOpen) return;
+    const it = appMenuMap.get(String(id));
+    if (!it || it.enabled === false || typeof it.click !== 'function') return;
+    const mi = { checked: it.type === 'checkbox' ? !it.checked : true };
+    if (it.keepOpen) { try { it.click(mi); } catch (err) { /* egal */ } ui.webContents.send('menu-update', appMenuPayload()); return; }
+    closeAppMenu();
+    setTimeout(() => { try { it.click(mi); } catch (err) { /* egal */ } }, 0);
+  });
+  ipcMain.on('media-prefs', (e) => { e.returnValue = settings.devices || {}; });
   ipcMain.on('bm-toggle', toggleBookmark);
   ipcMain.on('bm-open', (_e, id) => { const b = bookmarks.find((x) => x.id === id); const w = wcActive(); if (b && w) w.loadURL(b.url); });
   ipcMain.on('bm-menu', (_e, id) => {
@@ -1040,6 +1217,18 @@ function setupIpc() {
     w.findInPage(text, { forward: forward !== false, findNext: !!next });
   });
   ipcMain.on('find-close', closeFind);
+  ipcMain.on('dark-offer', (_e, action) => {
+    const t = activeTab(); if (!t || !t.darkOffer) return;
+    const { host } = t.darkOffer; const w = wcOf(t);
+    t.darkOffer = null;
+    if (action === 'never') { settings.darkHint = false; saveSettings(); }
+    if (action === 'yes' && w) {
+      settings.darkOwn = [...(settings.darkOwn || []), host]; saveSettings();
+      applyAutoDark(w, w.getURL());
+      w.executeJavaScript(DARK_CLICK).catch(() => {});
+    }
+    layout(); push();
+  });
 
   // interne Seiten (nur Dateien aus dem Programmordner)
   ipcMain.handle('int', async (e, name, ...a) => {
@@ -1174,6 +1363,7 @@ else {
     win.setMenuBarVisibility(false);
 
     for (const ev of ['resize', 'maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) win.on(ev, layout);
+    win.on('blur', closeAppMenu);
     win.on('closed', () => { win = null; app.quit(); });
 
     const startArg = ARGV.find((a) => /^https?:\/\//i.test(a));
