@@ -124,8 +124,17 @@ function dlRender() {
   p.style.left = Math.max(8, Math.min(innerWidth - 368, Math.round(b.right - 360 + 24))) + 'px';
   window.api.omniSize(Math.ceil(p.getBoundingClientRect().bottom + 8));
 }
-function dlShow() { clearTimeout(dlTimer); if (!dlOpen) { dlOpen = true; document.body.classList.add('dlp-on'); } dlRender(); }
-function dlHide() { clearTimeout(dlTimer); if (!dlOpen) return; dlOpen = false; document.body.classList.remove('dlp-on'); window.api.omniSize(0); }
+function chromeBottom() {
+  let bottom = 0;
+  ['tabstrip', 'toolbar', 'bmbar', 'findbar', 'darkbar'].forEach((id) => { const e = $(id); if (e && getComputedStyle(e).display !== 'none') bottom = Math.max(bottom, e.getBoundingClientRect().bottom); });
+  return Math.ceil(bottom);
+}
+function dlShow() {
+  clearTimeout(dlTimer);
+  if (!dlOpen) { dlOpen = true; document.body.classList.add('dlp-on'); $('chromebg').style.height = chromeBottom() + 'px'; window.api.uiTransparent(true); } // Seite bleibt ausserhalb des Fensters sichtbar
+  dlRender();
+}
+function dlHide() { clearTimeout(dlTimer); if (!dlOpen) return; dlOpen = false; document.body.classList.remove('dlp-on'); window.api.omniSize(0); window.api.uiTransparent(false); }
 function dlLater() { clearTimeout(dlTimer); dlTimer = setTimeout(() => { if (!dlOver && !dlHold && !dlPinned) dlHide(); }, 400); }
 window.api.onDlFly(() => {
   const chip = $('dlchip'), b = $('dl').getBoundingClientRect();
@@ -139,7 +148,7 @@ window.api.onDlFly(() => {
   chip.style.transform = 'translate(' + Math.round(b.left + b.width / 2 - 15) + 'px,' + Math.round(b.top + b.height / 2 - 15) + 'px) scale(.45)';
   chip.style.opacity = '.35';
   setTimeout(() => {
-    chip.style.display = 'none'; document.body.classList.remove('fly-on'); window.api.uiTransparent(false);
+    chip.style.display = 'none'; document.body.classList.remove('fly-on'); if (!dlOpen) window.api.uiTransparent(false);
     const d = $('dl'); d.classList.remove('bump'); void d.offsetWidth; d.classList.add('bump');
     // Fenster kurz oeffnen, damit man den Fortschritt sieht (schliesst sich von selbst, solange die Maus nicht darauf ist)
     dlHold++; dlShow(); setTimeout(() => { dlHold--; dlLater(); }, 3500);
@@ -208,12 +217,12 @@ function render(s) {
   const boost = (a && a.boost) || 1;
   $('vol').textContent = boost > 1 ? Math.round(boost * 100) + '%' : '🔊';
   $('vol').classList.toggle('on', boost > 1);
-  $('count').textContent = String(s.blockedTotal || 0);
+  $('count').textContent = String(s.pageBlocked || 0);
   const sh = $('shield');
   sh.classList.toggle('off', !s.blockEnabled);
   sh.classList.toggle('warn', s.blockEnabled && !s.piholeOnline);
   sh.title = !s.blockEnabled ? 'Werbeblocker aus'
-    : (s.piholeOnline ? s.providerLabel + ' aktiv – ' + (s.blockedTotal || 0) + ' blockiert'
+    : (s.piholeOnline ? s.providerLabel + ' aktiv – ' + (s.pageBlocked || 0) + ' auf dieser Seite blockiert (' + (s.blockedTotal || 0) + ' insgesamt)'
       : s.providerLabel + ' nicht erreichbar – es wird nichts blockiert');
 
   const bar = $('bmbar'); bar.textContent = '';

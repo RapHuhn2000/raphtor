@@ -43,6 +43,8 @@
     <div class="chk" style="margin-top:0"><input type="checkbox" id="cookies"><label for="cookies">Cookies beim Beenden löschen</label></div>
     <div class="hint">Einzelne Seiten behältst du über Menü ⋮ → „Cookies dieser Seite beim Beenden behalten".</div>
     <div class="chk"><input type="checkbox" id="warn"><label for="warn">Vor unverschlüsselten (HTTP) Seiten warnen</label></div>
+    <div class="chk"><input type="checkbox" id="filt"><label for="filt">Zusätzliche Werbefilter (EasyList, EasyList Germany) – blockt Werbung genauer und blendet Werbekästen aus; wird mit „Werbeblocker auf dieser Seite aus" mitabgeschaltet</label></div>
+    <div class="chk"><input type="checkbox" id="strip"><label for="strip">Tracking-Parameter (utm_…, fbclid, gclid …) aus Adressen entfernen</label></div>
     <div class="chk"><input type="checkbox" id="sugg"><label for="sugg">Suchvorschläge in der Adressleiste von Google holen (dabei wird das Getippte an Google gesendet)</label></div>
     <div class="chk"><input type="checkbox" id="phish"><label for="phish">Vor Phishing-Seiten warnen (Adressen, die bekannten Seiten wie PayPal oder Google täuschend ähnlich sehen)</label></div>
     <label class="l">Seiten ohne Werbeblocker</label>
@@ -109,7 +111,7 @@
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
     $('restore').checked = s.restoreSession; $('sleep').value = s.sleepMinutes; $('upd').value = s.updateUrl;
     $('ver').textContent = 'Installierte Version: ' + s.version; sync();
-    $('spell').checked = s.spellcheck; $('dask').checked = s.askDownload; $('phish').checked = s.warnPhish !== false; $('sugg').checked = s.searchSuggest !== false; $('autoupd').checked = s.autoUpdate !== false;
+    $('spell').checked = s.spellcheck; $('dask').checked = s.askDownload; $('phish').checked = s.warnPhish !== false; $('sugg').checked = s.searchSuggest !== false; $('filt').checked = s.filterLists !== false; $('strip').checked = s.stripTracking !== false; $('autoupd').checked = s.autoUpdate !== false;
     Object.keys(s.trLangs).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = s.trLangs[c]; $('trl').appendChild(o); }); $('trl').value = s.translateTo;
     offHosts = (s.blockOffHosts || []).slice(); renderOff();
     app.call('dir:default').then(function (d) { defDir = d; $('ddir').value = s.downloadDir || d; });
@@ -169,7 +171,7 @@
       blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value,
       clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').checked,
       sleepMinutes: parseInt($('sleep').value, 10) || 0, updateUrl: $('upd').value.trim(),
-      spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, searchSuggest: $('sugg').checked, autoUpdate: $('autoupd').checked,
+      spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, searchSuggest: $('sugg').checked, filterLists: $('filt').checked, stripTracking: $('strip').checked, autoUpdate: $('autoupd').checked,
       translateTo: $('trl').value, blockOffHosts: offHosts,
       spellLangs: Array.prototype.map.call(document.querySelectorAll('#langs input:checked'), function (x) { return x.value; }),
       downloadDir: $('ddir').value === defDir ? '' : $('ddir').value

@@ -3,6 +3,7 @@
 <body><div class="wrap">
   <h1>Downloads</h1>
   <div class="bar"><span style="flex:1"></span><button id="clear">Liste leeren</button></div>
+  <div id="clean" style="display:none"></div>
   <div id="list"></div>
 </div>
 <script>
@@ -27,7 +28,58 @@ function render(items) {
     box.appendChild(r);
   });
 }
+var cleanOpen = false;
+function cleanup() {
+  app.call('dl:old').then(function (r) {
+    var box = document.getElementById('clean');
+    if (!r.items.length || (r.snoozed && !cleanOpen)) { box.style.display = 'none'; return; }
+    if (cleanOpen && box.dataset.built) return;
+    box.style.cssText = 'display:block;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:#23232c;border:1px solid #3a3a48';
+    box.textContent = '';
+    var total = r.items.reduce(function (s, x) { return s + x.size; }, 0);
+    var head = document.createElement('div'); head.style.fontWeight = '600';
+    head.textContent = r.items.length + ' Download' + (r.items.length === 1 ? '' : 's') + ' älter als 30 Tage belegen ' + size(total) + '.';
+    box.appendChild(head);
+    if (!cleanOpen) {
+      var row = document.createElement('div'); row.style.cssText = 'margin-top:8px;display:flex;gap:8px';
+      var b1 = document.createElement('button'); b1.textContent = 'Ansehen und aufräumen';
+      b1.addEventListener('click', function () { cleanOpen = true; box.dataset.built = ''; cleanup(); });
+      var b2 = document.createElement('button'); b2.textContent = 'In 7 Tagen erinnern';
+      b2.addEventListener('click', function () { app.call('dl:snooze').then(function () { box.style.display = 'none'; }); });
+      row.append(b1, b2); box.appendChild(row); return;
+    }
+    box.dataset.built = '1';
+    var checks = [];
+    var listEl = document.createElement('div'); listEl.style.cssText = 'margin-top:8px;max-height:260px;overflow:auto';
+    r.items.forEach(function (x) {
+      var l = document.createElement('label'); l.style.cssText = 'display:flex;gap:8px;align-items:center;padding:3px 0;font-size:13px';
+      var c = document.createElement('input'); c.type = 'checkbox'; c.checked = true; c.value = x.path; checks.push(c);
+      var s = document.createElement('span'); s.style.flex = '1'; s.textContent = x.name; s.title = x.path;
+      var z = document.createElement('span'); z.style.color = '#9a9aa8'; z.textContent = size(x.size) + ' · ' + new Date(x.t).toLocaleDateString('de-DE');
+      l.append(c, s, z); listEl.appendChild(l);
+    });
+    box.appendChild(listEl);
+    var note = document.createElement('div'); note.style.cssText = 'margin-top:6px;font-size:12px;color:#9a9aa8'; note.textContent = 'Die Dateien kommen in den Papierkorb und lassen sich dort wiederherstellen.';
+    var row2 = document.createElement('div'); row2.style.cssText = 'margin-top:8px;display:flex;gap:8px';
+    var go = document.createElement('button');
+    function upd() { var n = checks.filter(function (c) { return c.checked; }).length; go.textContent = n + ' in den Papierkorb'; go.disabled = !n; }
+    checks.forEach(function (c) { c.addEventListener('change', upd); });
+    function setAll(v) { checks.forEach(function (c) { c.checked = v; }); upd(); }
+    var all = document.createElement('button'); all.textContent = 'Alle wählen'; all.addEventListener('click', function () { setAll(true); });
+    var none = document.createElement('button'); none.textContent = 'Alle abwählen'; none.addEventListener('click', function () { setAll(false); });
+    upd();
+    go.addEventListener('click', function () {
+      var sel = checks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      if (!sel.length) return;
+      go.disabled = true;
+      app.call('dl:trash', sel).then(function () { cleanOpen = false; box.dataset.built = ''; cleanup(); });
+    });
+    var no = document.createElement('button'); no.textContent = 'Abbrechen';
+    no.addEventListener('click', function () { cleanOpen = false; box.dataset.built = ''; cleanup(); });
+    row2.append(go, all, none, no); box.append(note, row2);
+  });
+}
 function load() { app.call('dl:list').then(render); }
 document.getElementById('clear').addEventListener('click', function () { app.call('dl:clear').then(load); });
-load(); setInterval(load, 800);
+load(); cleanup(); setInterval(load, 800);
 </script></body></html>
