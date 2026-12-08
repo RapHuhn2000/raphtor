@@ -1,7 +1,7 @@
 {
   "name": "raphtor",
   "productName": "Raphtor",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Eigener Chromium-Browser mit Pi-hole-Werbeblocker und Opera-aehnlicher Startseite",
   "main": "main.js",
   "scripts": {

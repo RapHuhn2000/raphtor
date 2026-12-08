@@ -6,7 +6,98 @@ let state = { tabs: [], active: null };
 
 function dot() { const d = document.createElement('span'); d.className = 'dot'; return d; }
 
+// Tabs per Maus verschieben (Reihenfolge in der Leiste)
+let dragging = false, pendingState = null;
+// Falls das Loslassen waehrend des Fensterziehens nicht ankommt: Bewegung ohne gedrueckte Taste meldet das Ende
+let pokeAt = 0;
+window.addEventListener('mousemove', (ev) => { if (ev.buttons === 0 && Date.now() - pokeAt > 80) { pokeAt = Date.now(); window.api.tearPoke(); } }, true);
+// Zielposition des gezogenen Tabs anhand der Mitte (die Lücken-Verschiebung der anderen wird herausgerechnet)
+function target(list, el, from) {
+  const r0 = el.getBoundingClientRect(); const cx = r0.left + r0.width / 2;
+  let to = 0;
+  list.forEach((o, i) => {
+    if (o === el) return;
+    const r = o.getBoundingClientRect();
+    const sh = o.style.transform ? parseFloat(o.style.transform.replace('translateX(', '')) : 0;
+    if (cx > r.left - sh + r.width / 2) to = i + (i < from ? 1 : 0);
+  });
+  return Math.max(0, Math.min(list.length - 1, to));
+}
+function startDrag(e, el0, id) {
+  const x0 = e.clientX, y0 = e.clientY; let moved = false; let tearing = false; let el = el0;
+  let slots = [], from = 0, to = 0;
+  const els = () => Array.from(tabsEl.children);
+  const fresh = () => { const f = els().find((n) => n.dataset.id === String(id)); if (f) el = f; };
+  document.body.classList.add('tabdrag'); // Fenster-Ziehzone aus, damit alle Mausbewegungen ankommen
+  const begin = () => {
+    fresh(); const list = els();
+    slots = list.map((o) => { const r = o.getBoundingClientRect(); return { l: r.left, w: r.width }; });
+    from = to = list.indexOf(el);
+    moved = true; dragging = true; tabsEl.classList.add('dragging');
+    el.style.zIndex = 5; el.style.opacity = '.92'; el.style.pointerEvents = 'none';
+  };
+  const gap = (list) => {
+    const shift = slots[from].w + 2;
+    list.forEach((o, i) => {
+      if (i === from) return;
+      o.style.transform = (from < to && i > from && i <= to) ? 'translateX(' + (-shift) + 'px)'
+        : (from > to && i >= to && i < from) ? 'translateX(' + shift + 'px)' : '';
+    });
+  };
+  const move = (ev) => {
+    if (tearing) return;
+    if (!moved) { if (Math.abs(ev.clientX - x0) < 5 && Math.abs(ev.clientY - y0) < 5) return; begin(); }
+    const many = state.tabs.length > 1;
+    const out = many && (ev.clientY < -10 || ev.clientY > 64);
+    if (out || !many) {
+      // Tab loest sich: Hauptprozess erzeugt/bewegt das Fenster passend zum Mauszeiger
+      tearing = true; el.style.visibility = 'hidden'; window.api.tearStart(id); return;
+    }
+    const dx = ev.clientX - x0;
+    el.style.transform = 'translateX(' + dx + 'px)'; // folgt der Maus sofort
+    const c = slots[from].l + slots[from].w / 2 + dx;
+    let best = 0, bd = 1e9;
+    slots.forEach((s, i) => { const d = Math.abs(c - (s.l + s.w / 2)); if (d < bd) { bd = d; best = i; } });
+    if (best !== to) { to = best; gap(els()); }
+  };
+  const up = () => {
+    window.removeEventListener('mousemove', move, true); window.removeEventListener('mouseup', up, true);
+    document.body.classList.remove('tabdrag');
+    fresh();
+    if (!moved) return;
+    const list = els();
+    dragging = false;
+    tabsEl.classList.remove('dragging');
+    list.forEach((o) => { o.style.transform = ''; });
+    el.style.zIndex = ''; el.style.opacity = ''; el.style.pointerEvents = ''; el.style.visibility = '';
+    if (tearing) window.api.tearEnd();
+    else if (to !== from) window.api.moveTab(id, to);
+    if (pendingState) { const p = pendingState; pendingState = null; render(p); }
+  };
+  window.addEventListener('mousemove', move, true); window.addEventListener('mouseup', up, true);
+}
+
+// Vorschau: ein anderes Fenster wird ueber diese Tab-Leiste gezogen -> Platz fuer den Tab machen
+let ghost = null, ghostIdx = -1, ghostSlots = null;
+function ghostPlace() { if (ghost) tabsEl.insertBefore(ghost, tabsEl.children[ghostIdx] || null); }
+window.api.onTearHover((m) => {
+  if (!m) { if (ghost) { ghost.remove(); ghost = null; ghostIdx = -1; } ghostSlots = null; return; }
+  // Positionen der Tabs einmal messen, bevor die Luecke eingefuegt wird (sonst springt die Berechnung)
+  if (!ghostSlots) ghostSlots = Array.from(tabsEl.children).filter((n) => n !== ghost).map((n) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; });
+  let idx = 0;
+  ghostSlots.forEach((cx, i) => { if (m.x > cx) idx = i + 1; });
+  if (!ghost) {
+    ghost = document.createElement('div'); ghost.className = 'tab ghost active';
+    const ico = document.createElement('span'); ico.className = m.start ? 'house' : 'dot'; ghost.append(ico);
+    const t = document.createElement('span'); t.className = 'title'; t.textContent = m.title || 'Neuer Tab'; ghost.append(t);
+    ghost.style.width = '0px'; ghostIdx = idx; ghostPlace();
+    requestAnimationFrame(() => { if (ghost) ghost.style.width = ''; });
+    window.api.tearSlot(idx);
+  } else if (idx !== ghostIdx) { ghostIdx = idx; ghostPlace(); window.api.tearSlot(idx); }
+});
+
 function render(s) {
+  if (dragging) { pendingState = s; return; }
   state = s;
   document.documentElement.style.setProperty('--accent', s.accent || '#7c5cff');
   document.body.classList.toggle('private', !!s.isPrivate);
@@ -20,7 +111,7 @@ function render(s) {
     const el = document.createElement('div');
     el.className = 'tab' + (t.id === s.active ? ' active' : '') + (t.loading ? ' loading' : '') + (t.pinned ? ' pinned' : '')
       + (t.sleeping ? ' sleeping' : '') + (t.group ? ' g-' + t.group : '');
-    el.title = t.title;
+    el.title = t.title; el.dataset.id = String(t.id);
     let ico;
     if (t.isStart) { ico = document.createElement('span'); ico.className = 'house'; }
     else if (t.favicon) { ico = document.createElement('img'); ico.src = t.favicon; ico.onerror = () => { ico.replaceWith(dot()); }; }
@@ -42,11 +133,12 @@ function render(s) {
     }
     el.addEventListener('mousedown', (e) => {
       if (e.button === 1) { e.preventDefault(); window.api.closeTab(t.id); }
-      else if (e.button === 0) { window.api.switchTab(t.id); }
+      else if (e.button === 0) { window.api.switchTab(t.id); startDrag(e, el, t.id); }
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); window.api.tabMenu(t.id); });
     tabsEl.append(el);
   }
+  ghostPlace();
 
   const a = s.tabs.find((t) => t.id === s.active);
   if (a) {
@@ -90,6 +182,9 @@ $('newtab').addEventListener('click', () => window.api.newTab());
 $('back').addEventListener('click', () => window.api.back());
 $('forward').addEventListener('click', () => window.api.forward());
 $('home').addEventListener('click', () => window.api.home());
+// Mittlere Maustaste auf das Haus: Startseite in neuem Tab
+$('home').addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); });
+$('home').addEventListener('auxclick', (e) => { if (e.button === 1) { e.preventDefault(); window.api.newTab(); } });
 $('shield').addEventListener('click', () => window.api.shieldMenu());
 $('vol').addEventListener('click', () => { const r = $('vol').getBoundingClientRect(); window.api.volMenu({ x: r.x, y: r.y, width: r.width, height: r.height }); });
 $('menu').addEventListener('click', () => window.api.appMenu());

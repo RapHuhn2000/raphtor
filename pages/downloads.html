@@ -16,8 +16,9 @@ function render(items) {
     var a = document.createElement('div'); a.textContent = it.name; a.style.fontWeight = '600';
     var u = document.createElement('div'); u.className = 'u';
     u.textContent = it.state === 'progressing' ? size(it.received) + (it.total ? ' von ' + size(it.total) : '')
-      : it.state === 'completed' ? 'Fertig – ' + size(it.total || it.received) : it.state === 'cancelled' ? 'Abgebrochen' : 'Fehlgeschlagen';
+      : it.state === 'completed' ? 'Fertig – ' + size(it.total || it.received) : it.state === 'cancelled' ? 'Abgebrochen' : it.state === 'removed' ? 'Gelöscht' : 'Fehlgeschlagen';
     t.append(a, u);
+    if (it.warn) { var w = document.createElement('div'); w.textContent = (it.warn.level === 'danger' ? '⚠ ' : 'ℹ ') + it.warn.text; w.style.cssText = 'margin-top:4px;font-size:12px;color:' + (it.warn.level === 'danger' ? '#ff7a7a' : '#e5b429'); t.appendChild(w); }
     if (it.state === 'progressing' && it.total) { var p = document.createElement('div'); p.className = 'prog'; var i = document.createElement('i'); i.style.width = Math.round(it.received / it.total * 100) + '%'; p.appendChild(i); t.appendChild(p); }
     r.appendChild(t);
     function btn(label, fn) { var b = document.createElement('button'); b.textContent = label; b.addEventListener('click', fn); r.appendChild(b); }
