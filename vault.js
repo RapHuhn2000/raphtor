@@ -17,6 +17,9 @@ let file = null;
 let key = null;       // abgeleiteter Schluessel, nur im RAM solange entsperrt
 let salt = null;
 let entries = null;
+let deleted = [];   // Grabsteine: { id, t } fuer den Handy-Abgleich
+let devices = [];   // gekoppelte Handys: { id, name, key (Base64), added, last }
+let lockHook = null;
 let failCount = 0;
 let lockedUntil = 0;
 let hintText = ''; // Gedaechtnisstuetze, liegt bewusst UNverschluesselt in vault.bin (wird vor dem Entsperren angezeigt)
@@ -71,7 +74,7 @@ function writeVault() {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   c.setAAD(AAD);
-  const ct = Buffer.concat([c.update(JSON.stringify({ entries }), 'utf8'), c.final()]);
+  const ct = Buffer.concat([c.update(JSON.stringify({ entries, deleted, devices }), 'utf8'), c.final()]);
   const doc = { v: 1, kdf: 'scrypt', ...PARAMS, salt: salt.toString('base64'), iv: iv.toString('base64'),
     tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') };
   if (hintText) doc.hint = hintText;
@@ -90,7 +93,7 @@ async function create(password, hint) {
   hintText = cleanHint(hint, password);
   salt = crypto.randomBytes(32);
   key = await derive(password, salt);
-  entries = [];
+  entries = []; deleted = []; devices = [];
   writeVault();
 }
 
@@ -113,7 +116,8 @@ async function unlock(password) {
       } catch (e) { lastErr = e; }
     }
     if (!pt) throw lastErr || new Error('Entschluesselung fehlgeschlagen');
-    entries = JSON.parse(pt.toString('utf8')).entries;
+    const payload = JSON.parse(pt.toString('utf8'));
+    entries = payload.entries; deleted = Array.isArray(payload.deleted) ? payload.deleted : []; devices = Array.isArray(payload.devices) ? payload.devices : [];
     key = k; salt = s; failCount = 0; hintText = typeof doc.hint === 'string' ? doc.hint : '';
     if (legacy) { try { writeVault(); } catch (e2) { /* Umstellung spaeter erneut */ } } // einmalig auf die aktuelle Kennung umstellen
   } catch (e) {
@@ -152,8 +156,10 @@ async function changePassword(oldPw, newPw) {
 
 function lock() {
   if (key) key.fill(0);
-  key = null; entries = null; salt = null;
+  key = null; entries = null; salt = null; deleted = []; devices = [];
+  if (lockHook) { try { lockHook(); } catch (e) { /* egal */ } }
 }
+function setLockHook(f) { lockHook = f; }
 
 function need() { if (!key) throw new Error('Tresor ist gesperrt'); }
 const list = () => { need(); return entries.map(({ id, site, user, notes, updated }) => ({ id, site, user, notes, updated })); };
@@ -182,7 +188,7 @@ function importMany(rows) {
   if (added || updated) writeVault();
   return { added, updated, skipped };
 }
-function remove(id) { need(); entries = entries.filter((x) => x.id !== id); writeVault(); }
+function remove(id) { need(); entries = entries.filter((x) => x.id !== id); deleted.push({ id: String(id), t: Date.now() }); writeVault(); }
 
 // ---- Hilfen fuer Autofill / Passwortpruefung (Passwoerter verlassen nie den Hauptprozess ausser fuer die passende Webseite)
 const normSite = (s) => String(s || '').toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/:\d+$/, '').replace(/^www\./, '');
@@ -207,4 +213,50 @@ function audit() {
   });
 }
 
-module.exports = { init, exists, isUnlocked, create, unlock, lock, getHint, setHint, changePassword, list, reveal, save, importMany, remove, findForHost, getCred, upsert, audit };
+// ---- Handy-Abgleich: gekoppelte Geraete und Zusammenfuehren
+const TOMB_MAX_AGE = 180 * 24 * 3600 * 1000;
+function deviceList() { need(); return devices.map((d) => ({ id: d.id, name: d.name, added: d.added, last: d.last || 0 })); }
+function deviceAdd(id, name, keyB64) { need(); devices.push({ id, name: String(name || 'Handy').slice(0, 60), key: keyB64, added: Date.now(), last: 0 }); writeVault(); }
+function deviceRemove(id) { need(); devices = devices.filter((d) => d.id !== id); writeVault(); }
+function deviceKey(id) { need(); const d = devices.find((x) => x.id === id); return d ? Buffer.from(d.key, 'base64') : null; }
+function deviceTouch(id) { const d = devices.find((x) => x.id === id); if (d) { d.last = Date.now(); } }
+function cleanEntry(e) {
+  if (!e || typeof e.id !== 'string' || !e.id || e.id.length > 64) return null;
+  const upd = Number(e.updated);
+  if (!Number.isFinite(upd) || upd <= 0) return null;
+  const pass = String(e.pass == null ? '' : e.pass).slice(0, 500);
+  const site = String(e.site || '').slice(0, 200);
+  if (!site || !pass) return null;
+  return { id: e.id, site, user: String(e.user || '').slice(0, 200), pass, notes: String(e.notes || '').slice(0, 2000), updated: Math.min(upd, Date.now() + 24 * 3600 * 1000) };
+}
+function snapshot() { need(); return { entries: entries.map((e) => ({ ...e })), deleted: deleted.map((d) => ({ ...d })) }; }
+function mergeRemote(rEntries, rDeleted) {
+  need();
+  const before = JSON.stringify({ entries, deleted });
+  const tomb = new Map();
+  const addTomb = (id, t) => { if (typeof id === 'string' && id && Number.isFinite(Number(t))) tomb.set(id, Math.max(tomb.get(id) || 0, Number(t))); };
+  deleted.forEach((d) => addTomb(d.id, d.t));
+  (Array.isArray(rDeleted) ? rDeleted : []).slice(0, 20000).forEach((d) => d && addTomb(d.id, d.t));
+  const all = new Map();
+  const take = (e) => { const cur = all.get(e.id); if (!cur || e.updated > cur.updated) all.set(e.id, e); };
+  entries.forEach(take);
+  (Array.isArray(rEntries) ? rEntries : []).slice(0, 20000).forEach((e) => { const c = cleanEntry(e); if (c) take(c); });
+  for (const [id, e] of [...all]) if (tomb.has(id) && tomb.get(id) >= e.updated) all.delete(id);
+  const byKey = new Map();
+  for (const e of [...all.values()]) { // gleiche Seite + gleicher Benutzer unter verschiedenen Nummern: der juengere bleibt
+    const k = normSite(e.site) + '|' + e.user, prev = byKey.get(k);
+    if (!prev) { byKey.set(k, e); continue; }
+    const win = prev.updated >= e.updated ? prev : e, lose = win === prev ? e : prev;
+    all.delete(lose.id); tomb.set(lose.id, Date.now()); byKey.set(k, win);
+  }
+  const added = [...all.keys()].filter((id) => !entries.some((x) => x.id === id)).length;
+  const removed = entries.filter((x) => !all.has(x.id)).length;
+  const changed = [...all.values()].filter((e) => { const o = entries.find((x) => x.id === e.id); return o && o.updated !== e.updated; }).length;
+  entries = [...all.values()];
+  const limit = Date.now() - TOMB_MAX_AGE;
+  deleted = [...tomb].map(([id, t]) => ({ id, t })).filter((d) => d.t > limit).slice(-5000);
+  if (JSON.stringify({ entries, deleted }) !== before) writeVault();
+  return { added, removed, changed };
+}
+
+module.exports = { setLockHook, deviceList, deviceAdd, deviceRemove, deviceKey, deviceTouch, snapshot, mergeRemote, init, exists, isUnlocked, create, unlock, lock, getHint, setHint, changePassword, list, reveal, save, importMany, remove, findForHost, getCred, upsert, audit };
