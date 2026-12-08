@@ -132,3 +132,5 @@ body.fly-on #chromebg { display: block; }
 html:has(body.fly-on), body.fly-on { background: transparent; }
 #dl.bump { animation: dlbump .5s ease-out; }
 @keyframes dlbump { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }
+body.dlp-on #chromebg { display: block; }
+html:has(body.dlp-on), body.dlp-on { background: transparent; }

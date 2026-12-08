@@ -118,12 +118,33 @@ function whenRoot(fn) {
 
 if (isWeb) whenRoot(() => {
   // ------------------------------------------------------------ Cookie-Banner ausblenden + ablehnen
-  addCss([
+  const BANNER_SEL = [
     '#onetrust-banner-sdk', '#onetrust-consent-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '.cc-window',
     '#cookie-banner', '#cookieBanner', '.cookie-banner', '.cookiebanner', '.cookie-notice', '#cookie-law-info-bar', '.fc-consent-root',
     'div[id^="sp_message_container"]', '.qc-cmp2-container', '#usercentrics-root', '#cmpbox', '.cmpbox', '#didomi-host',
     '#gdpr-cookie-message', '.truste_overlay', '#cookiescript_injected', '.osano-cm-window', '#cmp-app-container',
-  ].join(',') + '{display:none!important}');
+  ].join(',');
+  addCss(BANNER_SEL + '{display:none!important}');
+  // Die Seite sperrt das Scrollen, solange ihr (jetzt ausgeblendetes) Cookie-Banner offen ist: Sperre aufheben
+  addCss('html.sp-message-open,body.sp-message-open,html.sp-message-open body,html.fc-dialog-open,body.fc-dialog-open,body.modal-open-cmp{overflow:auto!important;position:static!important;height:auto!important}');
+  let unlockPending = false;
+  const unlockScroll = () => {
+    unlockPending = false;
+    try {
+      if (!document.querySelector(BANNER_SEL)) return;
+      for (const el of [document.documentElement, document.body]) {
+        if (!el) continue;
+        const cs = getComputedStyle(el);
+        if (cs.overflowY === 'hidden' || cs.overflowY === 'clip') el.style.setProperty('overflow', 'auto', 'important');
+        if (cs.position === 'fixed' && el === document.body) el.style.setProperty('position', 'static', 'important');
+      }
+    } catch (e) { /* egal */ }
+  };
+  const askUnlock = () => { if (!unlockPending) { unlockPending = true; setTimeout(unlockScroll, 150); } };
+  setInterval(unlockScroll, 1000);
+  new MutationObserver(askUnlock).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: false });
+  const watchBody = () => { if (document.body) new MutationObserver(askUnlock).observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], childList: true }); else setTimeout(watchBody, 300); };
+  watchBody();
 
   const REJECT = /^(alle ablehnen|ablehnen|nur notwendige( cookies)?( akzeptieren| zulassen)?|nur erforderliche( cookies)?|nur essenzielle( cookies)?|notwendige cookies akzeptieren|reject all|reject|decline( all)?|only necessary|necessary only|deny( all)?|refuse all)$/i;
   const BANNER_BOX = '[id*="cookie" i],[class*="cookie" i],[id*="consent" i],[class*="consent" i],[id*="onetrust" i],[id*="cmp" i],[class*="cmp" i],[role=dialog],[aria-modal=true]';
