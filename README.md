@@ -26,7 +26,7 @@ Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür d
 | 🌙 **Immer dunkel** | Jede Seite wird abgedunkelt, auch wenn sie selbst kein dunkles Design hat. Eine eigene Startseite mit Uhr, Suche und Kacheln. |
 | 🛡️ **Werbung raus** | DNS-Werbeblocker (AdGuard, Control D oder dein eigener Pi-hole), zusätzliche Filterlisten, automatisches Wegklicken von Cookie-Bannern und Werbung auf YouTube. |
 | 🔑 **Passwortmanager** | Verschlüsselt (AES-256), mit Autofill und Speichern direkt auf der Seite. |
-| ✏️ **PDFs bearbeiten** | PDF öffnen, auf „PDF bearbeiten“ klicken und Text ändern wie in Word: Schriftart, Größe, Fett, Kursiv, Farbe, neuen Text einfügen. |
+| ✏️ **PDFs bearbeiten** | PDF öffnen, auf „PDF bearbeiten“ klicken und Text ändern: Schriftart, Größe, Fett, Kursiv, Farbe, neuen Text einfügen. |
 | ⚡ **Flott** | Neue Tabs sind sofort da, inaktive Tabs schlafen und sparen Speicher. |
 | 🔒 **Mehr Schutz** | Phishing-Warnung, Warnung vor unverschlüsselten Seiten, Tracking-Parameter werden aus Adressen entfernt. |
 | 👥 **Profile & privat** | Mehrere Profile nebeneinander und ein privates Fenster, das nichts speichert. |
