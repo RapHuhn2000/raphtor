@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>Raphtor Installation</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #16161c; color: #ececf4; font: 14px "Segoe UI", system-ui, sans-serif; overflow: hidden; user-select: none; }
+  body { position: relative; padding: 38px 32px 26px; }
+  body::before { content: ""; position: absolute; left: -60px; top: -120px; width: 380px; height: 300px; z-index: 0; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(124, 92, 255, .34), rgba(124, 92, 255, 0)); }
+  #drag { position: fixed; left: 0; top: 0; right: 46px; height: 34px; z-index: 5; }
+  #x { position: fixed; right: 0; top: 0; width: 46px; height: 34px; z-index: 6; display: grid; place-items: center; cursor: default; color: #b4b4c4; }
+  #x:hover { background: #c42b1c; color: #fff; }
+  #box { position: relative; z-index: 1; }
+  .head { display: flex; align-items: center; gap: 16px; }
+  .logo { flex: none; width: 56px; height: 56px; border-radius: 15px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #7c5cff, #5b6cff); box-shadow: 0 8px 24px rgba(124, 92, 255, .38); }
+  .logo svg { width: 32px; height: 32px; }
+  .kicker { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #9b86ff; font-weight: 600; margin-bottom: 3px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; }
+  .sub { margin: 14px 0 0; color: #b4b4c4; line-height: 1.5; }
+  .card { margin: 16px 0 0; padding: 14px 16px; border-radius: 12px; background: #1f1f28; border: 1px solid rgba(255, 255, 255, .06); }
+  .card ul { margin: 0; padding: 0; list-style: none; }
+  .card li { position: relative; padding-left: 16px; margin: 0 0 8px; line-height: 1.45; color: #dcdce8; }
+  .card li:last-child { margin-bottom: 0; }
+  .card li::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: #7c5cff; }
+  .path { margin: 14px 0 0; font-size: 12.5px; color: #8a8aa0; line-height: 1.45; word-break: break-all; }
+  .path b { color: #c8c8d8; font-weight: 500; }
+  .path a { color: #9b86ff; cursor: pointer; margin-left: 8px; white-space: nowrap; text-decoration: none; } .path a:hover { text-decoration: underline; }
+  .btns { margin-top: 22px; display: flex; flex-direction: column; gap: 8px; }
+  button { font: inherit; height: 42px; border-radius: 11px; border: 0; cursor: pointer; color: #ececf4; transition: background .12s, transform .06s; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: linear-gradient(135deg, #7c5cff, #5b6cff); color: #fff; font-weight: 600; box-shadow: 0 6px 18px rgba(124, 92, 255, .32); }
+  button.primary:hover { filter: brightness(1.08); }
+  button.ghost { background: rgba(255, 255, 255, .07); } button.ghost:hover { background: rgba(255, 255, 255, .12); }
+  button.link { height: 34px; background: transparent; color: #9a9aae; } button.link:hover { color: #ececf4; }
+  button:focus-visible { outline: 2px solid #9b86ff; outline-offset: 2px; }
+  .bar { margin: 22px 0 0; height: 8px; border-radius: 4px; background: #2a2a34; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: linear-gradient(90deg, #7c5cff, #5b6cff); box-shadow: 0 0 14px rgba(124, 92, 255, .6); transition: width .25s ease-out; }
+  .pct { margin-top: 10px; display: flex; justify-content: space-between; font-size: 12.5px; color: #8a8aa0; }
+  .chk { margin: 18px 0 0; display: flex; align-items: center; gap: 10px; cursor: pointer; color: #dcdce8; }
+  .chk input { appearance: none; width: 20px; height: 20px; border-radius: 6px; background: #2a2a34; border: 1px solid rgba(255, 255, 255, .14); display: grid; place-items: center; margin: 0; cursor: pointer; }
+  .chk input:checked { background: linear-gradient(135deg, #7c5cff, #5b6cff); border-color: transparent; }
+  .chk input:checked::after { content: ""; width: 9px; height: 5px; border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg) translate(1px, -1px); }
+  .err { margin: 16px 0 0; padding: 12px 14px; border-radius: 10px; background: rgba(196, 43, 28, .15); border: 1px solid rgba(196, 43, 28, .4); color: #ffb4a8; font-size: 13px; line-height: 1.45; word-break: break-word; }
+  .view { display: none; } .view.on { display: block; }
+  .by { position: fixed; right: 14px; bottom: 9px; font-size: 10px; letter-spacing: .1em; color: #5e5e72; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="drag"></div><div id="x" title="Schließen"><svg width="10" height="10" viewBox="0 0 10 10" stroke="currentColor" stroke-width="1.1"><path d="M0 0l10 10M10 0L0 10"/></svg></div>
+<div id="box">
+  <div class="head">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.2"/><ellipse cx="12" cy="12" rx="4" ry="9.2"/><path d="M2.8 12h18.4M4.6 7h14.8M4.6 17h14.8"/></svg></div>
+    <div><div class="kicker" id="kicker">Installation</div><h1 id="heading">Raphtor</h1></div>
+  </div>
+
+  <div class="view on" id="v-welcome">
+    <p class="sub" id="wsub">Dein eigener Browser. Schnell, dunkel und mit allem, was du brauchst.</p>
+    <div class="card"><ul>
+      <li>Werbeblocker mit Filterlisten und Pi-hole-Unterstützung</li>
+      <li>Eigener Passwortmanager mit Abgleich zur Handy-App</li>
+      <li>Dunkles Design mit eigener Startseite und Schnellzugriff</li>
+    </ul></div>
+    <p class="path" id="pathrow">Installiert in: <b id="path"></b><a id="chg">Ändern</a></p>
+    <div class="btns"><button class="primary" id="go">Installieren</button><button class="link" id="cancel">Abbrechen</button></div>
+    <div class="by">RapHuhn2000</div>
+  </div>
+
+  <div class="view" id="v-prog">
+    <p class="sub" id="psub">Raphtor wird eingerichtet. Das dauert nur einen Moment.</p>
+    <div class="bar"><i id="fill"></i></div>
+    <div class="pct"><span id="pstep">Dateien werden kopiert …</span><span id="ppct">0 %</span></div>
+  </div>
+
+  <div class="view" id="v-done">
+    <p class="sub" id="dsub">Raphtor wurde installiert.</p>
+    <label class="chk" id="chkrow"><input type="checkbox" id="run" checked><span>Raphtor jetzt starten</span></label>
+    <div class="btns"><button class="primary" id="fin">Fertigstellen</button></div>
+  </div>
+
+  <div class="view" id="v-err">
+    <p class="sub">Die Installation hat nicht geklappt.</p>
+    <div class="err" id="errtext"></div>
+    <div class="btns"><button class="primary" id="retry">Erneut versuchen</button><button class="ghost" id="classic">Klassischen Installer öffnen</button><button class="link" id="close2">Schließen</button></div>
+  </div>
+</div>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var mode = q.get('mode') || 'new', ver = q.get('ver') || '', auto = q.get('auto') === '1';
+    function $(id) { return document.getElementById(id); }
+    function post(m) { window.chrome.webview.postMessage(m); }
+    function show(id) {
+      ['welcome', 'prog', 'done', 'err'].forEach(function (v) { $('v-' + v).classList.toggle('on', v === id); });
+      requestAnimationFrame(function () { post('size|' + (Math.ceil($('box').getBoundingClientRect().height) + 64)); });
+    }
+    if (mode === 'update') {
+      $('kicker').textContent = 'Update'; $('heading').textContent = ver ? 'Version ' + ver : 'Raphtor';
+      $('wsub').textContent = 'Raphtor wird auf die neue Version gebracht. Deine Einstellungen und Tabs bleiben erhalten.';
+      $('pathrow').hidden = true; $('go').textContent = 'Jetzt installieren';
+    }
+    $('path').textContent = q.get('path') || '';
+    $('go').onclick = function () { show('prog'); post('install'); };
+    $('chg').onclick = function () { post('browse'); };
+    $('cancel').onclick = $('x').onclick = $('close2').onclick = function () { post('close'); };
+    $('retry').onclick = function () { show('prog'); $('fill').style.width = '0'; post('install'); };
+    $('classic').onclick = function () { post('classic'); };
+    $('fin').onclick = function () { post('finish|' + ($('run').checked ? '1' : '0')); };
+    $('drag').addEventListener('mousedown', function (e) { if (e.button === 0) post('drag'); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') post('close'); });
+    window.setPath = function (p) { $('path').textContent = p; };
+    window.setProgress = function (p) { var v = Math.max(0, Math.min(1, p)); $('fill').style.width = (v * 100).toFixed(1) + '%'; $('ppct').textContent = Math.round(v * 100) + ' %';
+      $('pstep').textContent = v < 0.15 ? 'Wird vorbereitet …' : v < 0.9 ? 'Dateien werden kopiert …' : 'Fast fertig …'; };
+    window.setDone = function () {
+      $('fill').style.width = '100%'; $('ppct').textContent = '100 %';
+      $('heading').textContent = mode === 'update' ? 'Update installiert' : 'Fertig'; $('kicker').textContent = mode === 'update' ? 'Update' : 'Installation';
+      $('dsub').textContent = mode === 'update' ? 'Raphtor ist jetzt auf dem neuesten Stand.' : 'Raphtor wurde installiert und ist startklar.';
+      if (mode === 'update') { $('chkrow').hidden = true; $('fin').textContent = 'Raphtor starten'; }
+      show('done'); if (auto) setTimeout(function () { post('finish|1'); }, 1400);
+    };
+    window.setError = function (t) { $('errtext').textContent = t; show('err'); };
+    show('welcome');
+    if (auto) { show('prog'); setTimeout(function () { post('install'); }, 400); }
+  })();
+</script>
+</body>
+</html>

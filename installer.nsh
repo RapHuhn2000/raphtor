@@ -13,11 +13,26 @@
   !define MUI_TEXTCOLOR "ECECF4"
   !define MUI_INSTFILESPAGE_COLORS "9A9AA8 16161C"
 
+  ; Platzhalter: die unteren Knoepfe bleiben im Standardstil von Windows (der Installer-Baukasten kennt keinen Dunkelmodus fuer sie)
+  Function RaphtorButtons
+  FunctionEnd
+
   Function RaphtorWelcomeShow
     ; Dunkler Knopfbereich unten, Knopf "Installieren" statt "Weiter"
     SetCtlColors $HWNDPARENT "" "16161C"
+    Call RaphtorButtons
     GetDlgItem $raphtorTmp $HWNDPARENT 1
     SendMessage $raphtorTmp ${WM_SETTEXT} 0 "STR:Installieren"
+  FunctionEnd
+
+  ; Abschlussseite: Text neben dem Haken ("Raphtor jetzt starten") war dunkel auf dunkel
+  Function RaphtorFinishShow
+    SetCtlColors $HWNDPARENT "" "16161C"
+    Call RaphtorButtons
+    FindWindow $raphtorTmp "#32770" "" $HWNDPARENT
+    GetDlgItem $raphtorTmp2 $raphtorTmp 1203
+    System::Call 'uxtheme::SetWindowTheme(i $raphtorTmp2, w " ", w " ")'
+    SetCtlColors $raphtorTmp2 "ECECF4" "16161C"
   FunctionEnd
 
   ; Fuer Seiten mit Standard-Elementen (Installationsart, Zielordner): Hintergrund und alle Elemente dunkel faerben
@@ -25,6 +40,7 @@
     Push $R1
     Push $R2
     SetCtlColors $HWNDPARENT "" "16161C"
+    Call RaphtorButtons
     FindWindow $raphtorTmp "#32770" "" $HWNDPARENT
     SetCtlColors $raphtorTmp "" "16161C"
     StrCpy $R1 0
@@ -46,6 +62,7 @@
 
   Function RaphtorInstShow
     SetCtlColors $HWNDPARENT "" "16161C"
+    Call RaphtorButtons
     FindWindow $raphtorTmp "#32770" "" $HWNDPARENT
     SetCtlColors $raphtorTmp "" "16161C"
     ; Protokollliste ausblenden, nur der Balken bleibt
@@ -71,6 +88,23 @@
     !include "${BUILD_RESOURCES_DIR}\raphtorPages.nsh"
   !macroend
 
+  ; Abschlussseite wie electron-builder sie baut (Haken "starten"), nur mit dunklen Farben
+  !macro customFinishPage
+    Function StartApp
+      ${if} ${isUpdated}
+        StrCpy $1 "--updated"
+      ${else}
+        StrCpy $1 ""
+      ${endif}
+      ${StdUtils.ExecShellAsUser} $0 "$launchLink" "open" "$1"
+    FunctionEnd
+    !define MUI_FINISHPAGE_RUN
+    !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
+    !define MUI_FINISHPAGE_RUN_TEXT "Raphtor jetzt starten"
+    !define MUI_PAGE_CUSTOMFUNCTION_SHOW RaphtorFinishShow
+    !insertmacro MUI_PAGE_FINISH
+  !macroend
+
   ; Wird nach der Installationsart-Seite ausgewertet, damit die Einstellung bei der Ordner-Seite ankommt
   !macro customInstallMode
     !define MUI_PAGE_CUSTOMFUNCTION_SHOW RaphtorDirShow
@@ -88,6 +122,28 @@
 ; Gesteuert ueber die Einstellung "Bei Updates in der Taskleiste angeheftet bleiben" (Registry HKCU\Software\Raphtor\KeepPinned, "0" = aus).
 ; Gesichert werden die Verknuepfung und die Reihenfolge der Taskleisten-Symbole (Taskband), damit alles an derselben Stelle bleibt.
 !macro customInit
+  ; Neue Oberflaeche: dasselbe dunkle Fenster wie beim Update-Dialog (WebView2, setupui\setup.ps1).
+  ; Diese Kopie startet nur die Oberflaeche und beendet sich (sonst sperrt sie den Installer fuer die zweite Kopie);
+  ; die Oberflaeche startet den Installer danach still (/S). Stille Aufrufe und "/classic" gehen den normalen Weg.
+  IfSilent raphtorUiSkip
+  System::Call 'shlwapi::StrStrIW(w "$CMDLINE", w "/classic") p .r0'
+  StrCmp $0 0 0 raphtorUiSkip
+  StrCpy $raphtorTmp "$WINDIR\sysnative\WindowsPowerShell\v1.0\powershell.exe"
+  IfFileExists $raphtorTmp +2 0
+    StrCpy $raphtorTmp "$SYSDIR\WindowsPowerShell\v1.0\powershell.exe"
+  IfFileExists $raphtorTmp 0 raphtorUiSkip
+  IfFileExists "$TEMP\RaphtorSetupUI\*.*" 0 +2
+    RMDir /r "$TEMP\RaphtorSetupUI"
+  SetOutPath "$TEMP\RaphtorSetupUI"
+  File /r "${BUILD_RESOURCES_DIR}\setupui\*.*"
+  StrCpy $R9 ""
+  System::Call 'shlwapi::StrStrIW(w "$CMDLINE", w "--auto") p .r0'
+  StrCmp $0 0 +2 0
+    StrCpy $R9 "-Auto"
+  Exec '"$raphtorTmp" -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "$TEMP\RaphtorSetupUI\setup.ps1" -Setup "$EXEPATH" -Guid "${APP_GUID}" -Version "${VERSION}" $R9'
+  Quit
+  raphtorUiSkip:
+
   ReadRegStr $raphtorTmp HKCU "Software\Raphtor" "KeepPinned"
   StrCmp $raphtorTmp "0" raphtorNoPin
   IfFileExists "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Raphtor.lnk" 0 raphtorNoPin
