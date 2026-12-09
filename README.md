@@ -63,6 +63,10 @@ Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür d
 
 Fehler gefunden oder eine Idee? [Fehler melden](https://github.com/RapHuhn2000/raphtor/issues/new?template=fehler.yml) · [Idee vorschlagen](https://github.com/RapHuhn2000/raphtor/issues/new?template=idee.yml)
 
+## Auch für Android
+
+Den [Raphtor Handybrowser](https://github.com/RapHuhn2000/raphtor-handybrowser) gibt es für Android, mit Passwort-Abgleich zum PC.
+
 ## Selbst bauen
 
 ```
