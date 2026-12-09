@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raphtor – your own browser</title>
+<meta name="description" content="Raphtor is a browser for Windows: dark, fast, with a built-in ad blocker, password manager and PDF editor.">
+<meta property="og:title" content="Raphtor – your own browser">
+<meta property="og:description" content="Fast, dark and with everything you need. Ad blocker, password manager and PDF editor built in.">
+<meta property="og:image" content="https://raphuhn2000.github.io/raphtor/vorschau.png">
+<meta name="theme-color" content="#12121a">
+<link rel="icon" href="../logo.png">
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:#12121a;color:#ececf4;font:16px/1.55 "Segoe UI",system-ui,sans-serif}
+a{color:#a99bff;text-decoration:none}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(700px 500px at 15% -5%,rgba(124,92,255,.35),transparent 70%),radial-gradient(700px 500px at 100% 100%,rgba(91,108,255,.18),transparent 70%)}
+nav{display:flex;align-items:center;justify-content:space-between;max-width:1100px;margin:0 auto;padding:22px 24px}
+nav b{display:flex;align-items:center;gap:10px;font-size:20px}nav img{width:34px;height:34px;border-radius:9px}
+nav div a{margin-left:22px;color:#b8b8cc}nav div a:hover{color:#fff}
+.hero{max-width:1100px;margin:0 auto;padding:50px 24px 30px;text-align:center}
+.hero img.logo{width:104px;height:104px;border-radius:26px;box-shadow:0 18px 50px rgba(124,92,255,.5)}
+h1{margin:26px 0 8px;font-size:clamp(42px,8vw,76px);letter-spacing:-1.5px;line-height:1.05}
+.hero p.sub{margin:0 auto;max-width:620px;font-size:clamp(18px,2.6vw,22px);color:#b8b8cc}
+.btns{margin-top:34px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:15px 30px;border-radius:13px;font-weight:600;font-size:17px;transition:transform .12s,filter .12s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+.primary{background:linear-gradient(135deg,#7c5cff,#5b6cff);color:#fff;box-shadow:0 10px 30px rgba(124,92,255,.4)}
+.ghost{background:rgba(255,255,255,.08);color:#ececf4}
+.small{margin-top:14px;font-size:13.5px;color:#8a8aa0}
+.demo{max-width:940px;margin:46px auto 0;padding:0 24px}
+.demo img{width:100%;border-radius:14px;border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 80px rgba(0,0,0,.55)}
+section{max-width:1100px;margin:0 auto;padding:70px 24px 10px}
+h2{font-size:clamp(28px,4.5vw,40px);margin:0 0 10px;text-align:center;letter-spacing:-.5px}
+.lead{text-align:center;color:#a4a4b8;max-width:640px;margin:0 auto 38px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{padding:22px;border-radius:16px;background:#1b1b25;border:1px solid rgba(255,255,255,.06)}
+.card .i{font-size:28px}.card h3{margin:8px 0 6px;font-size:18px}.card p{margin:0;color:#aeaec2;font-size:15px}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:22px;margin-top:10px}
+.shots figure{margin:0}.shots img{width:100%;border-radius:12px;border:1px solid rgba(255,255,255,.1)}
+.shots figcaption{text-align:center;color:#8a8aa0;font-size:14px;margin-top:8px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;counter-reset:s}
+.steps div{padding:22px;border-radius:16px;background:#1b1b25;counter-increment:s}
+.steps div::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#7c5cff,#5b6cff);font-weight:700;margin-bottom:10px}
+.cta{text-align:center;padding:80px 24px}
+footer{text-align:center;color:#6f6f84;font-size:13.5px;padding:30px 24px 50px}
+@media(max-width:520px){.shots{grid-template-columns:1fr}nav div a:not(:last-child){display:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<nav><b><img src="../logo.png" alt="">Raphtor</b><div><a href="#features">Features</a><a href="#screens">Screenshots</a><a href="#feedback">Feedback</a><a href="../">DE</a><a href="https://github.com/RapHuhn2000/raphtor">GitHub</a></div></nav>
+
+<header class="hero">
+  <img class="logo" src="../logo.png" alt="Raphtor-Logo">
+  <h1>Raphtor</h1>
+  <p class="sub">Your own browser. Fast, dark and with everything you need.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe">⬇ Download for Windows</a>
+    <a class="btn ghost" href="https://github.com/RapHuhn2000/raphtor/releases/latest">All versions</a>
+  </div>
+  <div class="small">Free · Windows 10 and 11 · Raphtor tells you about updates</div>
+</header>
+
+<div class="demo"><img src="../startseite.png" alt="The start page von Raphtor"></div>
+
+<section id="features">
+  <h2>Everything built in, nothing to install</h2>
+  <p class="lead">Raphtor runs on Chromium and feels familiar. On top, it includes a lot that normally needs extensions.</p>
+  <div class="grid">
+    <div class="card"><div class="i">🌙</div><h3>Always dark</h3><p>Every page is darkened, even without its own dark theme. Plus a start page with clock, search and tiles.</p></div>
+    <div class="card"><div class="i">🛡️</div><h3>Ads gone</h3><p>DNS ad blocker (AdGuard, Control D or your own Pi-hole), filter lists, cookie banners and YouTube ads disappear.</p></div>
+    <div class="card"><div class="i">🔑</div><h3>Passwortmanager</h3><p>Encrypted with AES-256, with autofill and saving right on the page.</p></div>
+    <div class="card"><div class="i">✏️</div><h3>Edit PDFs</h3><p>Change text like in Word: font, size, bold, italic, color and new text.</p></div>
+    <div class="card"><div class="i">⚡</div><h3>Snappy</h3><p>New tabs open instantly, inactive tabs sleep and save memory.</p></div>
+    <div class="card"><div class="i">🔒</div><h3>More protection</h3><p>Phishing warning, warning for unencrypted sites, and tracking parameters are removed.</p></div>
+    <div class="card"><div class="i">👥</div><h3>Profiles and private</h3><p>Several profiles side by side and a private window that saves nothing.</p></div>
+    <div class="card"><div class="i">🏠</div><h3>At home on your network</h3><p>Open your router, NAS, Proxmox or Pi-hole with a self-made certificate. Raphtor asks once.</p></div>
+  </div>
+</section>
+
+<section id="screens">
+  <h2>What it looks like</h2>
+  <p class="lead">The same style everywhere: dark, calm and tidy.</p>
+  <div class="shots">
+    <figure><img src="../startseite.png" alt="Startseite" loading="lazy"><figcaption>The start page</figcaption></figure>
+    <figure><img src="../pdf-editor.png" alt="PDF-Editor" loading="lazy"><figcaption>PDF editor with a ribbon</figcaption></figure>
+    <figure><img src="../einstellungen.png" alt="Einstellungen" loading="lazy"><figcaption>Settings</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>Ready in three steps</h2>
+  <p class="lead">&nbsp;</p>
+  <div class="steps">
+    <div><b>Download</b><br>Click the button and save the file.</div>
+    <div><b>Install</b><br>Run the file. Windows may warn you because the installer is not signed: <i>More info → Run anyway</i>.</div>
+    <div><b>Get going</b><br>Open Raphtor. The browser tells you about updates itself.</div>
+  </div>
+</section>
+
+<section id="feedback">
+  <h2>Found a bug? Got an idea?</h2>
+  <p class="lead">Raphtor grows with your feedback. Tell us what does not work or what is missing, ideally with a short note on what you did.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/RapHuhn2000/raphtor/issues/new?template=bug.yml">🐞 Report a bug</a>
+    <a class="btn ghost" href="https://github.com/RapHuhn2000/raphtor/issues/new?template=idea.yml">💡 Suggest an idea</a>
+  </div>
+  <div class="small" style="text-align:center">You need a free GitHub account for this.</div>
+</section>
+
+<div class="cta">
+  <h2>Sounds good?</h2>
+  <p class="lead">Free and no sign-up.</p>
+  <a class="btn primary" href="https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe">⬇ Download Raphtor</a>
+</div>
+
+<footer>Raphtor · MIT-Lizenz · <a href="https://github.com/RapHuhn2000/raphtor">Source code on GitHub</a> · © 2026 RapHuhn2000</footer>
+</body>
+</html>

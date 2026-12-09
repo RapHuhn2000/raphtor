@@ -1,0 +1,23 @@
+name: Fehler melden
+description: Etwas funktioniert nicht richtig
+title: "[Fehler] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert?
+      description: Beschreibe kurz, was du gemacht hast und was stattdessen passiert ist.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Raphtor-Version
+      description: Zu sehen unter Einstellungen → Updates.
+      placeholder: z. B. 0.3.13
+  - type: textarea
+    id: mehr
+    attributes:
+      label: Weiteres (optional)
+      description: Adresse der Seite, Screenshot oder die Fehlermeldung. Bitte keine Passwörter oder persönlichen Daten.

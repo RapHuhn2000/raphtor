@@ -11,6 +11,8 @@
 [![Version](https://img.shields.io/github/v/release/RapHuhn2000/raphtor?style=for-the-badge&color=5b6cff&label=Version)](https://github.com/RapHuhn2000/raphtor/releases/latest)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2b2b36?style=for-the-badge)](LICENSE)
 
+Deutsch · [English](README.en.md)
+
 <img src="docs/startseite.png" alt="Die Startseite von Raphtor" width="860">
 
 </div>
@@ -56,6 +58,10 @@ Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür d
 
 > Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil der Installer nicht signiert ist.
 > Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
+
+## Feedback
+
+Fehler gefunden oder eine Idee? [Fehler melden](https://github.com/RapHuhn2000/raphtor/issues/new?template=fehler.yml) · [Idee vorschlagen](https://github.com/RapHuhn2000/raphtor/issues/new?template=idee.yml)
 
 ## Selbst bauen
 
