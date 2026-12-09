@@ -49,6 +49,9 @@ body.private #addrwrap { background: #1d1030; }
 #addr { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #f0f0f6; font: inherit; font-size: 13.5px; user-select: text; }
 #addrwrap #star { width: 26px; height: 26px; font-size: 15px; color: #b8b8c8; }
 #star.on { color: #ffcf4a; }
+#toolbar #pdfedit { display: none; width: auto; padding: 0 12px; font-size: 13px; font-weight: 600; color: #fff; background: linear-gradient(135deg, #7c5cff, #5c7cff); }
+#toolbar #pdfedit.show { display: block; }
+#toolbar #pdfedit:hover:not(:disabled) { background: linear-gradient(135deg, #8d70ff, #6d8aff); }
 #dl.active { color: var(--accent); animation: pulse 1s infinite; }
 #shield { width: auto !important; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 13px !important; }
 #shield #shieldicon { font-size: 15px; }

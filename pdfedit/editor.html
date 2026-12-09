@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self' blob:; style-src 'self'; style-src-attr 'unsafe-inline'; img-src data: blob:; connect-src 'self' blob: data:; font-src data:">
+<title>PDF bearbeiten</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+  <header id="top">
+    <div class="title"><span class="dot"></span><span id="fname">PDF bearbeiten</span></div>
+    <div class="grow"></div>
+    <span id="status"></span>
+    <button id="save" class="primary" title="Speichern unter (Strg+S)">💾 Speichern unter …</button>
+  </header>
+  <nav id="tabs">
+    <button class="tab on" data-tab="start">Start</button>
+    <button class="tab" data-tab="insert">Einfügen</button>
+    <button class="tab" data-tab="view">Ansicht</button>
+  </nav>
+  <section id="ribbon">
+    <div class="panel on" id="p-start">
+      <div class="grp"><div class="row">
+        <button id="undo" class="big" title="Rückgängig (Strg+Z)"><span class="ic">↶</span><span>Rückgängig</span></button>
+        <button id="redo" class="big" title="Wiederholen (Strg+Y)"><span class="ic">↷</span><span>Wiederholen</span></button>
+      </div><div class="lbl">Verlauf</div></div>
+      <div class="grp"><div class="col">
+        <div class="row">
+          <select id="font" title="Schriftart">
+            <option>Arial</option><option>Times New Roman</option><option>Courier New</option>
+            <option>Calibri</option><option>Verdana</option><option>Georgia</option>
+          </select>
+          <select id="size" title="Schriftgröße"></select>
+          <button id="grow" class="sm" title="Schrift größer">A↑</button>
+          <button id="shrink" class="sm" title="Schrift kleiner">A↓</button>
+        </div>
+        <div class="row">
+          <button id="bold" class="sm b" title="Fett (Strg+B)">F</button>
+          <button id="italic" class="sm i" title="Kursiv (Strg+I)">K</button>
+          <button id="ul" class="sm u" title="Unterstrichen (Strg+U)">U</button>
+          <label class="colorbtn" title="Textfarbe"><span class="ca">A</span><input type="color" id="color" value="#000000"></label>
+        </div>
+      </div><div class="lbl">Schrift</div></div>
+      <div class="grp"><div class="row">
+        <button id="delline" class="big" title="Den gewählten Text entfernen"><span class="ic">🗑</span><span>Text löschen</span></button>
+      </div><div class="lbl">Bearbeiten</div></div>
+    </div>
+    <div class="panel" id="p-insert">
+      <div class="grp"><div class="row">
+        <button id="addtext" class="big" title="Danach auf die Stelle klicken, an der neuer Text stehen soll"><span class="ic">＋</span><span>Text hinzufügen</span></button>
+        <button id="adddate" class="big" title="Danach auf die Stelle klicken, an der das heutige Datum stehen soll"><span class="ic">📅</span><span>Datum einfügen</span></button>
+      </div><div class="lbl">Text</div></div>
+    </div>
+    <div class="panel" id="p-view">
+      <div class="grp"><div class="row">
+        <button id="zoomout" class="big" title="Verkleinern"><span class="ic">－</span><span>Verkleinern</span></button>
+        <button id="zoomreset" class="big" title="Seitenbreite"><span class="ic">▭</span><span id="zoomtxt">100 %</span></button>
+        <button id="zoomin" class="big" title="Vergrößern"><span class="ic">＋</span><span>Vergrößern</span></button>
+      </div><div class="lbl">Zoom</div></div>
+    </div>
+  </section>
+  <div id="note">Texte anklicken und ändern. Beim Speichern wird der alte Text mit einer weißen Fläche überdeckt und der neue darübergesetzt – der alte Text steckt dann unsichtbar weiter in der Datei. Nicht zum Schwärzen geeignet. Formatierungen gelten für die ganze Zeile.</div>
+  <main id="pages"></main>
+  <script src="lib/pdf-lib.min.js"></script>
+  <script src="lib/fontkit.umd.min.js"></script>
+  <script type="module" src="editor.js"></script>
+</body>
+</html>

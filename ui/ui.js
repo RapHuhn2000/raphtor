@@ -202,7 +202,8 @@ function render(s) {
 
   const a = s.tabs.find((t) => t.id === s.active);
   if (a) {
-    if (document.activeElement !== addr) { addr.value = a.display; }
+    if (document.activeElement !== addr || !document.hasFocus()) { addr.value = a.display; }
+    $('pdfedit').classList.toggle('show', !!a.pdf);
     const web = /^https?:/.test(a.url);
     $('lock').textContent = a.isStart || !a.display ? '' : (a.url.startsWith('https://') ? '🔒' : (web ? '⚠' : ''));
     $('back').disabled = !a.canBack;
@@ -353,7 +354,13 @@ $('darkyes').addEventListener('click', () => window.api.darkOffer('yes'));
 $('darkno').addEventListener('click', () => window.api.darkOffer('no'));
 $('darknever').addEventListener('click', () => window.api.darkOffer('never'));
 
+$('pdfedit').addEventListener('click', () => window.api.pdfEdit());
 window.api.onFocusAddress(() => { addr.focus(); addr.select(); });
+// Adressleiste sicher verlassen, wenn die Seite den Fokus bekommt (sonst bleiben Vorschlagsliste und alter Text haengen)
+function addrDone() { omniSeq++; clearTimeout(omniTimer); omniClose(); if (document.activeElement === addr) addr.blur(); if (state) render(state); }
+window.api.onAddrDone(addrDone);
+window.addEventListener('blur', () => { if (document.activeElement === addr || omniItems.length) addrDone(); });
+setInterval(() => { if ((omniItems.length || document.activeElement === addr) && !document.hasFocus()) addrDone(); }, 400);
 window.api.onFocusFind(() => { setTimeout(() => { fq.focus(); fq.select(); }, 30); });
 window.api.onState(render);
 window.api.ready();

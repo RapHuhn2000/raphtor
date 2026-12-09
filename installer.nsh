@@ -192,10 +192,31 @@
   WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL" "URL Protocol" ""
   WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
   WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorURL\shell\open\command" "" '"$INSTDIR\Raphtor.exe" "%1"'
+  ; Dateien: .html/.htm/.xhtml und .pdf, damit Raphtor unter "Oeffnen mit" und in den Standard-Apps erscheint
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorHTML" "" "Raphtor HTML-Dokument"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorHTML\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorHTML\shell\open\command" "" '"$INSTDIR\Raphtor.exe" "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorPDF" "" "Raphtor PDF-Dokument"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorPDF\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\RaphtorPDF\shell\open\command" "" '"$INSTDIR\Raphtor.exe" "%1"'
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\FileAssociations" ".htm" "RaphtorHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\FileAssociations" ".html" "RaphtorHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\FileAssociations" ".xhtml" "RaphtorHTML"
+  WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\Capabilities\FileAssociations" ".pdf" "RaphtorPDF"
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.htm\OpenWithProgids" "RaphtorHTML" ""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.html\OpenWithProgids" "RaphtorHTML" ""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.xhtml\OpenWithProgids" "RaphtorHTML" ""
+  WriteRegStr SHELL_CONTEXT "Software\Classes\.pdf\OpenWithProgids" "RaphtorPDF" ""
 !macroend
 
 !macro customUnInstall
   DeleteRegKey SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor"
   DeleteRegValue SHELL_CONTEXT "Software\RegisteredApplications" "Raphtor"
   DeleteRegKey SHELL_CONTEXT "Software\Classes\RaphtorURL"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\RaphtorHTML"
+  DeleteRegKey SHELL_CONTEXT "Software\Classes\RaphtorPDF"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.htm\OpenWithProgids" "RaphtorHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.html\OpenWithProgids" "RaphtorHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.xhtml\OpenWithProgids" "RaphtorHTML"
+  DeleteRegValue SHELL_CONTEXT "Software\Classes\.pdf\OpenWithProgids" "RaphtorPDF"
 !macroend
