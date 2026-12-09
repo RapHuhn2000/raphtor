@@ -957,7 +957,9 @@ async function checkUpdate(manual) {
     if (newer(j.version, app.getVersion())) {
       Object.assign(upd, { state: 'available', version: j.version, notes: j.notes, assetUrl: j.assetUrl, size: j.size, page: j.page, received: 0 });
       if (settings.autoUpdate && okAsset(j.assetUrl)) { startUpdateDownload(true); return; } // leise im Hintergrund laden, danach fragen
-      const { response } = await dialog.showMessageBox(win, { type: 'info', title: 'Update verfügbar', message: `Version ${j.version} ist verfügbar (installiert: ${app.getVersion()}).`, detail: j.notes.slice(0, 600) + '\n\nDen Fortschritt siehst du unter Einstellungen → Updates.', buttons: ['Jetzt herunterladen', 'Später'], cancelId: 1 });
+      const response = await fancyDialog({ title: 'Update verfügbar', kicker: 'Update verfügbar', heading: `Version ${j.version}`, text: `Du hast Version ${app.getVersion()}.`,
+        notes: String(j.notes || '').slice(0, 800), hint: 'Den Fortschritt siehst du unter Einstellungen → Updates.',
+        buttons: [{ label: 'Jetzt herunterladen', style: 'primary' }, { label: 'Später', style: 'link' }] });
       if (response === 0) startUpdateDownload(true);
     } else {
       upd.state = 'current';
@@ -995,24 +997,52 @@ async function startUpdateDownload(askWhenReady) {
   }
   if (askWhenReady && win && !win.isDestroyed()) askInstall();
 }
+// Eigenes dunkles Dialogfenster (statt Windows-Standarddialog). opts: {title, kicker, heading, text, notes, hint, buttons:[{label, style}]}; Ergebnis: Nummer des Knopfs, -1 beim Schliessen
+const dlgOpts = new Map();
+ipcMain.handle('dlg:get', (e) => dlgOpts.get(e.sender.id) || {});
+function fancyDialog(opts) {
+  return new Promise((resolve) => {
+    let done = false;
+    const w = new BrowserWindow({ width: 460, height: 420, show: false, title: opts.title || 'Raphtor', backgroundColor: '#16161c', resizable: false, minimizable: false, maximizable: false,
+      autoHideMenuBar: true, alwaysOnTop: true, icon: path.join(__dirname, 'icon.png'),
+      titleBarStyle: 'hidden', titleBarOverlay: { color: '#16161c', symbolColor: '#ececf4', height: 34 },
+      webPreferences: { preload: path.join(__dirname, 'preload-dialog.js'), contextIsolation: true, sandbox: true } });
+    w.removeMenu();
+    const id = w.webContents.id;
+    const onChoose = (e, i) => { if (e.sender.id === id) finish(Number.isInteger(i) ? i : -1); };
+    const onSize = (e, h) => { if (e.sender.id === id && Number.isFinite(h) && !w.isDestroyed()) { w.setContentSize(460, Math.min(Math.max(Math.round(h), 200), 640)); w.center(); w.show(); } };
+    function finish(v) {
+      if (done) return; done = true;
+      ipcMain.removeListener('dlg:choose', onChoose); ipcMain.removeListener('dlg:size', onSize); dlgOpts.delete(id);
+      resolve(v); if (!w.isDestroyed()) w.close();
+    }
+    dlgOpts.set(id, opts);
+    ipcMain.on('dlg:choose', onChoose); ipcMain.on('dlg:size', onSize);
+    w.on('closed', () => finish(-1));
+    w.loadFile(path.join(__dirname, 'dialog', 'dialog.html'));
+    setTimeout(() => { if (!done && !w.isDestroyed() && !w.isVisible()) w.show(); }, 3000);
+  });
+}
 // Fragt nach dem Hintergrund-Download: sofort installieren, beim Beenden installieren oder spaeter
 async function askInstall() {
-  const { response } = await dialog.showMessageBox(win, { type: 'info', title: 'Update bereit', message: `Version ${upd.version} ist heruntergeladen und bereit.`,
-    detail: String(upd.notes || '').slice(0, 600) + '\n\nBeim Installieren wird der Browser kurz geschlossen. Deine Tabs bleiben erhalten.',
-    buttons: ['Jetzt installieren', 'Beim Beenden installieren', 'Später'], cancelId: 2, defaultId: 0 });
+  const response = await fancyDialog({ title: 'Update bereit', kicker: 'Update bereit', heading: `Version ${upd.version}`, text: 'Ist heruntergeladen und kann installiert werden.',
+    notes: String(upd.notes || '').slice(0, 800), hint: 'Beim Installieren wird der Browser kurz geschlossen. Deine Tabs bleiben erhalten.',
+    buttons: [{ label: 'Jetzt installieren', style: 'primary' }, { label: 'Beim Beenden installieren', style: 'ghost' }, { label: 'Später', style: 'link' }] });
   if (response === 0) installUpdate(); else if (response === 1) upd.installOnQuit = true;
 }
 function installUpdate() {
   if (upd.state !== 'ready' || !fs.existsSync(upd.file)) return false;
   upd.installOnQuit = false;
-  shell.openPath(upd.file).then(() => app.quit());
+  // --auto: der Installer startet die Installation gleich (Fenster mit Fortschritt), ohne extra Klick
+  try { spawn(upd.file, ['--auto'], { detached: true, stdio: 'ignore' }).unref(); app.quit(); }
+  catch (e) { shell.openPath(upd.file).then(() => app.quit()); }
   return true;
 }
 // "Beim Beenden installieren": Installer startet, sobald der Browser zu ist
 app.on('will-quit', () => {
   if (upd.installOnQuit && upd.state === 'ready' && upd.file && fs.existsSync(upd.file)) {
     upd.installOnQuit = false;
-    try { spawn(upd.file, [], { detached: true, stdio: 'ignore' }).unref(); } catch (e) { /* egal */ }
+    try { spawn(upd.file, ['--auto'], { detached: true, stdio: 'ignore' }).unref(); } catch (e) { /* egal */ }
   }
 });
 
