@@ -95,6 +95,8 @@
     </div>
     <div style="margin-top:14px"><button type="button" id="defapp">Als Standardbrowser festlegen …</button>
       <div class="hint">Öffnet die Windows-Einstellungen. Dort „Raphtor" wählen und für HTTP und HTTPS festlegen.</div></div>
+    <div style="margin-top:14px"><button type="button" id="startlnk">Im Startmenü ablegen (zum Anheften an die Taskleiste) …</button>
+      <div class="hint">Legt „Raphtor“ im Startmenü ab und öffnet den Ordner. Dort Rechtsklick → „An Taskleiste anheften“.</div></div>
     <div style="margin-top:14px"><button type="button" id="report">Fehlerbericht erstellen …</button>
       <div class="hint">Speichert eine Textdatei mit Version, System und den letzten Fehlern, die du jemandem schicken kannst. Enthält keine Adressen oder Passwörter.</div></div>
   </div>
@@ -140,6 +142,7 @@
       row.append(t, b); box.appendChild(row);
     });
   }
+  $('startlnk').addEventListener('click', function () { app.call('shortcut:start'); });
   $('report').addEventListener('click', function () { app.call('report:create'); });
   $('defapp').addEventListener('click', function () { app.call('default:open'); });
   $('dpick').addEventListener('click', function () { app.call('dir:pick').then(function (p) { if (p) $('ddir').value = p; }); });
