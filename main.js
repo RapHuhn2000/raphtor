@@ -28,7 +28,7 @@ store.init(USER_DIR, IS_PRIVATE);
 
 // Dunkelmodus erzwingen: Seiten mit Dark-Theme nutzen es, alle anderen werden automatisch abgedunkelt
 nativeTheme.themeSource = 'dark';
-app.commandLine.appendSwitch('enable-features', 'WebContentsForceDark:inversion_method/cielab_based/image_behavior/selective');
+app.commandLine.appendSwitch('enable-features', 'WebContentsForceDark:inversion_method/cielab_based/image_behavior/selective,PdfInk2');
 app.commandLine.appendSwitch('force-dark-mode');
 const START_URL = pathToFileURL(path.join(__dirname, 'start', 'start.html')).toString();
 const APP_URL = pathToFileURL(__dirname).toString() + '/';
@@ -163,7 +163,7 @@ function doPush() {
       const w = wcOf(t); const n = w ? navState(w) : { back: false, fwd: false };
       return { id: t.id, title: isStartUrl(t.url) ? 'Startseite' : (t.title || displayUrl(t.url) || t.url), url: t.url, display: displayUrl(t.url),
         favicon: t.favicon, loading: t.loading, canBack: n.back, canForward: n.fwd, isStart: isStartUrl(t.url),
-        pinned: t.pinned, muted: t.muted, audible: t.audible, group: t.group, sleeping: t.sleeping, boost: t.boost || 1 };
+        pdf: !!t.isPdf, pinned: t.pinned, muted: t.muted, audible: t.audible, group: t.group, sleeping: t.sleeping, boost: t.boost || 1 };
     }),
   });
   saveSession();
@@ -195,6 +195,15 @@ function layout() {
   if (t && t.view) t.view.setBounds({ x: 0, y: ch, width: b.width, height: Math.max(0, b.height - ch) });
 }
 
+// Startargument: Webadresse oder lokale Datei (.html, .pdf ...) -> Adresse zum Öffnen
+const OPEN_EXT = /\.(html?|xhtml|pdf|svg|txt|png|jpe?g|gif|webp|mp4|webm|mp3)$/i;
+function argToUrl(argv) {
+  for (const a of argv) {
+    if (/^(https?|file):\/\//i.test(a)) return a;
+    if (!a.startsWith('-') && OPEN_EXT.test(a)) { try { if (fs.existsSync(a)) return require('url').pathToFileURL(path.resolve(a)).href; } catch (e) { /* egal */ } }
+  }
+  return null;
+}
 function normalizeInput(text) {
   const t = String(text || '').trim();
   if (!t) return START_URL;
@@ -356,6 +365,7 @@ function createView(tab) {
   win.contentView.addChildView(view);
   view.setVisible(false);
   wc.setWebRTCIPHandlingPolicy('default_public_interface_only');
+  wc.on('focus', () => { try { useCtx(tab.ctx); if (ui && !ui.webContents.isDestroyed()) ui.webContents.send('addr-done'); } catch (e) { /* egal */ } });
   // Dunkelmodus erzwingen: Chromiums automatische Abdunklung fuer jede Seite einschalten (Seiten mit eigenem Dunkel-Design bleiben unveraendert)
   try { wc.debugger.attach('1.3'); } catch (e) { /* egal */ }
   applyAutoDark(wc, '');
@@ -373,11 +383,11 @@ function createView(tab) {
     try { for (const f of wc.mainFrame.framesInSubtree) if (/(^|\.)google\.[a-z.]+$/.test(new URL(f.url).hostname)) f.executeJavaScript(PROMO_KILLER).catch(() => {}); } catch (e) { /* egal */ }
   });
   wc.on('dom-ready', () => { try { const u = wc.getURL(); if (/^https?:/.test(u)) { const css = (adsOffFor(u) ? '' : filters.cosmeticCss(u)) + '\n' + hiddenCss(u); if (css.trim()) wc.insertCSS(css).catch(() => {}); } } catch (e) { /* egal */ } });
-  wc.on('did-finish-load', () => { offerDark(tab, wc); checkPageDark(wc); setTimeout(() => { if (!wc.isDestroyed()) checkPageDark(wc); }, 2500); });
+  wc.on('did-finish-load', () => { detectPdf(tab, wc); offerDark(tab, wc); checkPageDark(wc); setTimeout(() => { if (!wc.isDestroyed()) checkPageDark(wc); }, 2500); });
   wc.on('did-start-navigation', (_e, u, inPlace, isMain) => { if (isMain && !inPlace) { tab.pageBlocked = 0; if (!tab.keepStripped) tab.pageStripped = 0; tab.keepStripped = false; } });
   wc.on('did-start-loading', () => { tab.loading = true; push(); });
-  wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; push(); });
-  wc.on('did-navigate', (_e, u) => { tab.url = u; tab.favicon = faviconFor(u); tab.find = null; applyAutoDark(wc, u); if (tab.darkOffer && tab.darkOffer.host !== hostOf(u)) { tab.darkOffer = null; layout(); } addHistory(u, wc.getTitle()); push(); });
+  wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; detectPdf(tab, wc); push(); });
+  wc.on('did-navigate', (_e, u) => { tab.isPdf = false; tab.url = u; tab.favicon = faviconFor(u); tab.find = null; applyAutoDark(wc, u); if (tab.darkOffer && tab.darkOffer.host !== hostOf(u)) { tab.darkOffer = null; layout(); } addHistory(u, wc.getTitle()); push(); });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; push(); });
   wc.on('did-fail-load', (_e, code, desc, u, isMain) => {
     if (isMain && code !== -3 && code !== -20) {
@@ -606,6 +616,44 @@ function closeFind() {
   findOpen = false; layout();
   const w = wcOf(activeTab()); if (w) { w.stopFindInPage('clearSelection'); w.focus(); }
   push();
+}
+// ---- PDF bearbeiten: erkennt PDF-Tabs und oeffnet pdfedit/editor.html (liest und schreibt nur ueber pdfEditorCall)
+function detectPdf(tab, wc) {
+  const byUrl = /^https?:|^file:/i.test(tab.url || '') && /\.pdf([?#]|$)/i.test(tab.url || '');
+  const set = (v) => { if (tab.isPdf !== v) { tab.isPdf = v; push(); } };
+  if (byUrl) set(true);
+  wc.executeJavaScript('document.contentType', true).then((t) => set(byUrl || String(t) === 'application/pdf')).catch(() => {});
+}
+function openPdfEditor(tab) {
+  createTab(APP_URL + 'pdfedit/editor.html?src=' + encodeURIComponent(tab.url), true);
+}
+async function pdfEditorCall(name, a) {
+  if (name === 'pdf:font') {
+    // nur bekannte Windows-Schriften (Name -> Dateien: normal, fett, kursiv, fett kursiv)
+    const FONTS = { 'Arial': ['arial', 'arialbd', 'ariali', 'arialbi'], 'Times New Roman': ['times', 'timesbd', 'timesi', 'timesbi'],
+      'Courier New': ['cour', 'courbd', 'couri', 'courbi'], 'Calibri': ['calibri', 'calibrib', 'calibrii', 'calibriz'],
+      'Verdana': ['verdana', 'verdanab', 'verdanai', 'verdanaz'], 'Georgia': ['georgia', 'georgiab', 'georgiai', 'georgiaz'] };
+    const q = a[0] && typeof a[0] === 'object' ? a[0] : {};
+    const list = FONTS[String(q.fam)] || FONTS.Arial;
+    const file = list[q.bold ? (q.italic ? 3 : 1) : (q.italic ? 2 : 0)];
+    try { return fs.readFileSync(path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts', file + '.ttf')); } catch (e) { return null; }
+  }
+  if (name === 'pdf:load') {
+    const src = String(a[0] || '');
+    let buf;
+    if (/^file:/i.test(src)) buf = fs.readFileSync(require('url').fileURLToPath(src));
+    else if (/^https?:/i.test(src)) { const r = await ses.fetch(src); if (!r.ok) throw new Error('Download fehlgeschlagen (' + r.status + ')'); buf = Buffer.from(await r.arrayBuffer()); }
+    else throw new Error('Unbekannte Adresse');
+    if (buf.length > 150 * 1048576) throw new Error('Die Datei ist zu groß (über 150 MB).');
+    return buf;
+  }
+  // pdf:save
+  const def = path.join(settings.downloadDir || app.getPath('downloads'), String(a[1] || 'dokument (bearbeitet).pdf').replace(/[\\/:*?"<>|]/g, '_'));
+  const r = await dialog.showSaveDialog(win, { title: 'PDF speichern unter', defaultPath: def, filters: [{ name: 'PDF-Dokument', extensions: ['pdf'] }] });
+  if (r.canceled || !r.filePath) return null;
+  fs.writeFileSync(r.filePath, Buffer.from(a[0]));
+  shell.showItemInFolder(r.filePath);
+  return r.filePath;
 }
 function openInternal(name) {
   const existing = tabs.find((t) => t.url.startsWith(pageUrl(name)));
@@ -1205,6 +1253,7 @@ function appMenuTemplate() {
     { label: 'Einstellungen …', click: openSettingsWindow },
     { label: upd.state === 'ready' ? `Update ${upd.version} installieren …` : 'Nach Updates suchen', click: () => (upd.state === 'ready' ? askInstall() : checkUpdate(true)) },
     { label: 'Seite übersetzen', click: translateActivePage },
+    ...(((activeTab() || {}).isPdf) ? [{ label: 'PDF bearbeiten', click: () => openPdfEditor(activeTab()) }] : []),
     { label: 'Fehlerbericht erstellen …', click: createErrorReport },
     { type: 'separator' },
     { label: 'Verknüpfung zu dieser Seite auf dem Desktop', click: () => makeShortcut('desktop') },
@@ -1490,6 +1539,7 @@ function setupIpc() {
   ipcMain.on('tear-slot', (e, i) => { if (tearDrag && tearDrag.hover && e.sender === tearDrag.hover.ui.webContents && Number.isInteger(i)) tearDrag.slot = i; });
   ipcMain.on('tear-poke', () => { if (tearDrag && Date.now() - tearDrag.t0 > 400) endTear(); });
   ipcMain.on('tab-menu', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) buildTabMenu(t).popup({ window: win }); });
+  ipcMain.on('pdf-edit', () => { const t = activeTab(); if (t && t.isPdf) openPdfEditor(t); });
   ipcMain.on('toggle-mute', (_e, id) => { const t = tabs.find((x) => x.id === id); if (t) { t.muted = !t.muted; const w = wcOf(t); if (w) w.setAudioMuted(t.muted); push(); } });
   ipcMain.on('omni-size', (_e, bottom) => {
     const v = Math.max(0, Math.min(Math.round(Number(bottom) || 0), 600));
@@ -1568,6 +1618,10 @@ function setupIpc() {
     if (!url.startsWith(APP_URL)) throw new Error('Nicht erlaubt');
     const find = (id) => downloads.find((d) => d.id === String(id));
     switch (name) {
+      case 'pdf:load': case 'pdf:save': case 'pdf:font': {
+        if (!url.startsWith(APP_URL + 'pdfedit/')) throw new Error('Nicht erlaubt');
+        return pdfEditorCall(name, a);
+      }
       case 'bm:list': return bookmarks;
       case 'bm:remove': bookmarks = bookmarks.filter((b) => b.id !== String(a[0])); saveBookmarks(); push(); return true;
       case 'history:list': return history.slice(0, 3000);
@@ -1795,7 +1849,7 @@ function endTear() {
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 else {
   app.on('second-instance', (_e, argv) => {
-    const url = argv.find((a) => /^https?:\/\//i.test(a));
+    const url = argToUrl(argv.slice(1));
     if (win) { if (win.isMinimized()) win.restore(); win.focus(); }
     if (url) createTab(url, true);
   });
@@ -1833,7 +1887,7 @@ else {
     win.maximize(); // immer maximiert starten (Taskleiste bleibt sichtbar)
     buildMenu();
 
-    const startArg = ARGV.find((a) => /^https?:\/\//i.test(a));
+    const startArg = argToUrl(ARGV);
     const saved = !IS_PRIVATE && !startArg && settings.restoreSession ? store.read('session.json', null) : null;
     if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
       saved.tabs.forEach((t, i) => { if (typeof t.url === 'string') createTab(t.url, false, { pinned: !!t.pinned, group: GROUPS[t.group] ? t.group : null, lazy: i !== saved.active }); });

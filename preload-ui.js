@@ -6,6 +6,7 @@ const send = (ch, ...a) => () => ipcRenderer.send(ch, ...a);
 contextBridge.exposeInMainWorld('api', {
   onState: (cb) => ipcRenderer.on('state', (_e, s) => cb(s)),
   onFocusAddress: (cb) => ipcRenderer.on('focus-address', () => cb()),
+  onAddrDone: (cb) => ipcRenderer.on('addr-done', () => cb()),
   onFocusFind: (cb) => ipcRenderer.on('focus-find', () => cb()),
   newTab: send('new-tab'),
   closeTab: (id) => ipcRenderer.send('close-tab', id),
@@ -38,6 +39,7 @@ contextBridge.exposeInMainWorld('api', {
   bmOpen: (id) => ipcRenderer.send('bm-open', id),
   bmMenu: (id) => ipcRenderer.send('bm-menu', id),
   openDownloads: send('open-downloads'),
+  pdfEdit: send('pdf-edit'),
   find: (text, forward, next) => ipcRenderer.send('find', text, forward, next),
   findClose: send('find-close'),
   darkOffer: (a) => ipcRenderer.send('dark-offer', a),
