@@ -6,11 +6,12 @@
 
 **Dein eigener Browser. Schnell, dunkel und mit allem, was du brauchst.**
 
-[![Download](https://img.shields.io/badge/Download-Windows-7c5cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/raphtor/releases/latest)
+[![Download](https://img.shields.io/badge/Download-Windows-7c5cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe)
+[![Webseite](https://img.shields.io/badge/Webseite-ansehen-2b2b36?style=for-the-badge)](https://raphuhn2000.github.io/raphtor/)
 [![Version](https://img.shields.io/github/v/release/RapHuhn2000/raphtor?style=for-the-badge&color=5b6cff&label=Version)](https://github.com/RapHuhn2000/raphtor/releases/latest)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2b2b36?style=for-the-badge)](LICENSE)
 
-<img src="docs/startseite.png" alt="Die Startseite von Raphtor" width="860">
+<img src="docs/demo.gif" alt="Raphtor in Aktion: neuer Tab und PDF-Editor" width="860">
 
 </div>
 
@@ -49,7 +50,7 @@ Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür d
 
 ## Installieren
 
-1. Auf [**Releases**](https://github.com/RapHuhn2000/raphtor/releases/latest) gehen und `Raphtor Setup ….exe` herunterladen.
+1. [**Raphtor-Setup.exe herunterladen**](https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe) (alle Versionen unter [Releases](https://github.com/RapHuhn2000/raphtor/releases)).
 2. Installer starten und den Schritten folgen.
 3. Fertig. Updates meldet Raphtor selbst.
 
