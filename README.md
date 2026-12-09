@@ -1,25 +1,70 @@
+<div align="center">
+
+<img src="docs/logo.png" width="110" alt="Raphtor">
+
 # Raphtor
 
-Eigener Browser fuer Windows auf Basis von Electron / Chromium, von RapHuhn2000.
+**Dein eigener Browser. Schnell, dunkel und mit allem, was du brauchst.**
 
-- Tabs, Lesezeichen, Verlauf, Downloads, Profile, privates Fenster
-- Vorschlaege in der Adressleiste (Lesezeichen, Verlauf, Suche)
-- Werbeblocker per DNS (AdGuard, Control D oder eigener Pi-hole), Cookie-Banner, YouTube-Werbung
-- Passwortmanager (verschluesselt), Phishing-Warnung, Rechtschreibung, Uebersetzen
-- Updates ueber die Releases dieses Repos
+[![Download](https://img.shields.io/badge/Download-Windows-7c5cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/raphtor/releases/latest)
+[![Version](https://img.shields.io/github/v/release/RapHuhn2000/raphtor?style=for-the-badge&color=5b6cff&label=Version)](https://github.com/RapHuhn2000/raphtor/releases/latest)
+[![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2b2b36?style=for-the-badge)](LICENSE)
 
-## Herunterladen
-Den Installer gibt es unter [Releases](https://github.com/RapHuhn2000/raphtor/releases/latest).
-Windows warnt eventuell vor einer unbekannten App, weil der Installer nicht signiert ist:
-"Weitere Informationen" -> "Trotzdem ausfuehren".
+<img src="docs/startseite.png" alt="Die Startseite von Raphtor" width="860">
 
-## Selbst starten
+</div>
+
+## Warum Raphtor?
+
+Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür du sonst Erweiterungen brauchst. Läuft auf Chromium, fühlt sich vertraut an, ist aber aufgeräumt, dunkel und ohne Werbung.
+
+| | |
+|---|---|
+| 🌙 **Immer dunkel** | Jede Seite wird abgedunkelt, auch wenn sie selbst kein dunkles Design hat. Eine eigene Startseite mit Uhr, Suche und Kacheln. |
+| 🛡️ **Werbung raus** | DNS-Werbeblocker (AdGuard, Control D oder dein eigener Pi-hole), zusätzliche Filterlisten, automatisches Wegklicken von Cookie-Bannern und Werbung auf YouTube. |
+| 🔑 **Passwortmanager** | Verschlüsselt (AES-256), mit Autofill und Speichern direkt auf der Seite. |
+| ✏️ **PDFs bearbeiten** | PDF öffnen, auf „PDF bearbeiten“ klicken und Text ändern wie in Word: Schriftart, Größe, Fett, Kursiv, Farbe, neuen Text einfügen. |
+| ⚡ **Flott** | Neue Tabs sind sofort da, inaktive Tabs schlafen und sparen Speicher. |
+| 🔒 **Mehr Schutz** | Phishing-Warnung, Warnung vor unverschlüsselten Seiten, Tracking-Parameter werden aus Adressen entfernt. |
+| 👥 **Profile & privat** | Mehrere Profile nebeneinander und ein privates Fenster, das nichts speichert. |
+| 🏠 **Auch im Heimnetz zuhause** | Router, NAS, Proxmox oder Pi-hole mit eigenem Zertifikat lassen sich öffnen, Raphtor fragt einmal nach und merkt es sich. |
+
+<div align="center">
+<img src="docs/pdf-editor.png" alt="PDF-Editor mit Menüleiste" width="860">
+<br><sub>Der PDF-Editor mit Menüleiste wie bei Word</sub>
+<br><br>
+<img src="docs/einstellungen.png" alt="Einstellungen" width="860">
+<br><sub>Übersichtliche Einstellungen: Werbeblocker, Aussehen, Datenschutz</sub>
+</div>
+
+## Noch mehr
+
+- Tabs, Tab-Gruppen, angeheftete Tabs, Lesezeichenleiste, Verlauf und Downloads
+- Vorschläge in der Adressleiste aus Lesezeichen, Verlauf und Google
+- „Auf der Seite suchen“, Rechtschreibprüfung und Übersetzen
+- Desktop-Verknüpfungen zu einzelnen Seiten, mit Name und Symbol der Seite
+- HTML-Dateien und PDFs per Doppelklick in Raphtor öffnen
+- Lautstärke-Verstärker bis 400 % und Bild-in-Bild für Videos
+- Automatische Update-Hinweise, installiert wird nur, wenn du es willst
+
+## Installieren
+
+1. Auf [**Releases**](https://github.com/RapHuhn2000/raphtor/releases/latest) gehen und `Raphtor Setup ….exe` herunterladen.
+2. Installer starten und den Schritten folgen.
+3. Fertig. Updates meldet Raphtor selbst.
+
+> Windows zeigt eventuell „Der Computer wurde durch Windows geschützt“, weil der Installer nicht signiert ist.
+> Dann auf **Weitere Informationen → Trotzdem ausführen** klicken.
+
+## Selbst bauen
+
 ```
 npm install
 npm start
 ```
 
 ## Lizenz
-MIT, Copyright (c) 2026 RapHuhn2000. Jeder darf Raphtor nutzen, aendern und weitergeben,
+
+MIT, Copyright (c) 2026 RapHuhn2000. Jeder darf Raphtor nutzen, ändern und weitergeben,
 solange der Hinweis auf den Urheber erhalten bleibt. Siehe [LICENSE](LICENSE).
 Enthaltene Software: Electron und Chromium (eigene Lizenzen).
