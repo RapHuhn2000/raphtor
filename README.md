@@ -11,7 +11,7 @@
 [![Version](https://img.shields.io/github/v/release/RapHuhn2000/raphtor?style=for-the-badge&color=5b6cff&label=Version)](https://github.com/RapHuhn2000/raphtor/releases/latest)
 [![Lizenz](https://img.shields.io/badge/Lizenz-MIT-2b2b36?style=for-the-badge)](LICENSE)
 
-<img src="docs/demo.gif" alt="Raphtor in Aktion: neuer Tab und PDF-Editor" width="860">
+<img src="docs/startseite.png" alt="Die Startseite von Raphtor" width="860">
 
 </div>
 
