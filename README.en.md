@@ -52,6 +52,10 @@ A browser that looks the way you want and handles a lot that normally needs exte
 
 Found a bug or have an idea? [Report a bug](https://github.com/RapHuhn2000/raphtor/issues/new?template=bug.yml) · [Suggest an idea](https://github.com/RapHuhn2000/raphtor/issues/new?template=idea.yml)
 
+## Also for Android
+
+The [Raphtor Mobile Browser](https://github.com/RapHuhn2000/raphtor-handybrowser) is available for Android, with password sync to your PC.
+
 ## Build it yourself
 
 ```
