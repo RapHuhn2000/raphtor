@@ -1,6 +1,6 @@
 ﻿'use strict';
 // Raphtor von RapHuhn2000 - Hauptprozess
-const { app, BaseWindow, WebContentsView, BrowserWindow, screen, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme } = require('electron');
+const { app, BaseWindow, WebContentsView, BrowserWindow, screen, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -420,6 +420,7 @@ function createView(tab) {
       items.push({ label: 'Zurück', enabled: nav.back, click: () => wc.navigationHistory.goBack() },
         { label: 'Vor', enabled: nav.fwd, click: () => wc.navigationHistory.goForward() },
         { label: 'Neu laden', click: () => wc.reload() }, { type: 'separator' },
+        { label: 'Auf der Seite suchen', accelerator: 'CmdOrCtrl+F', click: openFind },
         { label: 'Lesezeichen setzen / entfernen', click: toggleBookmark },
         { label: 'Seite speichern unter …', click: async () => {
           const r = await dialog.showSaveDialog(win, { defaultPath: path.join(settings.downloadDir || app.getPath('downloads'), (wc.getTitle() || 'Seite').replace(/[\\/:*?"<>|]/g, '_') + '.html'), filters: [{ name: 'Webseite', extensions: ['html'] }] });
@@ -1206,8 +1207,7 @@ function appMenuTemplate() {
     { label: 'Seite übersetzen', click: translateActivePage },
     { label: 'Fehlerbericht erstellen …', click: createErrorReport },
     { type: 'separator' },
-    { label: 'Verknüpfung auf dem Desktop erstellen', click: () => makeShortcut('desktop') },
-    { label: 'Verknüpfung im Startmenü erstellen (zum Anheften an die Taskleiste)', click: () => makeShortcut('start') },
+    { label: 'Verknüpfung zu dieser Seite auf dem Desktop', click: () => makeShortcut('desktop') },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
   ];
@@ -1377,16 +1377,53 @@ function setupVaultIpc() {
   });
 }
 
-function makeShortcut(where) {
+// Seitensymbol als .ico (PNG eingebettet) für die Desktop-Verknüpfung; null, wenn nichts Brauchbares gefunden wird
+async function faviconToIco(tab, name) {
+  const cands = [tab.favicon];
+  try { cands.push(new URL(tab.url).origin + '/favicon.ico'); } catch (e) { /* egal */ }
+  for (const u of cands) {
+    if (!u || !/^(https?:|data:)/i.test(u)) continue;
+    try {
+      const buf = Buffer.from(await (await require('electron').net.fetch(u)).arrayBuffer());
+      const dir0 = path.join(USER_DIR, 'shortcut-icons'); fs.mkdirSync(dir0, { recursive: true });
+      if (buf.length > 22 && buf.readUInt16LE(0) === 0 && buf.readUInt16LE(2) === 1) { const f0 = path.join(dir0, name + '.ico'); fs.writeFileSync(f0, buf); return f0; } // ist schon eine .ico
+      let img = nativeImage.createFromBuffer(buf);
+      if (img.isEmpty()) continue;
+      img = img.resize({ width: 128, height: 128, quality: 'best' });
+      const png = img.toPNG();
+      const hd = Buffer.alloc(22);
+      hd.writeUInt16LE(1, 2); hd.writeUInt16LE(1, 4);
+      hd[6] = 128; hd[7] = 128; hd.writeUInt16LE(1, 10); hd.writeUInt16LE(32, 12); hd.writeUInt32LE(png.length, 14); hd.writeUInt32LE(22, 18);
+      const dir = path.join(USER_DIR, 'shortcut-icons'); fs.mkdirSync(dir, { recursive: true });
+      const file = path.join(dir, name + '.ico'); fs.writeFileSync(file, Buffer.concat([hd, png]));
+      return file;
+    } catch (e) { /* nächster Versuch */ }
+  }
+  return null;
+}
+async function makeShortcut(where) {
   try {
+    let icon = process.execPath, name = 'Raphtor', args = app.isPackaged ? '' : '"' + app.getAppPath() + '"', desc = 'Raphtor';
+    if (where === 'desktop') {
+      // Verknüpfung auf die aktuelle Seite: heißt wie die Seite und öffnet sie direkt
+      const a = activeTab();
+      if (a && /^https?:/i.test(a.url)) {
+        let host = ''; try { host = new URL(a.url).hostname.replace(/^www\./, ''); } catch (e) { /* egal */ }
+        name = String(a.title || host || 'Raphtor').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim() || host || 'Raphtor';
+        args = (app.isPackaged ? '' : '"' + app.getAppPath() + '" ') + '"' + a.url + '"';
+        desc = a.url;
+        icon = (await faviconToIco(a, name)) || process.execPath;
+      }
+    }
     const dir = where === 'desktop' ? app.getPath('desktop') : path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
-    const lnk = path.join(dir, 'Raphtor.lnk');
+    const lnk = path.join(dir, name + '.lnk');
     const ok = shell.writeShortcutLink(lnk, 'create', {
-      target: process.execPath, args: app.isPackaged ? '' : `"${app.getAppPath()}"`, cwd: path.dirname(process.execPath),
-      description: 'Raphtor', icon: process.execPath, iconIndex: 0, appUserModelId: 'de.raphtor.app',
+      target: process.execPath, args, cwd: path.dirname(process.execPath),
+      description: desc, icon, iconIndex: 0, appUserModelId: 'de.raphtor.app',
     });
-    const msg = ok ? (where === 'desktop' ? 'Verknüpfung auf dem Desktop erstellt.' : 'Im Startmenü abgelegt. Dort Rechtsklick auf „Raphtor" → „An Taskleiste anheften".') : 'Die Verknüpfung konnte nicht erstellt werden.';
-    dialog.showMessageBox(win, { type: ok ? 'info' : 'error', message: msg, buttons: ['OK'] });
+    if (!ok) { dialog.showMessageBox(win, { type: 'error', message: 'Die Verknüpfung konnte nicht erstellt werden.', buttons: ['OK'] }); return; }
+    if (where === 'desktop') dialog.showMessageBox(win, { type: 'info', message: 'Verknüpfung „' + name + '“ auf dem Desktop erstellt.', buttons: ['OK'] });
+    else { shell.showItemInFolder(lnk); dialog.showMessageBox(win, { type: 'info', message: 'Raphtor liegt jetzt im Startmenü.', detail: 'Der Ordner wurde geöffnet. Rechtsklick auf „Raphtor“ → (Windows 11: „Weitere Optionen anzeigen“ →) „An Taskleiste anheften“. Windows erlaubt das Anheften nur dem Nutzer selbst.', buttons: ['OK'] }); }
   } catch (e) { dialog.showErrorBox('Verknüpfung', String(e.message || e)); }
 }
 
@@ -1584,6 +1621,7 @@ function setupIpc() {
       }
       case 'dir:default': return app.getPath('downloads');
       case 'report:create': createErrorReport(); return true;
+      case 'shortcut:start': makeShortcut('start'); return true;
       case 'tile:icon': return tileIcon(String(a[0] || ''));
       case 'default:open': shell.openExternal('ms-settings:defaultapps'); return true;
       case 'update:status': return { ...upd, current: app.getVersion() };

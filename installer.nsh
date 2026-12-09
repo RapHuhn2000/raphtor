@@ -140,7 +140,16 @@
   System::Call 'shlwapi::StrStrIW(w "$CMDLINE", w "--auto") p .r0'
   StrCmp $0 0 +2 0
     StrCpy $R9 "-Auto"
-  Exec '"$raphtorTmp" -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "$TEMP\RaphtorSetupUI\setup.ps1" -Setup "$EXEPATH" -Guid "${APP_GUID}" -Version "${VERSION}" $R9'
+  StrCpy $R8 '"$raphtorTmp" -NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File "$TEMP\RaphtorSetupUI\setup.ps1" -Setup "$EXEPATH" -Guid "${APP_GUID}" -Version "${VERSION}" $R9'
+  System::Alloc 80
+  Pop $R6
+  System::Alloc 16
+  Pop $R7
+  System::Call '*$R6(i 68)'
+  ; CREATE_NO_WINDOW (0x08000000): gar keine Konsole, auch nicht im Windows Terminal
+  System::Call 'kernel32::CreateProcessW(p 0, w R8, p 0, p 0, i 0, i 0x08000000, p 0, p 0, p R6, p R7)i.r0'
+  StrCmp $0 0 0 +2
+    Exec '$R8'
   Quit
   raphtorUiSkip:
 
