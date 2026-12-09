@@ -357,8 +357,29 @@ function offerDark(tab, wc) {
   }).catch(() => {});
 }
 
+// Vorgewärmter, leerer Seitenprozess: neue Tabs sind dadurch sofort da (der Prozessstart dauert sonst ~0,5 s)
+let spareView = null, spareSes = null, spareTimer = null;
+function viewPrefs() { return { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true }; }
+function warmSpare() {
+  clearTimeout(spareTimer);
+  spareTimer = setTimeout(() => {
+    try {
+      if (spareView && !spareView.webContents.isDestroyed()) return;
+      if (!ses) return;
+      spareView = new WebContentsView({ webPreferences: viewPrefs() }); spareSes = ses;
+      spareView.webContents.loadURL('about:blank').catch(() => {});
+    } catch (e) { spareView = null; }
+  }, 700);
+}
+function takeView() {
+  const v = spareView; spareView = null;
+  if (v && spareSes === ses && !v.webContents.isDestroyed()) return v;
+  if (v && !v.webContents.isDestroyed()) { try { v.webContents.close(); } catch (e) { /* egal */ } }
+  return new WebContentsView({ webPreferences: viewPrefs() });
+}
+app.on('before-quit', () => { try { if (spareView && !spareView.webContents.isDestroyed()) spareView.webContents.close(); } catch (e) { /* egal */ } });
 function createView(tab) {
-  const view = new WebContentsView({ webPreferences: { session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: true } });
+  const view = takeView(); warmSpare();
   const wc = view.webContents;
   view.setBackgroundColor('#16161c'); // nie weiß aufblitzen
   tab.view = view;
@@ -1855,6 +1876,33 @@ else {
   });
 
   app.setAppUserModelId('de.raphtor.app');
+  // Zertifikatsfehler: nur bei Geräten im eigenen Netz (Router, NAS, Pi-hole ...) nachfragen, sonst wie bisher ablehnen.
+  // Ein bestätigtes Zertifikat wird mit seinem Fingerabdruck gemerkt; ändert es sich, wird erneut gefragt.
+  const certAsk = new Map(), certSession = new Set();
+  app.on('certificate-error', (event, wc, url, error, cert, callback) => {
+    event.preventDefault();
+    let host = '';
+    try { host = new URL(url).hostname.toLowerCase(); } catch (e) { callback(false); return; }
+    if (!isLocalHost(host)) { callback(false); return; }
+    const fp = cert && cert.fingerprint ? String(cert.fingerprint) : '';
+    if (!fp) { callback(false); return; }
+    if ((settings.trustedCerts || []).some((t) => t.host === host && t.fp === fp)) { callback(true); return; }
+    const key = host + '|' + fp;
+    if (certSession.has(key)) { callback(true); return; }
+    if (!certAsk.has(key)) {
+      certAsk.set(key, fancyDialog({
+        title: 'Zertifikat', kicker: 'Unsichere Verbindung', heading: host,
+        text: 'Dieses Gerät hat ein nicht vertrauenswürdiges Zertifikat (' + String(error).replace(/^net::/, '') + '). Aussteller: ' + (cert.issuerName || 'unbekannt') + '.',
+        hint: 'Das ist bei Routern, NAS-Geräten, Proxmox oder einem Pi-hole im eigenen Netz üblich. Verbinde nur, wenn du dem Gerät vertraust.',
+        buttons: [{ label: 'Verbinden und merken', style: 'primary' }, { label: 'Nur diesmal verbinden', style: 'ghost' }, { label: 'Abbrechen', style: 'link' }],
+      }).then((r) => {
+        if (r === 1) certSession.add(key);
+        if (r === 0) { settings.trustedCerts = [...(settings.trustedCerts || []).filter((t) => t.host !== host), { host, fp }]; saveSettings(); }
+        return r === 0 || r === 1;
+      }).catch(() => false).finally(() => setTimeout(() => certAsk.delete(key), 3000)));
+    }
+    certAsk.get(key).then((ok) => callback(ok));
+  });
   let cleaned = false;
   app.on('before-quit', (e) => {
     if (cleaned) return;
