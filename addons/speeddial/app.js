@@ -18,6 +18,13 @@
   function hostName(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return u; } }
   function makeTile(title, url, i) { return { id: uid(), title: String(title || hostName(url)).slice(0, 60), url: url, color: COLORS[i % COLORS.length], image: '' }; }
 
+  // 128 = klein wie die eingebaute Startseite. Aus Version 1.0 (ohne v) wird nur "Gross" uebernommen
+  function tileSize(o) {
+    var s = Number(o.size);
+    if (o.v !== 2) return s === 260 ? 260 : 128;
+    return [128, 200, 260].indexOf(s) >= 0 ? s : 128;
+  }
+
   // Nur bekannte Felder mit passenden Werten uebernehmen (auch beim Import)
   function clean(d) {
     var o = (d && d.opts) || {};
@@ -31,7 +38,7 @@
     if (!groups.length) groups = [{ id: uid(), name: 'Start', tiles: [] }];
     var bgImage = String(o.bgImage || ''); if (!/^data:image\//i.test(bgImage)) bgImage = '';
     return { groups: groups, active: groups.some(function (g) { return g.id === d.active; }) ? d.active : groups[0].id,
-      opts: { size: [150, 200, 260].indexOf(Number(o.size)) >= 0 ? Number(o.size) : 200, cols: Math.max(0, Math.min(8, Number(o.cols) || 0)), bg: THEMES[o.bg] || o.bg === 'image' ? o.bg : 'violet', bgImage: bgImage, search: o.search !== false, clock: o.clock !== false } };
+      opts: { v: 2, size: tileSize(o), cols: Math.max(0, Math.min(8, Number(o.cols) || 0)), bg: THEMES[o.bg] || o.bg === 'image' ? o.bg : 'violet', bgImage: bgImage, search: o.search !== false, clock: o.clock !== false } };
   }
   function read() { try { var d = JSON.parse(localStorage.getItem(KEY)); return d ? clean(d) : null; } catch (e) { return null; } }
   function save() {
@@ -51,6 +58,7 @@
     document.body.classList.toggle('image', !!img);
     document.body.style.backgroundImage = img ? 'url("' + o.bgImage + '")' : '';
     var g = $('grid');
+    g.classList.toggle('small', o.size === 128);
     g.style.gridTemplateColumns = o.cols ? 'repeat(' + o.cols + ', ' + o.size + 'px)' : '';
     $('search').hidden = !o.search; $('clock').hidden = !o.clock;
   }
