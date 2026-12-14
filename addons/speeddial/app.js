@@ -91,7 +91,7 @@
     var grid = $('grid'); grid.textContent = '';
     group().tiles.forEach(function (t) {
       var a = el('a', 'tile'); a.href = t.url; a.title = t.url;
-      var th = el('div', 'thumb'); th.style.backgroundColor = t.color;
+      var th = el('div', 'thumb');
       if (t.image) th.style.backgroundImage = 'url("' + t.image.replace(/"/g, '%22') + '")';
       else {
         var letter = el('span', '', (t.title || '?').charAt(0).toUpperCase()); th.appendChild(letter);
@@ -227,7 +227,6 @@
     $('th').textContent = t ? 'Kachel bearbeiten' : 'Kachel hinzufügen';
     $('tn').value = t ? t.title : title || '';
     $('tu').value = t ? t.url : url || '';
-    $('tc').value = t ? t.color : COLORS[group().tiles.length % COLORS.length];
     $('ti').value = t ? t.image : '';
     $('tf').value = '';
     openDialog('tiledlg'); $('tn').focus();
@@ -260,7 +259,7 @@
     e.preventDefault();
     var url = norm($('tu').value); if (!url) { toast('Bitte eine Webadresse eingeben.'); return; }
     var image = $('ti').value.trim(); if (image && !/^(https?:|data:image\/)/i.test(image)) image = norm(image);
-    var v = { title: $('tn').value.trim() || hostName(url), url: url, color: $('tc').value, image: image };
+    var v = { title: $('tn').value.trim() || hostName(url), url: url, image: image };
     if (editing) Object.assign(editing, v); else group().tiles.push(Object.assign({ id: uid() }, v));
     editing = null; $('tiledlg').close(); commit();
   });

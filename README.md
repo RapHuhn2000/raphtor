@@ -27,7 +27,7 @@ Raphtor ist ein Browser für Windows: dunkel, aufgeräumt und mit allem an Bord,
 <h3>🗂️ Speed Dial</h3>
 <p>Neu als Add-On: deine Seiten als kompakte Kacheln.</p>
 <ul>
-<li>Gruppen, eigene Bilder und Farben</li>
+<li>Gruppen und eigene Bilder</li>
 <li>Verschieben durch Gedrückthalten</li>
 <li>⋮ → Add-Ons → Installieren</li>
 </ul>

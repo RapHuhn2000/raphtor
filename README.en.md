@@ -27,7 +27,7 @@ Raphtor is a browser for Windows: dark, tidy and shipping with what you would no
 <h3>🗂️ Speed Dial</h3>
 <p>New as an add-on: your sites as compact tiles.</p>
 <ul>
-<li>Groups, custom images and colours</li>
+<li>Groups and custom images</li>
 <li>Press and hold to reorder</li>
 <li>⋮ → Add-Ons → Installieren</li>
 </ul>
