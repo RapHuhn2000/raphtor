@@ -378,8 +378,8 @@ function takeView() {
   return new WebContentsView({ webPreferences: viewPrefs() });
 }
 app.on('before-quit', () => { try { if (spareView && !spareView.webContents.isDestroyed()) spareView.webContents.close(); } catch (e) { /* egal */ } });
-function createView(tab) {
-  const view = takeView(); warmSpare();
+function createView(tab, given) {
+  const view = given || takeView(); warmSpare();
   const wc = view.webContents;
   view.setBackgroundColor('#16161c'); // nie weiß aufblitzen
   tab.view = view;
@@ -394,7 +394,18 @@ function createView(tab) {
   // Alle Seiten-Ereignisse laufen im Kontext des Fensters, in dem der Tab gerade liegt
   const onWc = wc.on.bind(wc);
   wc.on = (ev, fn) => onWc(ev, (...a) => { useCtx(tab.ctx); return fn(...a); });
-  wc.setWindowOpenHandler(({ url: u }) => { useCtx(tab.ctx); createTab(u, true); return { action: 'deny' }; });
+  // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
+  // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
+  wc.setWindowOpenHandler(({ url: u }) => {
+    useCtx(tab.ctx);
+    if (!/^(https?:|about:blank)/i.test(u)) { createTab(u, true); return { action: 'deny' }; }
+    return { action: 'allow', createWindow: (options) => {
+      useCtx(tab.ctx);
+      const view = new WebContentsView(options.webContents ? { webContents: options.webContents } : { webPreferences: viewPrefs() });
+      createTab(u, true, { view });
+      return view.webContents;
+    } };
+  });
   wc.on('page-title-updated', (_e, t) => { tab.title = t; if (/^https?:/.test(tab.url)) addHistory(tab.url, t); push(); });
   wc.on('page-favicon-updated', (_e, f) => { tab.favicon = f[0] || faviconFor(wc.getURL()); if (f[0]) rememberFavicon(wc.getURL(), f[0]); push(); });
   wc.on('audio-state-changed', (e) => { tab.audible = e.audible; push(); });
@@ -559,7 +570,11 @@ function createTab(url, activate = true, opts = {}) {
   tab.favicon = faviconFor(target);
   if (opts.pinned) { const i = tabs.filter((t) => t.pinned).length; tabs.splice(i, 0, tab); } else tabs.push(tab);
   if (opts.lazy) { tab.sleeping = true; tab.url = target; }
-  else { createView(tab).loadURL(target); }
+  else if (opts.view) {
+    // Seite lädt Chromium selbst; schließt sie sich (Anmeldung fertig), verschwindet auch der Tab
+    tab.url = target;
+    createView(tab, opts.view).once('destroyed', () => { try { useCtx(tab.ctx); if (tabs.includes(tab)) closeTab(tab.id); } catch (e) { /* Fenster schon weg */ } });
+  } else { createView(tab).loadURL(target); }
   if (activate) activateTab(id); else push();
   return tab;
 }
