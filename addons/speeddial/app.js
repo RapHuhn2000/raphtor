@@ -96,9 +96,7 @@
       else {
         var letter = el('span', '', (t.title || '?').charAt(0).toUpperCase()); th.appendChild(letter);
         try {
-          var img = new Image(); img.draggable = false;
-          img.onload = function () { if (img.naturalWidth > 1) { var f = el('div', 'fav'); f.appendChild(img); th.textContent = ''; th.appendChild(f); } };
-          img.src = new URL(t.url).origin + '/favicon.ico';
+          siteIcon(th, t.url);
         } catch (e) { /* Buchstabe bleibt */ }
       }
       a.append(th, el('div', 'name', t.title));
@@ -110,6 +108,28 @@
     add.append(el('div', 'thumb', '+'), el('div', 'name', 'Hinzufügen'));
     add.addEventListener('click', function () { openTile(null); });
     grid.appendChild(add);
+  }
+
+  // Symbol der Seite: Standardplatz, dann den Browser fragen (ab Raphtor 0.3.17), dann bekannte andere Plaetze
+  var ICON_PATHS = ['/favicon.png', '/static/icons/favicon.ico', '/admin/img/favicons/favicon.ico', '/apple-touch-icon.png'];
+  function loadIcon(src) {
+    return new Promise(function (ok, no) {
+      var img = new Image(); img.draggable = false;
+      img.onload = function () { if (img.naturalWidth > 1) ok(img); else no(); };
+      img.onerror = no;
+      img.src = src;
+    });
+  }
+  function siteIcon(th, url) {
+    var origin = new URL(url).origin;
+    loadIcon(origin + '/favicon.ico').catch(function () {
+      var asked = window.raphtorAddon ? window.raphtorAddon.icon(url) : Promise.resolve(null);
+      return asked.then(function (src) { if (!src) throw new Error('keins'); return loadIcon(src); });
+    }).catch(function () {
+      return ICON_PATHS.reduce(function (p, path) { return p.catch(function () { return loadIcon(origin + path); }); }, Promise.reject());
+    }).then(function (img) {
+      var f = el('div', 'fav'); f.appendChild(img); th.textContent = ''; th.appendChild(f);
+    }, function () { /* Buchstabe bleibt */ });
   }
 
   // ---------------------------------------------------------------- Menue

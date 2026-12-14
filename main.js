@@ -1785,6 +1785,11 @@ function setupIpc() {
   ipcMain.on('media-prefs', (e) => { e.returnValue = settings.devices || {}; });
   ipcMain.on('bm-toggle', toggleBookmark);
   ipcMain.on('bm-open', (_e, id) => { const b = bookmarks.find((x) => x.id === id); const w = wcActive(); if (b && w) w.loadURL(b.url); });
+  // Symbol fuer eine Kachel im Start-Add-On: wie auf der eingebauten Startseite, sonst das beim Besuch gemerkte
+  ipcMain.handle('addon-icon', async (e, url) => {
+    if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
+    return (await tileIcon(String(url || ''))) || faviconFor(String(url || ''));
+  });
   ipcMain.on('bm-tab', (_e, id) => { const b = bookmarks.find((x) => x.id === id); if (b) createTab(b.url, settings.bgTabs === false); });
   ipcMain.on('bm-menu', (_e, id) => {
     const b = bookmarks.find((x) => x.id === id); if (!b) return;

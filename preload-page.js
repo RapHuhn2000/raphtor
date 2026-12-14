@@ -244,6 +244,11 @@ if (location.protocol === 'file:') {
   contextBridge.exposeInMainWorld('app', { call: (name, ...args) => ipcRenderer.invoke('int', name, ...args) });
 }
 
+// Start-Add-Ons duerfen nur nach dem Symbol einer Kachel fragen
+if (location.protocol === 'raphtor-addon:') {
+  contextBridge.exposeInMainWorld('raphtorAddon', { icon: (url) => ipcRenderer.invoke('addon-icon', String(url)) });
+}
+
 const host = location.hostname;
 const isWeb = /^https?:$/.test(location.protocol);
 
