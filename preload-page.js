@@ -45,6 +45,25 @@ if (/^https?:$/.test(location.protocol)) {
   } catch (e) { /* egal */ }
 }
 
+// ---------------------------------------------------------------- Passkeys: keine "stille" Anfrage (Hauptwelt der Seite)
+// Seiten wie Google fragen beim Laden unauffaellig nach Passkeys (mediation "conditional"), die Chrome nur als
+// Vorschlag im Eingabefeld zeigt. Hier gibt es diesen Vorschlag nicht, stattdessen ging jedes Mal das Windows-Fenster auf.
+// Die Anfrage bleibt deshalb unbeantwortet; ein Klick auf "Mit Passkey anmelden" funktioniert weiterhin.
+if (location.protocol === 'https:') {
+  try {
+    webFrame.executeJavaScript('(function(){try{' +
+      'var P=window.PublicKeyCredential,C=window.CredentialsContainer;if(!P||!C)return;' +
+      'P.isConditionalMediationAvailable=function(){return Promise.resolve(false);};' +
+      'var caps=P.getClientCapabilities;if(caps)P.getClientCapabilities=function(){return caps.call(P).then(function(r){return Object.assign({},r,{conditionalGet:false,conditionalCreate:false});});};' +
+      'var get=C.prototype.get;C.prototype.get=function(o){' +
+      'if(!o||o.mediation!=="conditional"||!o.publicKey)return get.apply(this,arguments);' +
+      'var s=o.signal;return new Promise(function(_,no){if(!s)return;' +
+      'function stop(){no(s.reason||new DOMException("Aborted","AbortError"));}' +
+      'if(s.aborted)stop();else s.addEventListener("abort",stop,{once:true});});};' +
+      '}catch(e){}})();');
+  } catch (e) { /* egal */ }
+}
+
 // ---------------------------------------------------------------- Popup-Schutz (Hauptwelt der Seite)
 try {
   webFrame.executeJavaScript('(function(){try{var o=window.open;window.open=function(){' +

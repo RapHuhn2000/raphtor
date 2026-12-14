@@ -26,6 +26,9 @@
   .name { max-width: 110px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e1def2; }
   .del { position: absolute; top: 5px; right: 7px; display: none; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%; background: rgba(0,0,0,.45); font-size: 14px; }
   .tile:hover .del { display: block; }
+  .tile { -webkit-user-select: none; user-select: none; }
+  .tile.drag { cursor: grabbing; z-index: 10; opacity: .92; box-shadow: 0 12px 28px rgba(0,0,0,.45); }
+  .tile.drag .del { display: none; }
   .add { cursor: pointer; background: transparent; border-style: dashed; }
   .add .ico { background: rgba(255,255,255,.08); font-size: 28px; font-weight: 300; }
   dialog { border: 1px solid rgba(255,255,255,.15); border-radius: 16px; background: #1b1830; color: #fff; padding: 22px; width: 360px; }
@@ -105,6 +108,92 @@
     document.getElementById('dlg').showModal(); document.getElementById('dn').focus();
   };
 
+  // Neue Kachel aus dem 3-Punkte-Menue des Browsers, optional mit Name und Adresse vorausgefuellt
+  function openAdd(title, url) {
+    var m = document.getElementById('dlg'); if (m.open) m.close();
+    editIdx = -1;
+    document.getElementById('dh').textContent = 'Schnellzugriff hinzufügen';
+    document.getElementById('dn').value = title || ''; document.getElementById('du').value = url || '';
+    m.showModal(); document.getElementById('dn').focus();
+  }
+  window.__addTile = openAdd;
+
+  // Gedrueckt halten (oder mit gedrueckter Maustaste ziehen): Kachel verschieben, die anderen ruecken mit
+  var EASE = 'cubic-bezier(.2,.8,.2,1)';
+  function sortTile(a, item) {
+    var timer = 0, down = false, drag = false, block = false, sx = 0, sy = 0, ox = 0, oy = 0, lx = 0, ly = 0, last = null;
+    function follow() { a.style.transform = 'translate(' + (lx - sx - (a.offsetLeft - ox)) + 'px,' + (ly - sy - (a.offsetTop - oy)) + 'px) scale(1.08)'; }
+    function lift() {
+      clearTimeout(timer);
+      if (!down || drag) return;
+      drag = true; block = true; ox = a.offsetLeft; oy = a.offsetTop;
+      a.classList.add('drag'); a.style.transition = 'transform .16s ' + EASE; a.style.transform = 'scale(1.08)';
+    }
+    // An die neue Stelle setzen und alle anderen von ihrer alten Position dorthin gleiten lassen
+    function place(target) {
+      var g = a.parentNode, tiles = Array.prototype.filter.call(g.children, function (el) { return el !== a; });
+      var before = tiles.map(function (el) { var r = el.getBoundingClientRect(); return [r.left, r.top]; });
+      var forward = a.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
+      g.insertBefore(a, forward ? target.nextSibling : target);
+      a.setPointerCapture(pid);
+      var shifted = tiles.filter(function (el, k) {
+        el.style.transition = 'none'; el.style.transform = '';
+        var r = el.getBoundingClientRect(), dx = before[k][0] - r.left, dy = before[k][1] - r.top;
+        if (dx || dy) el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        return dx || dy;
+      });
+      g.offsetWidth; // Startlage uebernehmen, bevor die Bewegung beginnt
+      shifted.forEach(function (el) { el.style.transition = 'transform .24s ' + EASE; el.style.transform = ''; });
+    }
+    // Kachel unter dem Zeiger, nach der Lage im Raster (unabhaengig von laufenden Bewegungen)
+    function under() {
+      var base = (a.offsetParent || document.body).getBoundingClientRect(), x = lx - base.left, y = ly - base.top;
+      return Array.prototype.filter.call(a.parentNode.children, function (el) {
+        return el !== a && el.item && x >= el.offsetLeft && x <= el.offsetLeft + el.offsetWidth && y >= el.offsetTop && y <= el.offsetTop + el.offsetHeight;
+      })[0] || null;
+    }
+    function end() {
+      clearTimeout(timer); down = false;
+      if (!drag) return;
+      drag = false;
+      a.classList.remove('drag'); a.style.zIndex = 10;
+      a.style.transition = 'transform .24s ' + EASE; a.style.transform = '';
+      var g = a.parentNode;
+      var order = Array.prototype.filter.call(g.children, function (el) { return el.item; }).map(function (el) { return el.item; });
+      if (order.length === dial.length) { dial = order; save(dial); }
+      setTimeout(function () {
+        block = false;
+        if (drag) return;
+        a.style.zIndex = '';
+        Array.prototype.forEach.call(g.children, function (el) { el.style.transition = ''; el.style.transform = ''; });
+      }, 260);
+    }
+    var pid = 0;
+    a.item = item;
+    a.draggable = false;
+    a.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    a.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || e.ctrlKey || e.shiftKey || e.target.classList.contains('del')) return;
+      down = true; block = false; last = null; pid = e.pointerId; sx = lx = e.clientX; sy = ly = e.clientY;
+      a.setPointerCapture(pid);
+      clearTimeout(timer); timer = setTimeout(lift, 300);
+    });
+    a.addEventListener('pointermove', function (e) {
+      if (!down) return;
+      lx = e.clientX; ly = e.clientY;
+      if (!drag) { if (Math.abs(lx - sx) < 8 && Math.abs(ly - sy) < 8) return; lift(); }
+      a.style.transition = 'none';
+      var target = under();
+      if (target && target !== last) { place(target); last = under(); }
+      else if (!target) last = null;
+      follow();
+    });
+    a.addEventListener('pointerup', end);
+    a.addEventListener('pointercancel', end);
+    // Nach dem Verschieben darf der Klick die Seite nicht oeffnen
+    a.addEventListener('click', function (e) { if (block) { e.preventDefault(); block = false; } });
+  }
+
   function render() {
     var g = document.getElementById('grid'); g.textContent = '';
     dial.forEach(function (t, i) {
@@ -128,12 +217,12 @@
       } catch (e) {}
       var n = document.createElement('div'); n.className = 'name'; n.textContent = t.title;
       var d = document.createElement('div'); d.className = 'del'; d.textContent = '×'; d.title = 'Entfernen';
-      d.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); dial.splice(i, 1); save(dial); render(); });
-      a.append(ico, n, d); g.appendChild(a);
+      d.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); dial.splice(dial.indexOf(t), 1); save(dial); render(); });
+      a.append(ico, n, d); sortTile(a, t); g.appendChild(a);
     });
     var add = document.createElement('div'); add.className = 'tile add';
     add.innerHTML = '<div class="ico">+</div><div class="name">Hinzufügen</div>';
-    add.addEventListener('click', function () { editIdx = -1; document.getElementById('dh').textContent = 'Schnellzugriff hinzufügen'; document.getElementById('dn').value = ''; document.getElementById('du').value = ''; document.getElementById('dlg').showModal(); document.getElementById('dn').focus(); });
+    add.addEventListener('click', function () { openAdd(); });
     g.appendChild(add);
   }
 
@@ -161,6 +250,8 @@
     document.getElementById('date').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
   tick(); setInterval(tick, 10000); render();
+  // Aenderungen aus anderen Tabs uebernehmen, damit keine neue Kachel ueberschrieben wird
+  window.addEventListener('storage', function (e) { if (e.key === 'dial') { dial = load(); render(); } });
   if (window.app) window.app.call('theme').then(function (t) {
     var r = document.documentElement.style; r.setProperty('--c1', t.bg[0]); r.setProperty('--c2', t.bg[1]); r.setProperty('--accent', t.accent);
   }).catch(function () {});

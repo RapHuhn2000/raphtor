@@ -39,7 +39,7 @@ const ICON = path.join(__dirname, 'icon.ico');
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
-  restoreSession: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
+  restoreSession: true, startHome: false, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, keepPin: true, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
@@ -1272,6 +1272,7 @@ function appMenuTemplate() {
       { type: 'separator' }, { label: 'Neues Profil …', click: openPrompt },
     ] },
     { type: 'separator' },
+    { label: 'Neue Kachel anlegen …', enabled: !IS_PRIVATE, click: addTile },
     { label: 'Lesezeichen', click: () => openInternal('bookmarks.html') },
     { label: 'Lesezeichenleiste anzeigen', type: 'checkbox', accelerator: 'CmdOrCtrl+Shift+B', checked: settings.showBookmarksBar, click: toggleBar },
     { label: 'Verlauf', accelerator: 'CmdOrCtrl+H', click: () => openInternal('history.html') },
@@ -1296,6 +1297,17 @@ function appMenuTemplate() {
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
   ];
+}
+// Neue Kachel auf der Startseite: von einer Webseite aus mit deren Name und Adresse vorausgefuellt
+function addTile() {
+  const act = wcActive();
+  const url = act ? act.getURL() : '';
+  const web = /^https?:/i.test(url);
+  const call = 'window.__addTile && window.__addTile(' + JSON.stringify(web ? act.getTitle().slice(0, 60) : '') + ',' + JSON.stringify(web ? url : '') + ')';
+  const show = (wc) => { wc.focus(); wc.executeJavaScript(call).catch(() => {}); };
+  if (act && url.startsWith(START_URL) && !act.isLoading()) { show(act); return; }
+  const wc = wcOf(createTab());
+  if (wc) wc.once('did-finish-load', () => show(wc));
 }
 function toggleBar() { settings.showBookmarksBar = !settings.showBookmarksBar; saveSettings(); layout(); push(); }
 
@@ -1727,7 +1739,7 @@ function setupIpc() {
   const getPrefs = () => ({
     blockProvider: settings.blockProvider, piholeIp: settings.piholeIp, blockEnabled: settings.blockEnabled, accent: settings.accent,
     startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
-    sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, updateUrl: settings.updateUrl, version: app.getVersion(),
+    sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
     warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false, keepPin: settings.keepPin !== false,
   });
@@ -1741,6 +1753,7 @@ function setupIpc() {
     if (typeof s.clearCookiesOnExit === 'boolean') settings.clearCookiesOnExit = s.clearCookiesOnExit;
     if (typeof s.warnUnsafe === 'boolean') settings.warnUnsafe = s.warnUnsafe;
     if (typeof s.restoreSession === 'boolean') settings.restoreSession = s.restoreSession;
+    if (typeof s.startHome === 'boolean') settings.startHome = s.startHome;
     if (typeof s.spellcheck === 'boolean') settings.spellcheck = s.spellcheck;
     if (Array.isArray(s.spellLangs)) settings.spellLangs = s.spellLangs.filter((l) => /^[a-z]{2,3}(-[A-Z0-9]{2,4})?$/.test(l)).slice(0, 10);
     if (typeof s.askDownload === 'boolean') settings.askDownload = s.askDownload;
@@ -1951,12 +1964,24 @@ else {
     buildMenu();
 
     const startArg = argToUrl(ARGV);
-    const saved = !IS_PRIVATE && !startArg && settings.restoreSession ? store.read('session.json', null) : null;
-    if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
+    const session = IS_PRIVATE ? null : store.read('session.json', null);
+    const saved = settings.restoreSession && (!startArg || settings.startHome) ? session : null;
+    if (saved && Array.isArray(saved.tabs) && saved.tabs.length && settings.startHome) {
+      // Tabs wiederherstellen (erst beim Anklicken laden) und davor eine frische Startseite zeigen.
+      // Alte Startseiten-Tabs bleiben weg, sonst kaeme bei jedem Start einer dazu.
+      saved.tabs.forEach((t) => { if (typeof t.url === 'string' && (t.pinned || !isStartUrl(t.url))) createTab(t.url, false, { pinned: !!t.pinned, group: GROUPS[t.group] ? t.group : null, lazy: true }); });
+      createTab(startArg || null, true);
+    } else if (saved && Array.isArray(saved.tabs) && saved.tabs.length) {
       saved.tabs.forEach((t, i) => { if (typeof t.url === 'string') createTab(t.url, false, { pinned: !!t.pinned, group: GROUPS[t.group] ? t.group : null, lazy: i !== saved.active }); });
       const idx = Math.min(Math.max(0, saved.active | 0), tabs.length - 1);
       if (tabs.length) activateTab(tabs[idx].id); else createTab();
-    } else createTab(startArg || null, true);
+    } else {
+      // Mit der Startseite beginnen; angeheftete Tabs bleiben trotzdem erhalten
+      for (const t of (session && Array.isArray(session.tabs) ? session.tabs : [])) {
+        if (t.pinned && typeof t.url === 'string') createTab(t.url, false, { pinned: true, group: GROUPS[t.group] ? t.group : null, lazy: true });
+      }
+      createTab(startArg || null, true);
+    }
     layout();
 
     setInterval(() => {

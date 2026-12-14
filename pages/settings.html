@@ -55,7 +55,12 @@
 
   <div class="card">
     <h3>Tabs</h3>
-    <div class="chk" style="margin-top:0"><input type="checkbox" id="restore"><label for="restore">Beim Start die letzten Tabs wiederherstellen</label></div>
+    <label class="l" for="restore" style="margin-top:0">Beim Start von Raphtor</label>
+    <select id="restore">
+      <option value="0">Immer mit der Startseite beginnen (angeheftete Tabs bleiben)</option>
+      <option value="2">Letzte Tabs wiederherstellen, aber auf der Startseite beginnen</option>
+      <option value="1">Die letzten Tabs wiederherstellen</option>
+    </select>
     <label class="l" for="sleep">Inaktive Tabs nach … Minuten in den Ruhemodus (0 = aus)</label>
     <input type="number" id="sleep" min="0" max="720">
   </div>
@@ -112,7 +117,7 @@
   app.call('settings:get').then(function (s) {
     $('prov').value = s.blockProvider; $('ip').value = s.piholeIp; $('on').checked = s.blockEnabled; $('accent').value = s.accent;
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
-    $('restore').checked = s.restoreSession; $('sleep').value = s.sleepMinutes; $('upd').value = s.updateUrl;
+    $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('upd').value = s.updateUrl;
     $('ver').textContent = 'Installierte Version: ' + s.version; sync();
     $('spell').checked = s.spellcheck; $('dask').checked = s.askDownload; $('phish').checked = s.warnPhish !== false; $('sugg').checked = s.searchSuggest !== false; $('filt').checked = s.filterLists !== false; $('strip').checked = s.stripTracking !== false; $('keeppin').checked = s.keepPin !== false; $('autoupd').checked = s.autoUpdate !== false;
     Object.keys(s.trLangs).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = s.trLangs[c]; $('trl').appendChild(o); }); $('trl').value = s.translateTo;
@@ -173,7 +178,7 @@
   $('save').addEventListener('click', function () {
     app.call('settings:save', {
       blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value,
-      clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').checked,
+      clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').value !== '0', startHome: $('restore').value === '2',
       sleepMinutes: parseInt($('sleep').value, 10) || 0, updateUrl: $('upd').value.trim(),
       spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, searchSuggest: $('sugg').checked, filterLists: $('filt').checked, stripTracking: $('strip').checked, keepPin: $('keeppin').checked, autoUpdate: $('autoupd').checked,
       translateTo: $('trl').value, blockOffHosts: offHosts,
