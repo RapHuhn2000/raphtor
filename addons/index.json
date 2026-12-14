@@ -1,0 +1,31 @@
+{
+ "addons": [
+  {
+   "id": "speeddial",
+   "type": "newtab",
+   "name": "Raphtor Speed Dial",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Neue Startseite mit großen Kacheln in Gruppen: eigene Bilder und Farben, Verschieben per Gedrückthalten, Hintergrund, Größe und Spalten einstellbar, Export und Import.",
+   "minVersion": "0.3.16",
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "875979aab4e1878ace1c44d686a90fb3f0753cb841e03004ff0b4a79bf4b5378"
+    },
+    {
+     "path": "index.html",
+     "sha256": "d2f63d0974fedd8309d47a721787d85e6f6bebfcb14cbaf749eba5caf85b13cf"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "e8a15afcf9869602f940dd36cadec19585650a2c29eadd493e18a745659db1ad"
+    },
+    {
+     "path": "style.css",
+     "sha256": "fad96dbfc362b0aea6e0898e9abfbb82eac910f48cfa19b93e72ba41c03a5242"
+    }
+   ]
+  }
+ ]
+}

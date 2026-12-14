@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('api', {
   onMenuHide: (cb) => ipcRenderer.on('menu-hide', () => cb()),
   bmToggle: send('bm-toggle'),
   bmOpen: (id) => ipcRenderer.send('bm-open', id),
+  bmTab: (id) => ipcRenderer.send('bm-tab', id),
   bmMenu: (id) => ipcRenderer.send('bm-menu', id),
   openDownloads: send('open-downloads'),
   pdfEdit: send('pdf-edit'),

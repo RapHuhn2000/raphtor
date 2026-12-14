@@ -53,21 +53,22 @@ if (location.protocol === 'https:') {
   try {
     webFrame.executeJavaScript('(function(){try{' +
       'var P=window.PublicKeyCredential,C=window.CredentialsContainer;if(!P||!C)return;' +
-      'P.isConditionalMediationAvailable=function(){return Promise.resolve(false);};' +
-      'var caps=P.getClientCapabilities;if(caps)P.getClientCapabilities=function(){return caps.call(P).then(function(r){return Object.assign({},r,{conditionalGet:false,conditionalCreate:false});});};' +
-      'var get=C.prototype.get;C.prototype.get=function(o){' +
-      'if(!o||o.mediation!=="conditional"||!o.publicKey)return get.apply(this,arguments);' +
+      // Proxy: die Funktionen sehen fuer die Seite weiter wie die eingebauten aus (Bot-Pruefungen)
+      'var av=P.isConditionalMediationAvailable;if(av)P.isConditionalMediationAvailable=new Proxy(av,{apply:function(){return Promise.resolve(false);}});' +
+      'var caps=P.getClientCapabilities;if(caps)P.getClientCapabilities=new Proxy(caps,{apply:function(f,t,a){return Reflect.apply(f,t,a).then(function(r){return Object.assign({},r,{conditionalGet:false,conditionalCreate:false});});}});' +
+      'C.prototype.get=new Proxy(C.prototype.get,{apply:function(f,t,a){var o=a[0];' +
+      'if(!o||o.mediation!=="conditional"||!o.publicKey)return Reflect.apply(f,t,a);' +
       'var s=o.signal;return new Promise(function(_,no){if(!s)return;' +
       'function stop(){no(s.reason||new DOMException("Aborted","AbortError"));}' +
-      'if(s.aborted)stop();else s.addEventListener("abort",stop,{once:true});});};' +
+      'if(s.aborted)stop();else s.addEventListener("abort",stop,{once:true});});}});' +
       '}catch(e){}})();');
   } catch (e) { /* egal */ }
 }
 
 // ---------------------------------------------------------------- Popup-Schutz (Hauptwelt der Seite)
 try {
-  webFrame.executeJavaScript('(function(){try{var o=window.open;window.open=function(){' +
-    'if(navigator.userActivation&&navigator.userActivation.isActive)return o.apply(this,arguments);return null;};}catch(e){}})();');
+  webFrame.executeJavaScript('(function(){try{window.open=new Proxy(window.open,{apply:function(f,t,a){' +
+    'if(navigator.userActivation&&navigator.userActivation.isActive)return Reflect.apply(f,t,a);return null;}});}catch(e){}})();');
 } catch (e) { /* egal */ }
 
 // ---------------------------------------------------------------- Google-Anmeldung: wie ein normaler Chrome auftreten
@@ -76,7 +77,7 @@ if (location.protocol === 'https:' && /^([a-z0-9-]+\.)*(google\.(com|de|at|ch)|y
   try {
     webFrame.executeJavaScript('(function(){try{' +
       'var u=navigator.userAgentData;if(u){var cv=(/Chrome\\/(\\d+)/.exec(navigator.userAgent)||[0,"156"])[1];' +
-      'var B=[{brand:"Chromium",version:cv},{brand:"Google Chrome",version:cv},{brand:"Not.A/Brand",version:"99"}];' +
+      'var B=[{brand:"Chromium",version:cv},{brand:"Google Chrome",version:cv},{brand:"Not:A-Brand",version:"8"}];' +
       'var P=Object.getPrototypeOf(u);' +
       'Object.defineProperty(P,"brands",{configurable:true,get:function(){return B;}});' +
       'var og=P.getHighEntropyValues;P.getHighEntropyValues=function(h){return og.call(this,h).then(function(r){' +
@@ -113,6 +114,129 @@ if (!adsOff && /(^|\.)youtube\.com$/.test(location.hostname)) {
       'd.set.call(this,v);}});' +
       '}catch(e){}})();');
   } catch (e) { /* egal */ }
+}
+
+// ---------------------------------------------------------------- Twitch: Werbung im Videostrom ersetzen
+// Twitch schneidet die Werbung serverseitig in den Stream; ein Werbeblocker sieht sie nicht. Waehrend einer
+// Werbepause wird derselbe Kanal in einer anderen Player-Art angefragt (meist ohne Werbung). Klappt das nicht,
+// wird die Werbung stumm geschaltet und abgedeckt.
+if (!adsOff && /(^|\.)twitch\.tv$/.test(location.hostname)) {
+  // laeuft im Video-Worker von Twitch (dort werden die Wiedergabelisten geladen)
+  function twitchWorker() {
+    var real = self.fetch, usher = null, resOf = {}, backup = null, state = 'ok';
+    var bc = new BroadcastChannel('raphtor-tw');
+    var TYPES = ['embed', 'popout'], tried = 0; // Twitch liefert sie mal mit, mal ohne Werbung
+    function tell(s) { if (s !== state) { state = s; bc.postMessage(s); } }
+    // Die Markierung bleibt nach der Werbung noch in der Liste; entscheidend ist, ob das neueste Stueck "live" ist
+    function isAd(t) {
+      if (t.indexOf('stitched') < 0) return false;
+      var e = t.match(/#EXTINF:[^\r\n]*/g);
+      return !e || !/,live\s*$/.test(e[e.length - 1]);
+    }
+    function parse(t) {
+      var l = t.split('\n'), out = [];
+      for (var i = 0; i < l.length; i++) {
+        var m = /RESOLUTION=(\d+x\d+)/.exec(l[i]);
+        if (m && l[i + 1] && l[i + 1].indexOf('http') === 0) out.push({ res: m[1], url: l[i + 1].trim() });
+      }
+      return out;
+    }
+    function text(u) { return real(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }); }
+    function variant(type, res) {
+      var u = new URL(usher), ch = u.pathname.split('/').pop().replace('.m3u8', '');
+      var q = 'query{streamPlaybackAccessToken(channelName:' + JSON.stringify(ch) + ',params:{platform:"web",playerBackend:"mediaplayer",playerType:"' + type + '"}){value signature}}';
+      return real('https://gql.twitch.tv/gql', { method: 'POST', headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' }, body: JSON.stringify({ query: q }) })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var t = j.data.streamPlaybackAccessToken;
+          // Nur die noetigen Angaben: mit den Sitzungsangaben des laufenden Players kommt die Werbung wieder mit
+          var p = new URLSearchParams({ sig: t.signature, token: t.value, allow_source: 'true', fast_bread: 'true', player_backend: 'mediaplayer',
+            supported_codecs: u.searchParams.get('supported_codecs') || 'avc1' });
+          return text('https://usher.ttvnw.net/api/channel/hls/' + ch + '.m3u8?' + p);
+        }).then(function (m) { var l = parse(m); var v = l.filter(function (x) { return x.res === res; })[0] || l[0]; return v ? v.url : null; });
+    }
+    function clean(res, i) {
+      if (i >= TYPES.length) return Promise.resolve(null);
+      return variant(TYPES[i], res).then(function (url) {
+        if (!url) return null;
+        return text(url).then(function (t) { if (isAd(t)) return null; backup = { url: url, res: res }; return t; });
+      }).catch(function () { return null; }).then(function (t) { return t || clean(res, i + 1); });
+    }
+    self.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (url.indexOf('.m3u8') < 0) return real.apply(this, arguments);
+      return real.apply(this, arguments).then(function (r) {
+        if (!r.ok) return r;
+        return r.clone().text().then(function (body) {
+          if (url.indexOf('usher.ttvnw.net') >= 0) {
+            usher = url; resOf = {}; backup = null;
+            parse(body).forEach(function (v) { resOf[v.url] = v.res; });
+            return r;
+          }
+          if (!isAd(body)) { backup = null; tell('ok'); return r; }
+          if (!usher) { tell('ad'); return r; }
+          var res = resOf[url];
+          var cached = backup && backup.res === res ? text(backup.url).then(function (t) { return isAd(t) ? null : t; }).catch(function () { return null; }) : Promise.resolve(null);
+          return cached.then(function (t) {
+            // Neue Versuche nur alle 10 s, sonst haemmert der Player alle 2 s auf Twitch ein
+            if (t || Date.now() - tried < 10000) return t;
+            tried = Date.now(); return clean(res, 0);
+          }).then(function (t) {
+            if (!t) { tell('ad'); return r; }
+            tell('swap');
+            return new Response(t, { status: 200, headers: { 'Content-Type': 'application/vnd.apple.mpegurl' } });
+          });
+        }).catch(function () { return r; });
+      });
+    };
+  }
+  // laeuft in der Seite: haengt den Zusatz an den Video-Worker und schaltet notfalls stumm
+  function twitchPage(code) {
+    try {
+      window.Worker = new Proxy(window.Worker, { construct: function (T, a) {
+        try {
+          var u = String(a[0]);
+          if (u.indexOf('blob:') === 0) {
+            var x = new XMLHttpRequest(); x.open('GET', u, false); x.send();
+            a = [URL.createObjectURL(new Blob([code + '\n' + x.responseText], { type: 'text/javascript' })), a[1]];
+          }
+        } catch (e) { /* dann ohne Zusatz */ }
+        return Reflect.construct(T, a);
+      } });
+      var muted = null, box = null, keepSound = false, input = 0;
+      ['pointerdown', 'keydown'].forEach(function (n) { window.addEventListener(n, function (e) { if (e.isTrusted) input = Date.now(); }, true); });
+      // Beim Stromwechsel schaltet der Twitch-Player selbst stumm; dann den Ton wiederherstellen (nicht nach einem Klick)
+      document.addEventListener('volumechange', function (e) {
+        if (keepSound && e.target.muted && Date.now() - input > 3000) e.target.muted = false;
+      }, true);
+      var ad = false, timer = 0;
+      function cover() {
+        var v = document.querySelector('video');
+        if (ad && v) {
+          if (!v.muted) { v.muted = true; muted = v; }
+          if (!box && v.parentElement) {
+            box = document.createElement('div');
+            box.textContent = 'Werbung läuft – stumm geschaltet';
+            box.style.cssText = 'position:absolute;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:#0d0d14;color:#e1def2;font:16px Segoe UI,sans-serif;';
+            v.parentElement.appendChild(box);
+          }
+        } else if (!ad) {
+          if (muted) { muted.muted = false; muted = null; }
+          if (box) { box.remove(); box = null; }
+        }
+      }
+      new BroadcastChannel('raphtor-tw').onmessage = function (e) {
+        var v = document.querySelector('video');
+        if (e.data === 'swap') keepSound = !v || !v.muted || muted === v; else if (e.data === 'ad') keepSound = false;
+        else if (e.data === 'ok') setTimeout(function () { keepSound = false; }, 5000);
+        else return;
+        ad = e.data === 'ad';
+        // Die Werbung kann starten, bevor es das Video-Element gibt: bis zum Ende nachfassen
+        clearInterval(timer); if (ad) timer = setInterval(cover, 500);
+        cover();
+      };
+    } catch (e) { /* egal */ }
+  }
+  try { webFrame.executeJavaScript('(' + twitchPage.toString() + ')(' + JSON.stringify('(' + twitchWorker.toString() + ')();') + ');'); } catch (e) { /* egal */ }
 }
 
 // ---------------------------------------------------------------- interne Seiten

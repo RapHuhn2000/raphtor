@@ -34,12 +34,24 @@ const START_URL = pathToFileURL(path.join(__dirname, 'start', 'start.html')).toS
 const APP_URL = pathToFileURL(__dirname).toString() + '/';
 const pageUrl = (n, q) => pathToFileURL(path.join(__dirname, 'pages', n)).toString() + (q || '');
 const ICON = path.join(__dirname, 'icon.ico');
+const addons = require('./addons');
+addons.register();
+
+// ------------------------------------------------------------------ Auftreten wie ein normaler Chromium-Browser
+// Sonst halten Anmeldeseiten (z. B. web.de) den Browser fuer ein Programm ("Bot detected"). Wichtig ist, dass
+// Seite, eingebettete Bereiche, Worker und Server ueberall dasselbe sehen: deshalb global und ohne Umschreiben je Tab.
+const CHROME_MAJOR = process.versions.chrome.split('.')[0];
+const ACCEPT_LANG = 'de,de-DE'; // dieselbe Reihenfolge, die navigator.languages meldet
+const SEC_CH_UA = `"Chromium";v="${CHROME_MAJOR}", "Not:A-Brand";v="8"`;
+// Gekuerzte Versionsnummer und ohne "Electron", wie bei Chrome
+app.userAgentFallback = app.userAgentFallback.replace(/\s(Electron|mein-?browser|raphtor)\/\S+/gi, '').replace(/Chrome\/(\d+)\.[\d.]+/, 'Chrome/$1.0.0.0');
+app.commandLine.appendSwitch('accept-lang', ACCEPT_LANG);
 
 // ------------------------------------------------------------------ Einstellungen
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
-  restoreSession: true, startHome: false, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
+  restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, keepPin: true, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
@@ -89,7 +101,9 @@ const GROUPS = { red: 'Rot', blue: 'Blau', green: 'Grün', yellow: 'Gelb', purpl
 
 const activeTab = () => tabs.find((t) => t.id === activeId);
 const wcOf = (t) => (t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null);
-const isStartUrl = (u) => !u || u.startsWith(START_URL);
+const isStartUrl = (u) => !u || u.startsWith(START_URL) || u.startsWith(addons.SCHEME + ':');
+// Startseite: die eingebaute oder die eines Add-Ons
+const homeUrl = () => (settings.newtabAddon && addons.pageUrl(settings.newtabAddon)) || START_URL;
 const darkOfferOpen = () => { const t = activeTab(); return !!(t && t.darkOffer); };
 const chromeH = () => 84 + (settings.showBookmarksBar ? 32 : 0) + (findOpen ? 40 : 0) + (darkOfferOpen() ? 40 : 0);
 let omniBottom = 0; // untere Kante der Adressleisten-Vorschlaege (px, 0 = geschlossen)
@@ -137,7 +151,7 @@ function displayUrl(u) {
   if (!u || isStartUrl(u)) return '';
   if (u.startsWith(APP_URL + 'pages/')) {
     const n = u.slice((APP_URL + 'pages/').length).split(/[?#]/)[0].replace('.html', '');
-    return 'browser://' + ({ bookmarks: 'lesezeichen', history: 'verlauf', downloads: 'downloads', warning: 'warnung', settings: 'einstellungen' }[n] || n);
+    return 'browser://' + ({ bookmarks: 'lesezeichen', history: 'verlauf', downloads: 'downloads', warning: 'warnung', settings: 'einstellungen', addons: 'add-ons' }[n] || n);
   }
   return u;
 }
@@ -206,8 +220,8 @@ function argToUrl(argv) {
 }
 function normalizeInput(text) {
   const t = String(text || '').trim();
-  if (!t) return START_URL;
-  if (/^(https?|file|about|chrome|devtools):/i.test(t)) return t;
+  if (!t) return homeUrl();
+  if (/^(https?|file|about|chrome|devtools|raphtor-addon):/i.test(t)) return t;
   const host = t.split(/[/:?#]/)[0];
   if (/^[\w-]+(\.[\w-]+)+(:\d+)?([/?#]\S*)?$/.test(t) || /^localhost(:\d+)?([/?#]\S*)?$/i.test(t)) {
     return (net.isIP(host) || host.toLowerCase() === 'localhost' ? 'http://' : 'https://') + t;
@@ -396,13 +410,15 @@ function createView(tab, given) {
   wc.on = (ev, fn) => onWc(ev, (...a) => { useCtx(tab.ctx); return fn(...a); });
   // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
   // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
-  wc.setWindowOpenHandler(({ url: u }) => {
+  wc.setWindowOpenHandler(({ url: u, disposition }) => {
     useCtx(tab.ctx);
-    if (!/^(https?:|about:blank)/i.test(u)) { createTab(u, true); return { action: 'deny' }; }
+    // Mittelklick / Strg+Klick: je nach Einstellung nur im Hintergrund oeffnen
+    const front = !(disposition === 'background-tab' && settings.bgTabs !== false);
+    if (!/^(https?:|about:blank)/i.test(u)) { createTab(u, front); return { action: 'deny' }; }
     return { action: 'allow', createWindow: (options) => {
       useCtx(tab.ctx);
       const view = new WebContentsView(options.webContents ? { webContents: options.webContents } : { webPreferences: viewPrefs() });
-      createTab(u, true, { view });
+      createTab(u, front, { view });
       return view.webContents;
     } };
   });
@@ -437,11 +453,11 @@ function createView(tab, given) {
       sep();
     }
     if (p.linkURL && isStartUrl(wc.getURL())) items.push({ label: 'Kachel bearbeiten …', click: () => wc.executeJavaScript('window.__editTile && window.__editTile(' + JSON.stringify(p.linkURL) + ')').catch(() => {}) }, { type: 'separator' });
-    if (p.linkURL) items.push({ label: 'Link in neuem Tab öffnen', click: () => createTab(p.linkURL, true) },
+    if (p.linkURL) items.push({ label: 'Link in neuem Tab öffnen', click: () => createTab(p.linkURL, settings.bgTabs === false) },
       { label: 'Link in privatem Fenster öffnen', click: () => spawnSelf(['--private', p.linkURL]) },
       { label: 'Link speichern unter …', click: () => wc.downloadURL(p.linkURL) },
       { label: 'Link-Adresse kopieren', click: () => clipboard.writeText(p.linkURL) }, { type: 'separator' });
-    if (p.mediaType === 'image' && p.srcURL) items.push({ label: 'Bild in neuem Tab öffnen', click: () => createTab(p.srcURL, true) },
+    if (p.mediaType === 'image' && p.srcURL) items.push({ label: 'Bild in neuem Tab öffnen', click: () => createTab(p.srcURL, settings.bgTabs === false) },
       { label: 'Bild speichern unter …', click: () => wc.downloadURL(p.srcURL) },
       { label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) },
       { label: 'Bild-Adresse kopieren', click: () => clipboard.writeText(p.srcURL) }, { type: 'separator' });
@@ -566,7 +582,8 @@ function createTab(url, activate = true, opts = {}) {
   const id = nextId++;
   const tab = { id, view: null, title: '', url: '', favicon: null, loading: false, pinned: !!opts.pinned, muted: false, audible: false,
     group: opts.group || null, sleeping: false, lastActive: Date.now(), find: null, ctx: cur };
-  const target = url ? normalizeInput(url) : START_URL;
+  let target = url ? normalizeInput(url) : homeUrl();
+  if (isStartUrl(target)) target = homeUrl(); // gemerkte Startseiten-Tabs zeigen immer die aktuelle
   tab.favicon = faviconFor(target);
   if (opts.pinned) { const i = tabs.filter((t) => t.pinned).length; tabs.splice(i, 0, tab); } else tabs.push(tab);
   if (opts.lazy) { tab.sleeping = true; tab.url = target; }
@@ -582,7 +599,7 @@ function createTab(url, activate = true, opts = {}) {
 function wakeTab(tab) {
   if (!tab.sleeping) return;
   tab.sleeping = false;
-  createView(tab).loadURL(tab.url || START_URL);
+  createView(tab).loadURL(isStartUrl(tab.url) ? homeUrl() : tab.url);
 }
 function sleepTab(tab) {
   const wc = wcOf(tab);
@@ -799,8 +816,11 @@ function uniqueName(dir, name) {
 }
 function setupSession() {
   ses = session.fromPartition(IS_PRIVATE ? 'private' : 'persist:main');
-  ses.setUserAgent(ses.getUserAgent().replace(/\s(Electron|mein-?browser|raphtor)\/\S+/gi, ''));
+  ses.setUserAgent(app.userAgentFallback, ACCEPT_LANG);
   applySpell();
+  const testIndex = !app.isPackaged && ARGV.find((a) => a.startsWith('--addon-index='));
+  addons.init({ dir: path.join(IS_PRIVATE ? BASE_DIR : USER_DIR, 'addons'), version: app.getVersion(), indexUrl: testIndex ? testIndex.slice(14) : '', fetch: (u, o) => require('electron').net.fetch(u, o) });
+  ses.protocol.handle(addons.SCHEME, addons.handle);
   try { ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-page.js') }); } catch (e) { /* alte Version */ }
 
   const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
@@ -853,12 +873,13 @@ function setupSession() {
 
   ses.webRequest.onBeforeSendHeaders({ urls: ['http://*/*', 'https://*/*'] }, (details, callback) => {
     const h = details.requestHeaders;
-    // "Google Chrome" nur gegenueber Google-Seiten angeben (Anmeldung), sonst nirgends
-    let gh = ''; try { gh = new URL(details.url).hostname; } catch (e) { /* egal */ }
-    if (/^([a-z0-9-]+\.)*(google\.(com|de|at|ch)|youtube\.com)$/.test(gh)) {
-      const cv = process.versions.chrome.split('.')[0];
-      for (const k of Object.keys(h)) if (k.toLowerCase() === 'sec-ch-ua') delete h[k];
-      h['sec-ch-ua'] = `"Chromium";v="${cv}", "Google Chrome";v="${cv}", "Not.A/Brand";v="99"`;
+    // Wie Chrome: die drei Grundangaben bei jeder verschluesselten Verbindung
+    let u = null; try { u = new URL(details.url); } catch (e) { /* egal */ }
+    if (u && (u.protocol === 'https:' || u.hostname === 'localhost' || u.hostname === '127.0.0.1')) {
+      for (const k of Object.keys(h)) if (/^sec-ch-ua(-mobile|-platform)?$/i.test(k)) delete h[k];
+      h['sec-ch-ua'] = SEC_CH_UA; h['sec-ch-ua-mobile'] = '?0'; h['sec-ch-ua-platform'] = '"Windows"';
+      // "Google Chrome" nur gegenueber Google-Seiten angeben (Anmeldung), passend zur Angabe im Skript dort
+      if (/^([a-z0-9-]+\.)*(google\.(com|de|at|ch)|youtube\.com)$/.test(u.hostname)) h['sec-ch-ua'] = `"Chromium";v="${CHROME_MAJOR}", "Google Chrome";v="${CHROME_MAJOR}", "Not:A-Brand";v="8"`;
     }
     h['DNT'] = '1';
     h['Sec-GPC'] = '1';
@@ -1278,6 +1299,7 @@ function appMenuTemplate() {
     { label: 'Verlauf', accelerator: 'CmdOrCtrl+H', click: () => openInternal('history.html') },
     { label: 'Downloads', accelerator: 'CmdOrCtrl+J', click: () => openInternal('downloads.html') },
     { label: 'Passwortmanager', accelerator: 'CmdOrCtrl+Shift+P', click: openPasswordManager },
+    { label: 'Add-Ons', click: () => openInternal('addons.html') },
     { type: 'separator' },
     { label: 'Auf der Seite suchen', accelerator: 'CmdOrCtrl+F', click: openFind },
     { label: 'Cookies dieser Seite beim Beenden behalten', type: 'checkbox', checked: keep, enabled: !!host && !IS_PRIVATE, click: (mi) => {
@@ -1305,7 +1327,7 @@ function addTile() {
   const web = /^https?:/i.test(url);
   const call = 'window.__addTile && window.__addTile(' + JSON.stringify(web ? act.getTitle().slice(0, 60) : '') + ',' + JSON.stringify(web ? url : '') + ')';
   const show = (wc) => { wc.focus(); wc.executeJavaScript(call).catch(() => {}); };
-  if (act && url.startsWith(START_URL) && !act.isLoading()) { show(act); return; }
+  if (act && url && isStartUrl(url) && !act.isLoading()) { show(act); return; }
   const wc = wcOf(createTab());
   if (wc) wc.once('did-finish-load', () => show(wc));
 }
@@ -1368,6 +1390,141 @@ function buildMenu() {
   });
   wrap(tpl);
   Menu.setApplicationMenu(Menu.buildFromTemplate(tpl));
+}
+
+// ------------------------------------------------------------------ Add-Ons
+// Code in einer unsichtbaren Seite ausfuehren (um deren localStorage zu lesen oder zu schreiben)
+async function inHiddenPage(url, js) {
+  const view = new WebContentsView({ webPreferences: viewPrefs() });
+  try {
+    await view.webContents.loadURL(url);
+    return await view.webContents.executeJavaScript(js);
+  } finally { try { view.webContents.close(); } catch (e) { /* schon zu */ } }
+}
+// Daten eines Add-Ons: ueber seine manifest.json, dort laeuft kein Skript, das sie ueberschreiben koennte
+const addonData = (id) => `${addons.SCHEME}://${id}/manifest.json`;
+// Bisherige Kacheln der eingebauten Startseite (fuer Start-Add-On und Sicherung)
+async function readStartTiles() {
+  try { return JSON.parse(await inHiddenPage(START_URL, "localStorage.getItem('dial')")) || []; } catch (e) { return []; }
+}
+// Offene Startseiten-Tabs auf die neue Startseite umstellen
+function reloadStartTabs() {
+  for (const c of ctxs) for (const t of c.tabs) {
+    if (!isStartUrl(t.url)) continue;
+    const wc = wcOf(t);
+    if (wc) wc.loadURL(homeUrl()); else t.url = homeUrl();
+  }
+}
+async function activateAddon(id) {
+  if (id && !addons.manifest(id)) return { error: 'Add-On ist nicht installiert' };
+  if (id) addons.writeSeed(id, { tiles: await readStartTiles() });
+  settings.newtabAddon = id; saveSettings(); reloadStartTabs();
+  return true;
+}
+async function addonCall(name, id) {
+  if (name === 'addons:list') {
+    const have = addons.installed();
+    let list = [], error = '';
+    try { list = await addons.catalog(); } catch (e) { error = 'Das Add-On-Verzeichnis ist gerade nicht erreichbar.'; }
+    const items = list.map((a) => {
+      const m = have.find((x) => x.id === a.id);
+      return { id: a.id, name: a.name, version: a.version, author: a.author, description: a.description, minVersion: a.minVersion, needsUpdate: a.needsUpdate,
+        installed: !!m, update: !!m && !a.needsUpdate && addons.newer(a.version, m.version), active: settings.newtabAddon === a.id };
+    });
+    for (const m of have) if (!items.some((x) => x.id === m.id)) items.push({ id: m.id, name: m.name, version: m.version, author: m.author || '', description: m.description || '', installed: true, active: settings.newtabAddon === m.id });
+    return { items, error, isPrivate: IS_PRIVATE };
+  }
+  if (IS_PRIVATE) return { error: 'Im privaten Fenster nicht möglich' };
+  if (name === 'addons:activate') return activateAddon(id);
+  if (name === 'addons:remove') {
+    if (settings.newtabAddon === id) await activateAddon('');
+    addons.remove(id);
+    return true;
+  }
+  try {
+    const info = (await addons.catalog()).find((a) => a.id === id);
+    if (!info) return { error: 'Add-On nicht gefunden' };
+    const update = !!addons.manifest(id);
+    if (!update) {
+      const r = await fancyDialog({ title: 'Add-On', kicker: 'Add-On installieren', heading: info.name, text: info.description,
+        hint: 'Wird aus dem Add-On-Verzeichnis von Raphtor geladen und als neue Startseite verwendet.',
+        buttons: [{ label: 'Installieren', style: 'primary' }, { label: 'Abbrechen', style: 'link' }] });
+      if (r !== 0) return false;
+    }
+    await addons.install(id);
+    if (!update) return activateAddon(id);
+    if (settings.newtabAddon === id) reloadStartTabs();
+    return true;
+  } catch (e) { return { error: String(e.message || e) }; }
+}
+
+// ------------------------------------------------------------------ Sicherung (zum Aufheben und von Hand wieder Einspielen)
+const testFile = () => !app.isPackaged && (ARGV.find((a) => a.startsWith('--backup-file=')) || '').slice(14);
+const BACKUP_FILTER = [{ name: 'Raphtor-Sicherung', extensions: ['raphtor-backup', 'json'] }];
+async function buildBackup() {
+  const addonList = [];
+  for (const m of addons.installed()) {
+    let storage = {};
+    try { storage = JSON.parse(await inHiddenPage(addonData(m.id), 'JSON.stringify(Object.assign({}, localStorage))')); } catch (e) { /* ohne Daten */ }
+    addonList.push({ id: m.id, version: m.version, storage });
+  }
+  let vaultData = null;
+  try { vaultData = fs.readFileSync(path.join(USER_DIR, 'vault.bin')).toString('base64'); } catch (e) { /* kein Passwort-Tresor */ }
+  return { app: 'Raphtor', type: 'backup', format: 1, version: app.getVersion(), created: new Date().toISOString(),
+    settings, bookmarks, history, session: store.read('session.json', null), tiles: await readStartTiles(), addons: addonList, vault: vaultData };
+}
+async function createBackup() {
+  let file = testFile();
+  if (!file) {
+    const r = await dialog.showSaveDialog(win, { title: 'Sicherung speichern', filters: BACKUP_FILTER,
+      defaultPath: path.join(app.getPath('documents'), 'Raphtor-Sicherung-' + new Date().toISOString().slice(0, 10) + '.raphtor-backup') });
+    if (r.canceled || !r.filePath) return { cancelled: true };
+    file = r.filePath;
+  }
+  fs.writeFileSync(file, JSON.stringify(await buildBackup()));
+  return { file };
+}
+async function restoreBackup() {
+  let file = testFile();
+  if (!file) {
+    const r = await dialog.showOpenDialog(win, { title: 'Sicherung einspielen', filters: BACKUP_FILTER, properties: ['openFile'] });
+    if (r.canceled || !r.filePaths[0]) return { cancelled: true };
+    file = r.filePaths[0];
+  }
+  let b = null;
+  try { b = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* unten gemeldet */ }
+  if (!b || b.app !== 'Raphtor' || b.type !== 'backup' || b.format !== 1 || !b.settings) return { error: 'Das ist keine Raphtor-Sicherung.' };
+  const ok = await fancyDialog({ title: 'Sicherung', kicker: 'Sicherung einspielen', heading: 'Stand vom ' + new Date(b.created).toLocaleDateString('de-DE'),
+    text: 'Einstellungen, Lesezeichen, Verlauf, Tabs, Kacheln, Add-Ons und gespeicherte Passwörter werden durch den Stand der Sicherung ersetzt. Raphtor startet danach neu.',
+    hint: 'Der jetzige Stand wird vorher als „vor-dem-Einspielen.raphtor-backup“ im Datenordner abgelegt.',
+    buttons: [{ label: 'Einspielen und neu starten', style: 'primary' }, { label: 'Abbrechen', style: 'link' }] });
+  if (ok !== 0) return { cancelled: true };
+  fs.writeFileSync(path.join(USER_DIR, 'vor-dem-Einspielen.raphtor-backup'), JSON.stringify(await buildBackup()));
+
+  const restored = { ...DEFAULTS, ...b.settings, updateUrl: DEFAULTS.updateUrl };
+  // Start-Add-Ons: fehlende aus dem Verzeichnis nachladen, dann ihre Daten zurueckschreiben
+  const missing = [];
+  for (const a of Array.isArray(b.addons) ? b.addons : []) {
+    try {
+      if (!addons.manifest(a.id)) await addons.install(a.id);
+      await inHiddenPage(addonData(a.id), 'localStorage.clear(); Object.entries(' + JSON.stringify(a.storage || {}) + ').forEach(([k, v]) => localStorage.setItem(k, v)); 1');
+    } catch (e) { missing.push(String(a.id)); }
+  }
+  if (Array.isArray(b.tiles)) {
+    await inHiddenPage(START_URL, "localStorage.setItem('dial', " + JSON.stringify(JSON.stringify(b.tiles)) + "); localStorage.setItem('dial-mig1', '1'); localStorage.setItem('dial-mig2', '1'); 1");
+  }
+  settings = restored; saveSettings();
+  if (Array.isArray(b.bookmarks)) { bookmarks = b.bookmarks; saveBookmarks(); }
+  if (Array.isArray(b.history)) { history = b.history; store.write('history.json', history); }
+  if (typeof b.vault === 'string') { vault.lock(); fs.writeFileSync(path.join(USER_DIR, 'vault.bin'), Buffer.from(b.vault, 'base64')); }
+  ses.flushStorageData();
+  await new Promise((r) => setTimeout(r, 1500));
+  // Nichts Altes mehr zurueckschreiben lassen: Zeitgeber stoppen, Sitzung zuletzt, dann sofort beenden
+  clearTimeout(sessTimer); clearTimeout(histTimer);
+  if (b.session) store.write('session.json', b.session);
+  app.relaunch();
+  app.exit(0);
+  return { ok: true, missing };
 }
 
 function openSettingsWindow() { openInternal('settings.html'); } // Einstellungen oeffnen als Tab
@@ -1602,7 +1759,7 @@ function setupIpc() {
   ipcMain.on('forward', () => { const w = wcActive(); if (w && navState(w).fwd) w.navigationHistory.goForward(); });
   ipcMain.on('reload', () => { const w = wcActive(); if (w) w.reload(); });
   ipcMain.on('stop', () => { const w = wcActive(); if (w) w.stop(); });
-  ipcMain.on('home', () => { const w = wcActive(); if (w) w.loadURL(START_URL); });
+  ipcMain.on('home', () => { const w = wcActive(); if (w) w.loadURL(homeUrl()); });
   ipcMain.on('shield-menu', showShieldMenu);
   ipcMain.on('ads-off', (e, h) => { e.returnValue = typeof h === 'string' && adsOffFor('https://' + h); });
   ipcMain.on('vol-menu',(e, rect) => { if (e.sender === ui.webContents) showVolPanel(rect); });
@@ -1628,9 +1785,10 @@ function setupIpc() {
   ipcMain.on('media-prefs', (e) => { e.returnValue = settings.devices || {}; });
   ipcMain.on('bm-toggle', toggleBookmark);
   ipcMain.on('bm-open', (_e, id) => { const b = bookmarks.find((x) => x.id === id); const w = wcActive(); if (b && w) w.loadURL(b.url); });
+  ipcMain.on('bm-tab', (_e, id) => { const b = bookmarks.find((x) => x.id === id); if (b) createTab(b.url, settings.bgTabs === false); });
   ipcMain.on('bm-menu', (_e, id) => {
     const b = bookmarks.find((x) => x.id === id); if (!b) return;
-    Menu.buildFromTemplate([{ label: 'In neuem Tab öffnen', click: () => createTab(b.url, true) }, { label: 'Entfernen', click: () => { bookmarks = bookmarks.filter((x) => x.id !== id); saveBookmarks(); push(); } }]).popup({ window: win });
+    Menu.buildFromTemplate([{ label: 'In neuem Tab öffnen', click: () => createTab(b.url, settings.bgTabs === false) }, { label: 'Entfernen', click: () => { bookmarks = bookmarks.filter((x) => x.id !== id); saveBookmarks(); push(); } }]).popup({ window: win });
   });
   ipcMain.on('open-downloads', () => openInternal('downloads.html'));
   ipcMain.on('find', (_e, text, forward, next) => {
@@ -1665,6 +1823,15 @@ function setupIpc() {
     const url = e.senderFrame ? e.senderFrame.url : '';
     if (!url.startsWith(APP_URL)) throw new Error('Nicht erlaubt');
     const find = (id) => downloads.find((d) => d.id === String(id));
+    if (String(name).startsWith('addons:')) {
+      if (!url.startsWith(pageUrl('addons.html'))) throw new Error('Nicht erlaubt');
+      return addonCall(name, String(a[0] || ''));
+    }
+    if (name === 'backup:create' || name === 'backup:restore') {
+      if (!url.startsWith(pageUrl('settings.html'))) throw new Error('Nicht erlaubt');
+      if (IS_PRIVATE) return { error: 'Im privaten Fenster nicht möglich.' };
+      try { return await (name === 'backup:create' ? createBackup() : restoreBackup()); } catch (e) { return { error: String(e.message || e) }; }
+    }
     switch (name) {
       case 'pdf:load': case 'pdf:save': case 'pdf:font': {
         if (!url.startsWith(APP_URL + 'pdfedit/')) throw new Error('Nicht erlaubt');
@@ -1708,7 +1875,7 @@ function setupIpc() {
       case 'dl:show': { const d = find(a[0]); if (d) shell.showItemInFolder(d.path); return true; }
       case 'dl:cancel': { const d = find(a[0]); if (d && d.item) d.item.cancel(); return true; }
       case 'dl:clear': for (let i = downloads.length - 1; i >= 0; i--) if (downloads[i].state !== 'progressing') downloads.splice(i, 1); push(); return true;
-      case 'home': e.sender.loadURL(START_URL); return true;
+      case 'home': e.sender.loadURL(homeUrl()); return true;
       case 'proceed': {
         try { const u = new URL(String(a[0])); allowedHosts.add(u.hostname.toLowerCase()); if (/^https?:$/.test(u.protocol)) e.sender.loadURL(u.toString()); } catch (er) { /* egal */ }
         return true;
@@ -1739,7 +1906,7 @@ function setupIpc() {
   const getPrefs = () => ({
     blockProvider: settings.blockProvider, piholeIp: settings.piholeIp, blockEnabled: settings.blockEnabled, accent: settings.accent,
     startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
-    sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, updateUrl: settings.updateUrl, version: app.getVersion(),
+    sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, bgTabs: settings.bgTabs !== false, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
     warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false, keepPin: settings.keepPin !== false,
   });
@@ -1754,6 +1921,7 @@ function setupIpc() {
     if (typeof s.warnUnsafe === 'boolean') settings.warnUnsafe = s.warnUnsafe;
     if (typeof s.restoreSession === 'boolean') settings.restoreSession = s.restoreSession;
     if (typeof s.startHome === 'boolean') settings.startHome = s.startHome;
+    if (typeof s.bgTabs === 'boolean') settings.bgTabs = s.bgTabs;
     if (typeof s.spellcheck === 'boolean') settings.spellcheck = s.spellcheck;
     if (Array.isArray(s.spellLangs)) settings.spellLangs = s.spellLangs.filter((l) => /^[a-z]{2,3}(-[A-Z0-9]{2,4})?$/.test(l)).slice(0, 10);
     if (typeof s.askDownload === 'boolean') settings.askDownload = s.askDownload;

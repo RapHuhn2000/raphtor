@@ -39,6 +39,14 @@ A browser that looks the way you want and handles a lot that normally needs exte
 <br><sub>Settings: ad blocker, appearance, privacy</sub>
 </div>
 
+## 🧩 Add-ons
+
+Raphtor can be extended with add-ons (version 0.3.16 and later). In the browser: **⋮ → Add-Ons → Installieren**. They are loaded from the [addons](addons) folder and every file is verified with a checksum.
+
+| Add-on | What it does |
+|---|---|
+| **[Raphtor Speed Dial](addons/speeddial)** | New start page: large tiles in groups, custom images and colours, press-and-hold to reorder, custom background, export and import. |
+
 ## Install
 
 1. [**Download Raphtor-Setup.exe**](https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe) (all versions under [Releases](https://github.com/RapHuhn2000/raphtor/releases)).

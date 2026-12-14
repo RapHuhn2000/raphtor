@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>Startseite</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav id="groups"></nav>
+    <button id="gear" type="button" title="Einstellungen">⚙</button>
+  </header>
+  <div id="clock"></div>
+  <form id="search"><input type="search" id="q" placeholder="Mit Google suchen" autocomplete="off"></form>
+  <main id="grid"></main>
+
+  <div id="menu" hidden></div>
+
+  <dialog id="tiledlg">
+    <form id="tileform">
+      <h3 id="th">Kachel hinzufügen</h3>
+      <label for="tn">Name</label><input id="tn" autocomplete="off">
+      <label for="tu">Adresse</label><input id="tu" placeholder="beispiel.de" autocomplete="off">
+      <label for="tc">Farbe</label><input id="tc" type="color">
+      <label for="ti">Bild (Adresse oder Datei, leer = Symbol der Seite)</label>
+      <input id="ti" placeholder="https://…" autocomplete="off">
+      <input id="tf" type="file" accept="image/*">
+      <div class="row"><button type="button" data-close>Abbrechen</button><button type="submit" class="primary">Speichern</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="groupdlg">
+    <form id="groupform">
+      <h3 id="gh">Neue Gruppe</h3>
+      <label for="gn">Name</label><input id="gn" autocomplete="off" maxlength="30">
+      <div class="row"><button type="button" data-close>Abbrechen</button><button type="submit" class="primary">Speichern</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="setdlg">
+    <h3>Speed Dial</h3>
+    <label for="osize">Kachelgröße</label>
+    <select id="osize"><option value="150">Klein</option><option value="200">Mittel</option><option value="260">Groß</option></select>
+    <label for="ocols">Spalten</label>
+    <select id="ocols"><option value="0">Automatisch</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select>
+    <label for="obg">Hintergrund</label>
+    <select id="obg"><option value="violet">Violett</option><option value="blue">Blau</option><option value="green">Grün</option><option value="sunset">Abendrot</option><option value="black">Schwarz</option><option value="image">Eigenes Bild</option></select>
+    <input id="obgfile" type="file" accept="image/*">
+    <label class="chk"><input type="checkbox" id="osearch"> Suchfeld anzeigen</label>
+    <label class="chk"><input type="checkbox" id="oclock"> Uhr anzeigen</label>
+    <div class="row left"><button type="button" id="export">Exportieren</button><button type="button" id="importbtn">Importieren</button><input type="file" id="import" accept=".json" hidden></div>
+    <div class="row"><button type="button" class="primary" data-close>Fertig</button></div>
+  </dialog>
+
+  <div id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>

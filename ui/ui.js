@@ -229,7 +229,9 @@ function render(s) {
   const bar = $('bmbar'); bar.textContent = '';
   (s.bookmarks || []).forEach((b) => {
     const el = document.createElement('div'); el.className = 'bm'; el.textContent = b.title || b.url; el.title = b.url;
-    el.addEventListener('click', () => window.api.bmOpen(b.id));
+    el.addEventListener('click', (e) => (e.ctrlKey ? window.api.bmTab(b.id) : window.api.bmOpen(b.id)));
+    el.addEventListener('mousedown', (e) => { if (e.button === 1) e.preventDefault(); }); // kein Autoscroll
+    el.addEventListener('auxclick', (e) => { if (e.button === 1) { e.preventDefault(); window.api.bmTab(b.id); } });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); window.api.bmMenu(b.id); });
     bar.append(el);
   });

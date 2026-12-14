@@ -50,6 +50,14 @@ Ein Browser, der aussieht wie du ihn willst und nebenbei viel erledigt, wofür d
 - Lautstärke-Verstärker bis 400 % und Bild-in-Bild für Videos
 - Automatische Update-Hinweise, installiert wird nur, wenn du es willst
 
+## 🧩 Add-Ons
+
+Raphtor lässt sich mit Add-Ons erweitern (ab Version 0.3.16). Im Browser: **⋮ → Add-Ons → Installieren**. Geladen wird aus dem Ordner [addons](addons), jede Datei wird mit einer Prüfsumme kontrolliert.
+
+| Add-On | Was es macht |
+|---|---|
+| **[Raphtor Speed Dial](addons/speeddial)** | Neue Startseite: große Kacheln in Gruppen, eigene Bilder und Farben, Verschieben per Gedrückthalten, Hintergrund einstellbar, Export und Import. |
+
 ## Installieren
 
 1. [**Raphtor-Setup.exe herunterladen**](https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe) (alle Versionen unter [Releases](https://github.com/RapHuhn2000/raphtor/releases)).

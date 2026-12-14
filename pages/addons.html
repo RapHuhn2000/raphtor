@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Add-Ons</title><link rel="stylesheet" href="common.css">
+<style>
+  .card { display: flex; gap: 16px; align-items: center; background: rgba(255,255,255,.04); border-radius: 14px; padding: 18px 20px; margin-bottom: 12px; }
+  .card .t { flex: 1; min-width: 0; }
+  .card b { font-size: 15px; color: #e4dfff; }
+  .card p { margin: 6px 0 0; color: #b0b0c4; line-height: 1.5; }
+  .meta { color: #8a8a9e; font-size: 12px; margin-left: 8px; }
+  .on { color: #7de3a3; font-size: 12px; margin-left: 8px; }
+  .btns { display: flex; gap: 8px; flex: none; }
+  #msg { min-height: 20px; margin-bottom: 8px; color: #ffb454; font-size: 13px; }
+</style></head>
+<body><div class="wrap">
+  <h1>Add-Ons</h1>
+  <div id="msg"></div>
+  <div id="list"><div class="empty">Lade …</div></div>
+</div>
+<script>
+(function () {
+  var msg = document.getElementById('msg'), list = document.getElementById('list'), busy = false;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function button(label, cls, fn) {
+    var b = el('button', cls, label);
+    b.addEventListener('click', function () {
+      if (busy) return; busy = true; b.disabled = true; msg.textContent = '';
+      fn().then(function (r) { busy = false; show((r && r.error) || ''); }, function (e) { busy = false; show(String(e.message || e)); });
+    });
+    return b;
+  }
+  function show(error) {
+    app.call('addons:list').then(function (d) {
+      list.textContent = '';
+      msg.textContent = error || d.error || (d.isPrivate ? 'Im privaten Fenster lassen sich Add-Ons nicht ändern.' : '');
+      if (!d.items.length) list.appendChild(el('div', 'empty', 'Noch keine Add-Ons.'));
+      d.items.forEach(function (a) {
+        var c = el('div', 'card'), t = el('div', 't'), btns = el('div', 'btns');
+        t.append(el('b', '', a.name), el('span', 'meta', 'Version ' + a.version + (a.author ? ' · von ' + a.author : '')));
+        if (a.active) t.appendChild(el('span', 'on', '● Als Startseite aktiv'));
+        t.appendChild(el('p', '', a.description));
+        if (a.needsUpdate) t.appendChild(el('p', '', 'Braucht Raphtor ' + a.minVersion + ' oder neuer.'));
+        if (!d.isPrivate) {
+          if (!a.installed) { if (!a.needsUpdate) btns.appendChild(button('Installieren', 'primary', function () { return app.call('addons:install', a.id); })); }
+          else {
+            if (a.update) btns.appendChild(button('Aktualisieren', 'primary', function () { return app.call('addons:install', a.id); }));
+            if (a.active) btns.appendChild(button('Abschalten', '', function () { return app.call('addons:activate', ''); }));
+            else btns.appendChild(button('Als Startseite verwenden', 'primary', function () { return app.call('addons:activate', a.id); }));
+            btns.appendChild(button('Entfernen', 'danger', function () { return app.call('addons:remove', a.id); }));
+          }
+        }
+        c.append(t, btns); list.appendChild(c);
+      });
+    });
+  }
+  show('');
+})();
+</script>
+</body></html>
