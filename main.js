@@ -53,7 +53,7 @@ const DEFAULTS = {
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
-  warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, keepPin: true, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
+  warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
 const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'] };
 let settings = { ...DEFAULTS };
@@ -716,11 +716,6 @@ function openInternal(name) {
 // ------------------------------------------------------------------ Sitzung, Datenschutz, Blocker
 const isLocalHost = (h) => !h.includes('.') || h === 'localhost' || /^(127\.|10\.|192\.168\.|169\.254\.)/.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h) || /\.(local|lan|localhost)$/.test(h);
 const siteKey = (h) => String(h || '').toLowerCase().replace(/^www\./, '');
-// ---- Taskleisten-Eintrag bei Updates behalten: der Installer liest diesen Registry-Wert (nur Standardprofil, nicht privat)
-function applyKeepPin() {
-  if (process.platform !== 'win32' || IS_PRIVATE || PROFILE) return;
-  try { execFile('reg', ['add', 'HKCU\\Software\\Raphtor', '/v', 'KeepPinned', '/t', 'REG_SZ', '/d', settings.keepPin !== false ? '1' : '0', '/f'], { windowsHide: true }, () => {}); } catch (e) { /* egal */ }
-}
 // ---- Tracking-Parameter aus Adressen entfernen
 const TRACK_PARAMS = new Set(['fbclid', 'gclid', 'gclsrc', 'dclid', 'msclkid', 'mc_eid', 'mc_cid', 'igshid', 'yclid', 'twclid', '_hsenc', '_hsmi', 'mkt_tok', 'vero_id', 'wickedid', 'oly_enc_id', 'oly_anon_id', 'ttclid', 'li_fat_id']);
 function stripTrackingUrl(u) {
@@ -1913,7 +1908,7 @@ function setupIpc() {
     startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
     sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, bgTabs: settings.bgTabs !== false, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
-    warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false, keepPin: settings.keepPin !== false,
+    warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false,
   });
   const savePrefs = (s) => {
     if (!s) return false;
@@ -1936,7 +1931,6 @@ function setupIpc() {
     if (typeof s.translateTo === 'string' && TR_LANGS[s.translateTo]) settings.translateTo = s.translateTo;
     if (typeof s.filterLists === 'boolean') settings.filterLists = s.filterLists;
     if (typeof s.stripTracking === 'boolean') settings.stripTracking = s.stripTracking;
-    if (typeof s.keepPin === 'boolean') { settings.keepPin = s.keepPin; applyKeepPin(); }
     if (Array.isArray(s.blockOffHosts)) settings.blockOffHosts = s.blockOffHosts.filter((h) => /^[a-z0-9.-]+$/.test(h)).slice(0, 500);
     if (typeof s.downloadDir === 'string') settings.downloadDir = s.downloadDir === '' || (path.isAbsolute(s.downloadDir) && fs.existsSync(s.downloadDir)) ? s.downloadDir : settings.downloadDir;
     applySpell();
@@ -2129,7 +2123,6 @@ else {
     blocker.init(() => settings, pushAll);
     filters.init({ dir: path.join(USER_DIR, 'filters'), enabled: () => settings.filterLists !== false, fetch: (u) => require('electron').net.fetch(u) }).catch(() => {});
     blocker.reset();
-    applyKeepPin();
     setInterval(() => blocker.probe(), 30000);
 
     createWindow();

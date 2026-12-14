@@ -117,10 +117,7 @@
     !define MUI_PAGE_CUSTOMFUNCTION_SHOW RaphtorInstShow
   !macroend
 !endif
-; Taskleisten-Pin ueber ein Update retten: Windows entfernt einen angehefteten Eintrag, wenn die Exe waehrend
-; des Updates kurz fehlt. Darum vor dem Entfernen der alten Version sichern und nach der Installation zurueckstellen.
-; Gesteuert ueber die Einstellung "Bei Updates in der Taskleiste angeheftet bleiben" (Registry HKCU\Software\Raphtor\KeepPinned, "0" = aus).
-; Gesichert werden die Verknuepfung und die Reihenfolge der Taskleisten-Symbole (Taskband), damit alles an derselben Stelle bleibt.
+; Die Taskleiste fasst der Installer nicht an: anheften macht der Nutzer selbst (Verknuepfung liegt auf dem Desktop)
 !macro customInit
   ; Neue Oberflaeche: dasselbe dunkle Fenster wie beim Update-Dialog (WebView2, setupui\setup.ps1).
   ; Diese Kopie startet nur die Oberflaeche und beendet sich (sonst sperrt sie den Installer fuer die zweite Kopie);
@@ -153,32 +150,9 @@
   Quit
   raphtorUiSkip:
 
-  ReadRegStr $raphtorTmp HKCU "Software\Raphtor" "KeepPinned"
-  StrCmp $raphtorTmp "0" raphtorNoPin
-  IfFileExists "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Raphtor.lnk" 0 raphtorNoPin
-    CopyFiles /SILENT "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Raphtor.lnk" "$TEMP\raphtor-pin-backup.lnk"
-    nsExec::Exec '"$SYSDIR\reg.exe" export "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Taskband" "$TEMP\raphtor-taskband.reg" /y'
-    Pop $raphtorTmp
-  raphtorNoPin:
 !macroend
 
 !macro customInstall
-  ; Pin zurueckstellen, falls Windows ihn waehrend des Updates entfernt hat
-  IfFileExists "$TEMP\raphtor-pin-backup.lnk" 0 raphtorPinDone
-    IfFileExists "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Raphtor.lnk" raphtorPinKeep 0
-      CopyFiles /SILENT "$TEMP\raphtor-pin-backup.lnk" "$APPDATA\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar\Raphtor.lnk"
-      IfFileExists "$TEMP\raphtor-taskband.reg" 0 raphtorNoReg
-        nsExec::Exec '"$SYSDIR\reg.exe" import "$TEMP\raphtor-taskband.reg"'
-        Pop $raphtorTmp
-      raphtorNoReg:
-      ; Taskleiste neu laden, damit Eintrag und Position wieder erscheinen (Windows startet den Explorer von selbst neu)
-      nsExec::Exec '"$SYSDIR\taskkill.exe" /f /im explorer.exe'
-      Pop $raphtorTmp
-      System::Call 'Shell32::SHChangeNotify(i 0x8000000, i 0, i 0, i 0)'
-    raphtorPinKeep:
-    Delete "$TEMP\raphtor-pin-backup.lnk"
-    Delete "$TEMP\raphtor-taskband.reg"
-  raphtorPinDone:
   WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor" "" "Raphtor"
   WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\DefaultIcon" "" "$INSTDIR\Raphtor.exe,0"
   WriteRegStr SHELL_CONTEXT "Software\Clients\StartMenuInternet\Raphtor\shell\open\command" "" '"$INSTDIR\Raphtor.exe"'
