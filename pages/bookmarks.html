@@ -2,7 +2,8 @@
 <html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Lesezeichen</title><link rel="stylesheet" href="common.css"></head>
 <body><div class="wrap">
   <h1>Lesezeichen</h1>
-  <div class="bar"><input class="search" id="q" placeholder="Lesezeichen durchsuchen …" autocomplete="off"></div>
+  <div class="bar"><input class="search" id="q" placeholder="Lesezeichen durchsuchen …" autocomplete="off"><button id="fromchrome" title="Lesezeichen direkt aus Google Chrome übernehmen">Aus Chrome holen</button><button id="imp" title="Lesezeichen-Datei (HTML) aus Chrome, Edge, Firefox einlesen">Importieren …</button><button id="exp" title="Als HTML-Datei speichern, in Chrome importierbar">Exportieren …</button></div>
+  <div id="tmsg" class="empty" style="padding:6px 2px"></div>
   <div id="list"></div>
 </div>
 <script>
@@ -25,5 +26,17 @@ function render() {
 }
 function load() { app.call('bm:list').then(function (l) { items = l; render(); }); }
 document.getElementById('q').addEventListener('input', render);
+function xfer(name, how) {
+  var m = document.getElementById('tmsg'); m.textContent = '';
+  app.call(name, how).then(function (r) {
+    if (!r || r.canceled) return;
+    if (r.error) { m.textContent = r.error; return; }
+    m.textContent = name === 'bm:export' ? '✓ ' + r.count + ' Lesezeichen gespeichert: ' + r.file : '✓ ' + r.added + ' neu, ' + r.skipped + ' übersprungen (schon vorhanden oder ungültig).';
+    load();
+  });
+}
+document.getElementById('fromchrome').addEventListener('click', function () { xfer('bm:import', 'chrome'); });
+document.getElementById('imp').addEventListener('click', function () { xfer('bm:import', 'file'); });
+document.getElementById('exp').addEventListener('click', function () { xfer('bm:export'); });
 load();
 </script></body></html>

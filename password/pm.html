@@ -62,7 +62,7 @@
 </div>
 
 <div class="screen" id="main">
-  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="phone" title="Passwörter per WLAN mit der Handy-App abgleichen">📱 Handy</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="xfer" title="Passwörter verschlüsselt exportieren oder eine verschlüsselte Datei einlesen">⇄ Export / Import</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="phone" title="Passwörter per WLAN mit der Handy-App abgleichen">📱 Handy</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
   <div class="syncbanner" id="sbanner"><span>📱 <b>Neu:</b> Deine Passwörter lassen sich per WLAN mit der Raphtor-Handy-App abgleichen.</span><button class="primary" id="sbopen">Anleitung ansehen</button><button id="sbx" title="Ausblenden">✕</button></div>
   <div class="msg" id="impmsg" style="padding:0 4px"></div>
   <div id="list"></div>
@@ -100,6 +100,17 @@
   <div class="row"><button class="primary" id="csave">Speichern</button><button id="ccancel">Abbrechen</button></div>
 </div>
 
+<div class="screen" id="xf">
+  <h2>Export &amp; Import</h2>
+  <p class="sub">Die Datei wird mit deinem Master-Passwort verschlüsselt und liegt dort, wo du sie speicherst. Ohne das Master-Passwort kann sie niemand öffnen.</p>
+  <label for="x0">Master-Passwort (zum Verschlüsseln bzw. Öffnen der Datei)</label><input type="password" id="x0" autocomplete="off">
+  <div class="msg" id="xmsg"></div>
+  <div class="row"><button class="primary" id="xexp">Verschlüsselt exportieren …</button><button id="ximp">Verschlüsselte Datei importieren …</button></div>
+  <div class="note" style="margin-top:14px"><b>Für Chrome &amp; Co.:</b> Chrome kann nur Klartext-CSV lesen. Diese Variante ist <b>unverschlüsselt</b> – importiere sie sofort und lösche die Datei danach.</div>
+  <div class="row"><button id="xcsv">Als CSV für Chrome exportieren …</button><span style="flex:1"></span><button id="xback">Zurück</button></div>
+  <div class="note" style="margin-top:14px"><b>Aus Chrome holen:</b> In Chrome <b>chrome://password-manager/settings</b> öffnen → „Passwörter exportieren“ → die CSV hier über <b>Importieren</b> einlesen. (Chrome verschlüsselt seine Passwörter für andere Programme; ein direktes Auslesen ist daher nicht möglich.)</div>
+</div>
+
 <div class="screen" id="edit">
   <h2 id="etitle">Eintrag</h2>
   <label for="e1">Webseite</label><input id="e1" autocomplete="off" placeholder="z. B. github.com">
@@ -114,7 +125,7 @@
 <script>
 var $ = function (i) { return document.getElementById(i); };
 var items = [], editId = null;
-function show(id) { ['setup', 'unlock', 'main', 'edit', 'chg', 'sync'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
+function show(id) { ['setup', 'unlock', 'main', 'edit', 'chg', 'sync', 'xf'].forEach(function (s) { $(s).classList.toggle('on', s === id); }); }
 function strength(p) {
   var s = 0; if (p.length >= 10) s++; if (p.length >= 14) s++; if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s++; if (/\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p)) s++;
   return s;
@@ -136,6 +147,24 @@ $('ugo').addEventListener('click', doUnlock);
 $('u1').addEventListener('keydown', function (e) { if (e.key === 'Enter') doUnlock(); });
 $('lock').addEventListener('click', function () { pm.lock().then(start); });
 $('bulb').addEventListener('click', function () { var b = $('hintbox'); b.style.display = b.style.display === 'block' ? 'none' : 'block'; });
+
+// ---- Export / Import (verschluesselte Datei)
+$('xfer').addEventListener('click', function () { $('x0').value = ''; $('xmsg').textContent = ''; show('xf'); $('x0').focus(); });
+$('xback').addEventListener('click', function () { show('main'); });
+function xdone(txt) { return function (r) { if (r && r.canceled) { $('xmsg').textContent = ''; return; } $('xmsg').textContent = txt(r); return refresh().then(function () { show('xf'); }); }; }
+$('xexp').addEventListener('click', function () {
+  if (!$('x0').value) { $('xmsg').textContent = 'Bitte das Master-Passwort eingeben.'; return; }
+  $('xmsg').textContent = 'Verschlüssele …';
+  pm.exportEnc($('x0').value).then(xdone(function (r) { return '✓ Gespeichert: ' + r.file; })).catch(function (e) { $('xmsg').textContent = clean(e); });
+});
+$('ximp').addEventListener('click', function () {
+  if (!$('x0').value) { $('xmsg').textContent = 'Bitte das Master-Passwort eingeben, mit dem die Datei verschlüsselt wurde.'; return; }
+  $('xmsg').textContent = 'Öffne …';
+  pm.importEnc($('x0').value).then(xdone(function (r) { return '✓ ' + r.added + ' neu, ' + r.updated + ' aktualisiert, ' + r.skipped + ' übersprungen.'; })).catch(function (e) { $('xmsg').textContent = clean(e); });
+});
+$('xcsv').addEventListener('click', function () {
+  pm.exportCsv().then(xdone(function (r) { return '✓ Gespeichert (UNVERSCHLÜSSELT): ' + r.file + ' – nach dem Import in Chrome sofort löschen!'; })).catch(function (e) { $('xmsg').textContent = clean(e); });
+});
 
 // ---- Master-Passwort aendern / Hinweis
 $('sec').addEventListener('click', function () {

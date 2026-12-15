@@ -1524,11 +1524,66 @@ async function restoreBackup() {
 
 function openSettingsWindow() { openInternal('settings.html'); } // Einstellungen oeffnen als Tab
 
+// ------------------------------------------------------------------ Lesezeichen importieren / exportieren (Chrome-kompatibel)
+const unEnt = (t) => String(t).replace(/<[^>]*>/g, '').replace(/&(#x?[0-9a-f]+|amp|lt|gt|quot|apos);/gi, (_m, g) => {
+  if (g[0] === '#') { const n = g[1].toLowerCase() === 'x' ? parseInt(g.slice(2), 16) : parseInt(g.slice(1), 10); return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : ''; }
+  return { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }[g.toLowerCase()];
+}).trim();
+const escHtml = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function parseBookmarkHtml(txt) {
+  const out = []; const re = /<A\s[^>]*?HREF\s*=\s*"([^"]*)"[^>]*>([\s\S]*?)<\/A>/gi; let m;
+  while ((m = re.exec(txt))) out.push({ url: unEnt(m[1]), title: unEnt(m[2]) });
+  return out;
+}
+function chromeBookmarks() {
+  const base = path.join(process.env.LOCALAPPDATA || '', 'Google', 'Chrome', 'User Data');
+  const out = []; let dirs = []; try { dirs = fs.readdirSync(base).filter((d) => d === 'Default' || /^Profile \d+$/.test(d)); } catch (e) { return null; }
+  const walk = (n) => { if (!n) return; if (n.type === 'url' && n.url) out.push({ url: String(n.url), title: String(n.name || '') }); (Array.isArray(n.children) ? n.children : []).forEach(walk); };
+  let found = false;
+  for (const d of dirs) { try { const j = JSON.parse(fs.readFileSync(path.join(base, d, 'Bookmarks'), 'utf8')); found = true; Object.values(j.roots || {}).forEach(walk); } catch (e) { /* Profil ohne Lesezeichen */ } }
+  return found ? out : null;
+}
+function addBookmarks(list) {
+  let added = 0, skipped = 0; const have = new Set(bookmarks.map((b) => b.url));
+  for (const b of list.slice(0, 50000)) {
+    const u = String(b.url || '').slice(0, 2000);
+    if (!/^https?:\/\//i.test(u) || have.has(u)) { skipped++; continue; }
+    have.add(u); added++;
+    bookmarks.push({ id: Date.now() + '' + Math.floor(Math.random() * 1e6) + added, title: String(b.title || u).slice(0, 300), url: u });
+  }
+  if (added) { saveBookmarks(); push(); }
+  return { added, skipped };
+}
+async function bookmarkTransfer(name, how) {
+  try {
+    if (name === 'bm:export') {
+      const r = await dialog.showSaveDialog(win, { title: 'Lesezeichen exportieren', defaultPath: path.join(app.getPath('documents'), 'Raphtor-Lesezeichen.html'), filters: [{ name: 'Lesezeichen (HTML, für Chrome)', extensions: ['html'] }] });
+      if (r.canceled || !r.filePath) return { canceled: true };
+      const ts = Math.floor(Date.now() / 1000);
+      const html = '<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">\n<TITLE>Bookmarks</TITLE>\n<H1>Bookmarks</H1>\n<DL><p>\n    <DT><H3 ADD_DATE="' + ts + '" LAST_MODIFIED="' + ts + '" PERSONAL_TOOLBAR_FOLDER="true">Raphtor</H3>\n    <DL><p>\n' +
+        bookmarks.map((b) => '        <DT><A HREF="' + escHtml(b.url) + '" ADD_DATE="' + ts + '">' + escHtml(b.title || b.url) + '</A>\n').join('') + '    </DL><p>\n</DL><p>\n';
+      fs.writeFileSync(r.filePath, html);
+      return { file: r.filePath, count: bookmarks.length };
+    }
+    let list;
+    if (how === 'chrome') { list = chromeBookmarks(); if (!list) return { error: 'Chrome-Lesezeichen wurden nicht gefunden. Exportiere sie in Chrome (Lesezeichen-Manager → ⋮ → Lesezeichen exportieren) und wähle die Datei.' }; }
+    else {
+      const r = await dialog.showOpenDialog(win, { title: 'Lesezeichen importieren', properties: ['openFile'], filters: [{ name: 'Lesezeichen (HTML)', extensions: ['html', 'htm'] }] });
+      if (r.canceled || !r.filePaths[0]) return { canceled: true };
+      if (fs.statSync(r.filePaths[0]).size > 50 * 1024 * 1024) return { error: 'Datei zu groß.' };
+      list = parseBookmarkHtml(fs.readFileSync(r.filePaths[0], 'utf8'));
+      if (!list.length) return { error: 'In der Datei wurden keine Lesezeichen gefunden.' };
+    }
+    return addBookmarks(list);
+  } catch (e) { return { error: String(e.message || e) }; }
+}
+
 // ------------------------------------------------------------------ Passwortmanager
 let pmWin = null;
 let pmTimer = null;
 let pending = null;     // wartendes "Passwort speichern"
 let pwPrompting = false;
+const declinedSave = new Set(); // "Nicht jetzt": bis zum Beenden nicht erneut fragen (Seite + Benutzer)
 function pmTouch() {
   clearTimeout(pmTimer);
   if (vault.isUnlocked()) pmTimer = setTimeout(() => { vault.lock(); if (pmWin && !pmWin.isDestroyed()) pmWin.webContents.send('pm:locked'); }, 5 * 60 * 1000);
@@ -1587,6 +1642,27 @@ function setupVaultIpc() {
   ipcMain.handle('pm:reveal', guard((id) => vault.reveal(String(id))));
   ipcMain.handle('pm:save', guard((en) => vault.save(en || {})));
   ipcMain.handle('pm:import', guard((rows) => vault.importMany(rows)));
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  ipcMain.handle('pm:exportenc', guard(async (pw) => {
+    const text = await vault.exportEncrypted(pw);
+    const r = await dialog.showSaveDialog(pmWin, { title: 'Passwörter verschlüsselt exportieren', defaultPath: path.join(app.getPath('documents'), 'Raphtor-Passwoerter-' + stamp() + '.raphtor-pw'), filters: [{ name: 'Raphtor-Passwörter (verschlüsselt)', extensions: ['raphtor-pw'] }] });
+    if (r.canceled || !r.filePath) return { canceled: true };
+    fs.writeFileSync(r.filePath, text); return { file: r.filePath };
+  }));
+  ipcMain.handle('pm:exportcsv', guard(async () => {
+    const a = await dialog.showMessageBox(pmWin, { type: 'warning', title: 'Unverschlüsselt exportieren', message: 'Alle Passwörter als Klartext-Datei speichern?', detail: 'Die CSV-Datei ist NICHT verschlüsselt (für den Import in Chrome u. a.). Jeder, der sie findet, kann alle Passwörter lesen. Lösche sie sofort nach dem Import.', buttons: ['Abbrechen', 'Unverschlüsselt speichern'], defaultId: 0, cancelId: 0 });
+    if (a.response !== 1) return { canceled: true };
+    const r = await dialog.showSaveDialog(pmWin, { title: 'Passwörter als CSV exportieren', defaultPath: path.join(app.getPath('documents'), 'Raphtor-Passwoerter-' + stamp() + '.csv'), filters: [{ name: 'CSV', extensions: ['csv'] }] });
+    if (r.canceled || !r.filePath) return { canceled: true };
+    fs.writeFileSync(r.filePath, vault.exportCsv()); return { file: r.filePath };
+  }));
+  ipcMain.handle('pm:importenc', guard(async (pw) => {
+    const r = await dialog.showOpenDialog(pmWin, { title: 'Verschlüsselte Raphtor-Passwortdatei öffnen', properties: ['openFile'], filters: [{ name: 'Raphtor-Passwörter (verschlüsselt)', extensions: ['raphtor-pw'] }] });
+    if (r.canceled || !r.filePaths[0]) return { canceled: true };
+    const st = fs.statSync(r.filePaths[0]); if (st.size > 50 * 1024 * 1024) throw new Error('Datei zu groß');
+    const rows = await vault.decryptExport(fs.readFileSync(r.filePaths[0], 'utf8'), pw);
+    return { ...vault.importMany(rows), file: r.filePaths[0] };
+  }));
   ipcMain.handle('pm:remove',guard((id) => vault.remove(String(id))));
   ipcMain.handle('pm:copy', guard((id) => {
     const p = vault.reveal(String(id));
@@ -1611,7 +1687,7 @@ function setupVaultIpc() {
     const host = frameHost(e);
     if (!host || !d || typeof d.pass !== 'string' || !d.pass || d.pass.length > 500 || pwPrompting) return;
     const user = String(d.user || '').slice(0, 200);
-    if ((settings.neverSave || []).includes(host)) return;
+    if ((settings.neverSave || []).includes(host) || declinedSave.has(host + '|' + user)) return;
     if (vault.isUnlocked()) {
       const known = vault.findForHost(host).some((i) => { const c = vault.getCred(i.id, host); return c && c.user === user && c.pass === d.pass; });
       if (known) return;
@@ -1620,6 +1696,7 @@ function setupVaultIpc() {
     try {
       const { response } = await dialog.showMessageBox(win, { type: 'question', title: 'Passwort speichern', message: `Passwort für ${host} speichern?`,
         detail: (user ? `Benutzer: ${user}\n` : '') + (vault.isUnlocked() ? '' : 'Dafür wird der Tresor entsperrt.'), buttons: ['Speichern', 'Nicht jetzt', 'Nie für diese Seite'], defaultId: 0, cancelId: 1 });
+      if (response === 1) declinedSave.add(host + '|' + user);
       if (response === 2) { settings.neverSave = [...(settings.neverSave || []), host]; saveSettings(); }
       if (response === 0) { pending = { host, user, pass: d.pass }; if (vault.isUnlocked()) flushPending(); else openPasswordManager(); }
     } finally { pwPrompting = false; }
@@ -1836,6 +1913,10 @@ function setupIpc() {
       case 'pdf:load': case 'pdf:save': case 'pdf:font': {
         if (!url.startsWith(APP_URL + 'pdfedit/')) throw new Error('Nicht erlaubt');
         return pdfEditorCall(name, a);
+      }
+      case 'bm:import': case 'bm:export': {
+        if (!url.startsWith(pageUrl('bookmarks.html'))) throw new Error('Nicht erlaubt');
+        return bookmarkTransfer(name, a[0]);
       }
       case 'bm:list': return bookmarks;
       case 'bm:remove': bookmarks = bookmarks.filter((b) => b.id !== String(a[0])); saveBookmarks(); push(); return true;

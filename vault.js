@@ -188,6 +188,39 @@ function importMany(rows) {
   if (added || updated) writeVault();
   return { added, updated, skipped };
 }
+// ---- Export / Import (verschluesselte Datei, nur mit dem Master-Passwort zu oeffnen)
+const AAD_EXPORT = Buffer.from('raphtor-export-v1');
+async function exportEncrypted(masterPw) {
+  need();
+  const doc0 = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const chk = await derive(String(masterPw || ''), Buffer.from(doc0.salt, 'base64'), { N: doc0.N, r: doc0.r, p: doc0.p });
+  const same = chk.length === key.length && crypto.timingSafeEqual(chk, key);
+  chk.fill(0);
+  if (!same) throw new Error('Das Master-Passwort stimmt nicht');
+  const s = crypto.randomBytes(32), k = await derive(String(masterPw), s), iv = crypto.randomBytes(12);
+  const ci = crypto.createCipheriv('aes-256-gcm', k, iv); ci.setAAD(AAD_EXPORT);
+  const ct = Buffer.concat([ci.update(JSON.stringify({ entries: entries.map(({ site, user, pass, notes }) => ({ site, user, pass, notes })) }), 'utf8'), ci.final()]);
+  k.fill(0);
+  return JSON.stringify({ app: 'raphtor-export', v: 1, kdf: 'scrypt', ...PARAMS, salt: s.toString('base64'), iv: iv.toString('base64'), tag: ci.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+}
+async function decryptExport(text, pw) {
+  let doc; try { doc = JSON.parse(text); } catch (e) { throw new Error('Das ist keine Raphtor-Exportdatei'); }
+  if (!doc || doc.app !== 'raphtor-export' || !doc.salt || !doc.iv || !doc.tag || !doc.ct) throw new Error('Das ist keine Raphtor-Exportdatei');
+  if (doc.N !== PARAMS.N || doc.r !== PARAMS.r || doc.p !== PARAMS.p) throw new Error('Unbekanntes Dateiformat');
+  const k = await derive(String(pw || ''), Buffer.from(doc.salt, 'base64'));
+  try {
+    const d = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(doc.iv, 'base64')); d.setAAD(AAD_EXPORT); d.setAuthTag(Buffer.from(doc.tag, 'base64'));
+    const pt = JSON.parse(Buffer.concat([d.update(Buffer.from(doc.ct, 'base64')), d.final()]).toString('utf8'));
+    return Array.isArray(pt.entries) ? pt.entries : [];
+  } catch (e) { throw new Error('Falsches Master-Passwort für diese Datei'); } finally { k.fill(0); }
+}
+// Klartext-CSV im Chrome-Format (name,url,username,password,note) – nur nach ausdruecklicher Bestaetigung
+function exportCsv() {
+  need();
+  const q = (x) => '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"';
+  const url = (s) => (/^[a-z]+:\/\//i.test(s) ? s : 'https://' + s);
+  return '\ufeff' + ['name,url,username,password,note'].concat(entries.map((e) => [q(String(e.site).toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '')), q(url(e.site)), q(e.user), q(e.pass), q(e.notes)].join(','))).join('\r\n') + '\r\n';
+}
 function remove(id) { need(); entries = entries.filter((x) => x.id !== id); deleted.push({ id: String(id), t: Date.now() }); writeVault(); }
 
 // ---- Hilfen fuer Autofill / Passwortpruefung (Passwoerter verlassen nie den Hauptprozess ausser fuer die passende Webseite)
@@ -259,4 +292,4 @@ function mergeRemote(rEntries, rDeleted) {
   return { added, removed, changed };
 }
 
-module.exports = { setLockHook, deviceList, deviceAdd, deviceRemove, deviceKey, deviceTouch, snapshot, mergeRemote, init, exists, isUnlocked, create, unlock, lock, getHint, setHint, changePassword, list, reveal, save, importMany, remove, findForHost, getCred, upsert, audit };
+module.exports = { setLockHook, deviceList, deviceAdd, deviceRemove, deviceKey, deviceTouch, snapshot, mergeRemote, init, exists, isUnlocked, create, unlock, lock, getHint, setHint, changePassword, list, reveal, save, importMany, exportEncrypted, decryptExport, exportCsv, remove, findForHost, getCred, upsert, audit };

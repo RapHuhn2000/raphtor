@@ -265,6 +265,8 @@ function whenRoot(fn) {
 }
 
 if (isWeb) whenRoot(() => {
+  // Bilder mit Mischmodus "multiplizieren" (z. B. Amazon-Angebote) werden auf der abgedunkelten Seite fast schwarz: normal darstellen
+  addCss('img,picture,video{mix-blend-mode:normal!important}');
   // ------------------------------------------------------------ Cookie-Banner ausblenden + ablehnen
   const BANNER_SEL = [
     '#onetrust-banner-sdk', '#onetrust-consent-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '.cc-window',
@@ -348,15 +350,19 @@ if (isWeb) whenRoot(() => {
     return null;
   }
 
-  let bubble = null;
-  function hideBubble() { if (bubble) { bubble.remove(); bubble = null; } }
+  let bubble = null, bubbleField = null, bubbleSeq = 0;
+  function hideBubble() { bubbleSeq++; if (bubble) { bubble.remove(); bubble = null; } bubbleField = null; }
+  const isLoginField = (t) => t instanceof HTMLInputElement && (t.type === 'password' || (TEXTLIKE.includes(t.type) && !!passwordFieldFor(t)));
   async function showBubble(field) {
     const pw = passwordFieldFor(field);
     if (!pw) return;
+    const seq = ++bubbleSeq;
     let r;
     try { r = await ipcRenderer.invoke('pw:query'); } catch (e) { return; }
+    if (seq !== bubbleSeq || document.activeElement !== field) return; // inzwischen woanders hingeklickt
     if (!r || r.state === 'none') return;
-    hideBubble();
+    if (bubble) { bubble.remove(); bubble = null; }
+    bubbleField = field;
     const hostEl = document.createElement('div');
     const rect = field.getBoundingClientRect();
     hostEl.style.cssText = 'position:fixed;z-index:2147483647;left:' + Math.max(4, rect.left) + 'px;top:' + (rect.bottom + 4) + 'px';
@@ -390,8 +396,12 @@ if (isWeb) whenRoot(() => {
     if (!(t instanceof HTMLInputElement)) return;
     if (t.type === 'password' || (TEXTLIKE.includes(t.type) && passwordFieldFor(t))) showBubble(t);
   }, true);
-  document.addEventListener('focusout', () => setTimeout(hideBubble, 150), true);
-  window.addEventListener('scroll', hideBubble, true);
+  // Nur schliessen, wenn der Fokus wirklich kein Anmeldefeld mehr hat (Seiten wie Proxmox wechseln den Fokus zwischen Feldern hin und her)
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isLoginField(document.activeElement)) hideBubble(); }, 250), true);
+  const place = () => { if (!bubble || !bubbleField || !bubbleField.isConnected) return; const rc = bubbleField.getBoundingClientRect(); bubble.style.left = Math.max(4, rc.left) + 'px'; bubble.style.top = (rc.bottom + 4) + 'px'; };
+  window.addEventListener('scroll', place, true);
+  window.addEventListener('resize', place);
+  setInterval(() => { if (bubble && (!bubbleField || !bubbleField.isConnected)) hideBubble(); else place(); }, 400);
 
   let lastCapture = 0;
   function capture(root) {
