@@ -2,9 +2,9 @@
   "id": "speeddial",
   "type": "newtab",
   "name": "Raphtor Speed Dial",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "author": "RapHuhn2000",
   "description": "Neue Startseite mit kompakten Kacheln in Gruppen: eigene Bilder, Verschieben per Gedrückthalten, Hintergrund, Größe und Spalten einstellbar, Export und Import.",
   "page": "index.html",
-  "minVersion": "0.3.16"
+  "minVersion": "0.3.27"
 }
