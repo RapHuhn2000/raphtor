@@ -28,6 +28,7 @@ if (!W.__raphtorPip) {
   }
   function hideButton() { if (btn) btn.style.display = 'none'; }
   function showButton(v) {
+    if (pop && pop.win && pop.win.closed) closePop(false);
     if (D.pictureInPictureElement || pop) return;
     ensureButton(); target = v;
     var r = v.getBoundingClientRect();
@@ -45,6 +46,7 @@ if (!W.__raphtorPip) {
   D.addEventListener('keydown', function (e) {
     if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.key === 'p' || e.key === 'P')) {
       e.preventDefault(); e.stopPropagation();
+      if (pop && pop.win && pop.win.closed) closePop(false);
       if (pop || D.pictureInPictureElement) { toggle(null); return; }
       var v = bestVideo(); if (v) toggle(v);
     }
@@ -82,6 +84,7 @@ if (!W.__raphtorPip) {
     clearInterval(p.timer); W.removeEventListener('message', p.onMsg);
     try { p.pc && p.pc.close(); } catch (e) {}
     try { if (p.win && !p.win.closed) p.win.close(); } catch (e) {}
+    try { p.v.style.removeProperty('visibility'); if (p.vis) p.v.style.setProperty('visibility', p.vis, p.visPrio); } catch (e) {}
     if (pause) { try { p.v.pause(); } catch (e) {} }
     clearHandlers();
   }
@@ -89,9 +92,11 @@ if (!W.__raphtorPip) {
     var stream = null;
     try { stream = (v.captureStream || v.mozCaptureStream).call(v); } catch (e) {}
     var win = null;
-    try { win = W.open('raphtor-addon://pip/player.html', 'raphtorPip', 'raphtor-popup,width=480,height=270'); } catch (e) {}
+    try { win = W.open('raphtor-addon://pip/player.html', 'raphtorPip' + Date.now(), 'raphtor-popup,width=480,height=270'); } catch (e) {}
     if (!stream || !win) { if (win) try { win.close(); } catch (e) {} return false; }
-    var p = pop = { v: v, win: win, pc: null, timer: 0, onMsg: null };
+    var p = pop = { v: v, win: win, pc: null, timer: 0, onMsg: null, vis: v.style.getPropertyValue('visibility'), visPrio: v.style.getPropertyPriority('visibility') };
+    // Grosses Bild ausblenden, solange das kleine Fenster laeuft
+    v.style.setProperty('visibility', 'hidden', 'important');
     var post = function (m) { try { win.postMessage(m, '*'); } catch (e) {} };
     p.onMsg = function (e) {
       if (e.source !== win) return;
@@ -100,7 +105,22 @@ if (!W.__raphtorPip) {
         var pc = p.pc = new RTCPeerConnection({ iceServers: [] });
         stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
         pc.onicecandidate = function (ev) { if (ev.candidate) post({ t: 'ice', c: ev.candidate.toJSON() }); };
-        pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () { post({ t: 'offer', sdp: o.sdp }); }); }).catch(function () {});
+        // Schonend uebertragen: kleines Fenster braucht kein Full-HD, das spart Rechenleistung und haelt die Seite fluessig
+        pc.getSenders().forEach(function (sn) {
+          if (sn.track && sn.track.kind === 'video') { try { sn.track.contentHint = 'motion'; } catch (er) {} }
+        });
+        pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () {
+          pc.getSenders().forEach(function (sn) {
+            if (!sn.track || sn.track.kind !== 'video') return;
+            try {
+              var pr = sn.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+              pr.encodings[0].scaleResolutionDownBy = Math.max(1, (v.videoWidth || 1280) / 720);
+              pr.encodings[0].maxBitrate = 1500000; pr.encodings[0].maxFramerate = 30;
+              sn.setParameters(pr).catch(function () {});
+            } catch (er) {}
+          });
+          post({ t: 'offer', sdp: o.sdp });
+        }); }).catch(function () {});
       } else if (m.t === 'answer' && p.pc) { p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(function () {}); }
       else if (m.t === 'ice' && p.pc && m.c) { p.pc.addIceCandidate(m.c).catch(function () {}); }
       else if (m.t === 'cmd') {
@@ -121,12 +141,14 @@ if (!W.__raphtorPip) {
     W.addEventListener('message', p.onMsg);
     p.timer = setInterval(function () {
       if (!p.win || p.win.closed) { closePop(true); return; }   // Fenster geschlossen: Video pausieren
-      post(stateOf(v));
-    }, 250);
+      if (D.hidden && v.paused === p.lastPaused && !p.force) return;
+      p.lastPaused = v.paused; post(stateOf(v));
+    }, 400);
     return true;
   }
 
   function toggle(v) {
+    if (pop && pop.win && pop.win.closed) closePop(false);   // Fenster ist schon weg (z. B. ueber das X): aufraeumen, damit man neu oeffnen kann
     if (pop) { closePop(true); return; }
     if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
     if (openPop(v)) return;
