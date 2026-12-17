@@ -73,20 +73,9 @@ document.addEventListener('mousemove', function () { hov(true); });
 document.addEventListener('mouseleave', function () { hov(false); });
 window.addEventListener('blur', function () { /* Fokus verloren: Leiste bleibt vom Mauszeiger abhaengig */ });
 
-// Fenster von ueberall im Bild verschieben (ausser auf Reglern und Knoepfen)
-(function () {
-  var d = null;
-  document.addEventListener('pointerdown', function (e) {
-    if (e.button !== 0 || e.target.closest('button,input')) return;
-    d = { x: e.screenX, y: e.screenY, wx: window.screenX, wy: window.screenY, moved: false };
-    try { document.body.setPointerCapture(e.pointerId); } catch (er) {}
-  });
-  document.addEventListener('pointermove', function (e) {
-    if (!d) return;
-    var dx = e.screenX - d.x, dy = e.screenY - d.y;
-    if (!d.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
-    d.moved = true; window.moveTo(d.wx + dx, d.wy + dy);
-  });
-  var end = function () { d = null; };
-  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
-})();
+// Verschieben macht der Browser selbst (CSS-Ziehbereich). Falls das Fenster durch Doppelklick auf die Ziehflaeche maximiert wird: zurueck auf Startgroesse unten rechts
+window.addEventListener('resize', function () {
+  if (window.innerWidth > screen.availWidth * 0.7 && window.innerHeight > screen.availHeight * 0.7) {
+    try { window.resizeTo(480, 270); window.moveTo(screen.availLeft + screen.availWidth - 504, screen.availTop + screen.availHeight - 294); } catch (e) {}
+  }
+});

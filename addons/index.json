@@ -4,12 +4,13 @@
    "id": "pip",
    "type": "pagescript",
    "name": "Bild in Bild",
-   "version": "1.3.2",
+   "version": "1.4.0",
    "author": "RapHuhn2000",
    "description": "Videos von YouTube, Twitch & Co. in einem kleinen, verschiebbaren Fenster weiterschauen (Knopf am Video oder Alt+P). Eine schlanke Leiste im Fenster (nur sichtbar, wenn die Maus darauf ist) bietet Pause, Vor/Zurück, Spulen, Lautstärke und Schließen. Das große Bild wird währenddessen ausgeblendet. Beim Schließen wird das Video pausiert.",
    "minVersion": "0.3.22",
    "permissions": [
-    "popup"
+    "popup",
+    "tabs"
    ],
    "matches": [
     "*"
@@ -17,15 +18,15 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "2b321ab56b7eae20c2645ac0d8e090bafa0f67a47bb7b7235285ca6e6b02ef41"
+     "sha256": "46e8529aa48b1606bd8d86f118c03d54b0f067ba62b075ace842211e786cc9c1"
     },
     {
      "path": "pip.js",
-     "sha256": "d03c8b36f4ee2025ee2aa4632040c6d4b53171b3e3911d5046add8cd09726851"
+     "sha256": "25463871332ed11be19fa32aa01d68c336979b4c89099398aa50e93fb9639e13"
     },
     {
      "path": "player.css",
-     "sha256": "a521fb1aac1f84e172effcfeef58d9dab69034e6fe2d5d8ad0abc41286e9d23b"
+     "sha256": "ae00b80fda072e4e2d5ed94a9a18fc886d1c02d2faf320a1bd923d21f44b3c68"
     },
     {
      "path": "player.html",
@@ -33,7 +34,7 @@
     },
     {
      "path": "player.js",
-     "sha256": "b869e03aa42e1e154f5e845d16b17b4bb4df69d2367543de37c4eb3326ab7520"
+     "sha256": "5a8080cf41e00bd321bd4b1c6383e0804515f831551f4da521a92aae2a00eaff"
     }
    ]
   },

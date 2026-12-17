@@ -88,6 +88,17 @@ if (!W.__raphtorPip) {
     if (pause) { try { p.v.pause(); } catch (e) {} }
     clearHandlers();
   }
+  // Zurueck zur Quelle: den Tab mit dem Video wieder nach vorne holen (Tab mit gleicher Adresse, falls mehrere: nicht der gerade aktive)
+  function toOrigin() {
+    try {
+      raphtor.tabs.list().then(function (list) {
+        var here = location.href.split('#')[0];
+        var same = list.filter(function (t) { return String(t.url).split('#')[0] === here; });
+        var t = same[0]; if (!t) return;
+        if (!t.active) raphtor.tabs.activate(t.id).catch(function () {});
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function openPop(v) {
     var stream = null;
     try { stream = (v.captureStream || v.mozCaptureStream).call(v); } catch (e) {}
@@ -134,7 +145,7 @@ if (!W.__raphtorPip) {
           case 'mute': v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; break;
           case 'next': { var b = pageButton('.ytp-next-button'); if (b) b.click(); else jump(v, 1); break; }
           case 'prev': { var c = pageButton('.ytp-prev-button'); if (c) c.click(); else jump(v, -1); break; }
-          case 'close': closePop(true); break;
+          case 'close': closePop(true); toOrigin(); break;
         }
       }
     };
