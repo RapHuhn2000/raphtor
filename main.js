@@ -410,6 +410,18 @@ function createView(tab, given) {
   wc.on = (ev, fn) => onWc(ev, (...a) => { useCtx(tab.ctx); return fn(...a); });
   // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
   // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
+  // Zusatzfenster von Add-Ons: dem Fenster melden, ob die Maus darin ist (ueber einer Ziehflaeche kommen keine Mausereignisse an)
+  wc.on('did-create-window', (win, details) => {
+    if (!/^raphtor-addon:/i.test(details.url || '')) return;
+    let last = null;
+    const t = setInterval(() => {
+      if (win.isDestroyed()) { clearInterval(t); return; }
+      const p = screen.getCursorScreenPoint(), b = win.getBounds();
+      const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+      if (inside !== last) { last = inside; try { win.webContents.send('popup-hover', inside); } catch (e) { /* egal */ } }
+    }, 100);
+    win.on('closed', () => clearInterval(t));
+  });
   wc.setWindowOpenHandler(({ url: u, disposition, features }) => {
     useCtx(tab.ctx);
     // Add-Ons mit dem Recht "popup" duerfen ein kleines Zusatzfenster (immer im Vordergrund) mit einer eigenen Add-On-Seite oeffnen
@@ -421,7 +433,7 @@ function createView(tab, given) {
       const w = num('width', 480, 240, 1400), h = num('height', 270, 150, 900);
       const wa = screen.getPrimaryDisplay().workArea;
       return { action: 'allow', overrideBrowserWindowOptions: {
-        width: w, height: h, x: wa.x + wa.width - w - 24, y: wa.y + wa.height - h - 24, minWidth: 240, minHeight: 140, frame: false, resizable: true, alwaysOnTop: true,
+        width: w, height: h, x: wa.x + wa.width - w - 24, y: wa.y + wa.height - h - 24, minWidth: 240, minHeight: 140, frame: false, resizable: true, maximizable: false, fullscreenable: false, alwaysOnTop: true,
         backgroundColor: '#000000', autoHideMenuBar: true, icon: ICON, title: 'Bild in Bild', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } };
     }
     // Mittelklick / Strg+Klick: je nach Einstellung nur im Hintergrund oeffnen
