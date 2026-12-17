@@ -99,6 +99,22 @@ if (!W.__raphtorPip) {
       }).catch(function () {});
     } catch (e) {}
   }
+  // Uebertragung an die Fenstergroesse anpassen: kleines Fenster = weniger Pixel = weniger Rechenlast, dafuer fluessig
+  function encode(p) {
+    if (!p.pc) return;
+    var w = Math.max(640, Math.min(1920, (p.size && p.size.w) || 640)), vw = p.v.videoWidth || 1280;
+    var scale = Math.max(1, vw / w), px = (vw / scale) * ((p.v.videoHeight || 720) / scale);
+    p.pc.getSenders().forEach(function (sn) {
+      if (!sn.track || sn.track.kind !== 'video') return;
+      try {
+        var pr = sn.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
+        pr.encodings[0].scaleResolutionDownBy = scale;
+        pr.encodings[0].maxBitrate = Math.round(Math.max(1200000, Math.min(8000000, px * 5)));
+        pr.degradationPreference = 'maintain-framerate';
+        sn.setParameters(pr).catch(function () {});
+      } catch (er) {}
+    });
+  }
   function openPop(v) {
     var stream = null;
     try { stream = (v.captureStream || v.mozCaptureStream).call(v); } catch (e) {}
@@ -128,17 +144,12 @@ if (!W.__raphtorPip) {
         pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () {
           pc.getSenders().forEach(function (sn) {
             if (!sn.track || sn.track.kind !== 'video') return;
-            try {
-              var pr = sn.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
-              pr.encodings[0].scaleResolutionDownBy = Math.max(1, (v.videoWidth || 1280) / 1280);
-              pr.encodings[0].maxBitrate = 6000000;
-              pr.degradationPreference = 'maintain-resolution';
-              sn.setParameters(pr).catch(function () {});
-            } catch (er) {}
           });
+          encode(p);
           post({ t: 'offer', sdp: o.sdp });
         }); }).catch(function () {});
       } else if (m.t === 'answer' && p.pc) { p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(function () {}); }
+      else if (m.t === 'size') { p.size = { w: Number(m.w) || 640, h: Number(m.h) || 360 }; encode(p); }
       else if (m.t === 'ice' && p.pc && m.c) { p.pc.addIceCandidate(m.c).catch(function () {}); }
       else if (m.t === 'cmd') {
         var x = m.x;

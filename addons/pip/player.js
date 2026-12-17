@@ -71,3 +71,10 @@ document.addEventListener('keydown', function (e) {
 function hov(on) { document.body.classList.toggle('hover', on); }
 if (window.raphtorPopup) window.raphtorPopup.onHover(hov);
 else { document.addEventListener('mouseenter', function () { hov(true); }); document.addEventListener('mousemove', function () { hov(true); }); document.addEventListener('mouseleave', function () { hov(false); }); }
+
+// Groesse an die Seite melden (die Uebertragung passt sich an die Fenstergroesse an) und Ziehflaechen nach dem Vergroessern neu setzen
+function reportSize() { send({ t: 'size', w: Math.round(window.innerWidth * (window.devicePixelRatio || 1)), h: Math.round(window.innerHeight * (window.devicePixelRatio || 1)) }); }
+function refreshDrag() { ['drag', 'tdrag'].forEach(function (id) { var e = $(id); e.style.webkitAppRegion = 'no-drag'; requestAnimationFrame(function () { requestAnimationFrame(function () { e.style.webkitAppRegion = ''; }); }); }); }
+var rsT = 0;
+window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(function () { reportSize(); refreshDrag(); }, 150); });
+setTimeout(reportSize, 500);
