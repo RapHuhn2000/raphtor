@@ -860,6 +860,27 @@ function uniqueName(dir, name) {
   while (fs.existsSync(path.join(dir, n))) n = `${base} (${i++})${ext}`;
   return n;
 }
+// Heimnetz-Abfragen fuer Add-Ons: nur private Adressen (10.x, 172.16-31.x, 192.168.x, 169.254.x, 127.x, 100.64/10, IPv6 lokal)
+const isPrivateIp = (ip) => {
+  if (net.isIPv4(ip)) { const [a, b] = ip.split('.').map(Number); return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 100 && b >= 64 && b <= 127); }
+  if (net.isIPv6(ip)) { const x = ip.toLowerCase(); return x === '::1' || x.startsWith('fc') || x.startsWith('fd') || x.startsWith('fe80'); }
+  return false;
+};
+const LAN_HEADERS = new Set(['content-type', 'accept', 'sid', 'x-ftl-sid', 'authorization']);
+async function lanFetch(href, opts) {
+  let u; try { u = new URL(String(href)); } catch (er) { throw new Error('Ungültige Adresse'); }
+  if (!/^https?:$/.test(u.protocol) || u.username || u.password) throw new Error('Nur http(s)-Adressen ohne Anmeldedaten');
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  let ips; try { ips = net.isIP(host) ? [host] : (await require('dns').promises.lookup(host, { all: true })).map((x) => x.address); } catch (er) { throw new Error('Adresse nicht gefunden'); }
+  if (!ips.length || !ips.every(isPrivateIp)) throw new Error('Nur Geräte im Heimnetz erlaubt');
+  const o = opts && typeof opts === 'object' ? opts : {};
+  const method = ['GET', 'POST', 'DELETE'].includes(String(o.method || 'GET').toUpperCase()) ? String(o.method || 'GET').toUpperCase() : 'GET';
+  const headers = {}; if (o.headers && typeof o.headers === 'object') for (const [k, v] of Object.entries(o.headers)) if (LAN_HEADERS.has(k.toLowerCase())) headers[k] = String(v).slice(0, 500);
+  const body = method === 'GET' || o.body == null ? undefined : String(o.body).slice(0, 100000);
+  const r = await fetch(u.href, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 2097152) throw new Error('Antwort zu groß');
+  return { status: r.status, text: buf.toString('utf8') };
+}
 function setupSession() {
   ses = session.fromPartition(IS_PRIVATE ? 'private' : 'persist:main');
   ses.setUserAgent(app.userAgentFallback, ACCEPT_LANG);
@@ -2096,6 +2117,7 @@ function setupIpc() {
         const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 2097152) throw new Error('Antwort zu groß');
         return { status: r.status, text: buf.toString('utf8') };
       }
+      case 'lan.fetch': { if (!has('lan')) throw new Error('Recht fehlt'); return lanFetch(a[0], a[1]); }
       case 'bookmarks.list': if (!has('bookmarks')) throw new Error('Recht fehlt'); return bookmarks.slice(0, 5000).map((b) => ({ title: b.title, url: b.url }));
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));

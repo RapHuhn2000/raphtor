@@ -1,0 +1,16 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { min-height: 100vh; background: #121218; color: #ececf4; font: 14px "Segoe UI", system-ui, sans-serif; }
+h1 { margin: 0; font-size: 22px; font-weight: 600; } h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #b9b3d6; letter-spacing: .03em; text-transform: uppercase; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 22px 24px 40px; }
+.card { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); border-radius: 14px; padding: 16px 18px; }
+input, select, button, textarea { font: inherit; color: #fff; background: #23203a; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 7px 11px; outline: 0; }
+input:focus, select:focus, textarea:focus { border-color: var(--raphtor-accent, #7c5cff); }
+button { cursor: pointer; } button:hover:not(:disabled) { background: #2f2a4d; } button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--raphtor-accent, #7c5cff); border-color: var(--raphtor-accent, #7c5cff); }
+.muted { color: #8c88a8; } .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+header { margin-bottom: 8px; } .sp { flex: 1; } label { display: inline-flex; gap: 6px; align-items: center; color: #c9c5df; } .card { margin: 14px 0; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 14px; } .grid small { color: #8c88a8; display: block; } .grid b { font-size: 20px; display: block; margin-top: 3px; } .mono { font-family: Consolas, monospace; }
+.form { display: grid; gap: 10px; } .form label { display: grid; gap: 5px; } .log { color: #ffb3c0; min-height: 1.2em; white-space: pre-wrap; }
+.dev { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid rgba(255,255,255,.08); } .dev:first-child { border-top: 0; } .dev b { font-weight: 600; } .dev small { color: #8c88a8; grid-column: 1; } .dev button { grid-row: 1 / 3; grid-column: 2; align-self: center; }
+#flasher { flex: 1; min-width: 240px; }

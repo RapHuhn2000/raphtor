@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Pixel-Kamera</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="bar">
+  <h1>Pixel-Kamera</h1>
+  <button id="start" class="primary" type="button">Kamera starten</button>
+  <label>Stil <select id="mode">
+    <option value="ascii">ASCII (Text)</option><option value="asciic">ASCII farbig</option><option value="mosaic">Pixel-Mosaik</option>
+    <option value="thermal">Wärmebild</option><option value="comic">Comic</option><option value="edge">Kanten</option><option value="matrix">Matrix</option></select></label>
+  <label>Feinheit <input id="res" type="range" min="24" max="160" value="90"></label>
+  <label>Kontrast <input id="con" type="range" min="50" max="200" value="110"></label>
+  <label><input id="mirror" type="checkbox" checked> Spiegeln</label>
+  <span class="sp"></span>
+  <button id="snap" type="button" disabled>Schnappschuss</button>
+  <span id="info" class="muted"></span>
+</header>
+<main><canvas id="out"></canvas><p id="msg" class="muted">Drück auf „Kamera starten“. Raphtor fragt dich vorher, ob die Kamera benutzt werden darf.</p></main>
+<video id="v" autoplay playsinline muted hidden></video>
+<script src="app.js"></script></body></html>

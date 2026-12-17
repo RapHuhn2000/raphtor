@@ -258,6 +258,7 @@ function makeAddonApi(id) {
     tabs: { list: () => call('tabs.list'), activate: (tabId) => call('tabs.activate', Number(tabId)) },
     notify: (title, body) => call('notify', String(title), String(body || '')),
     net: { fetch: (url) => call('net.fetch', String(url)) },
+    lan: { fetch: (url, opts) => call('lan.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
     clipboard: { write: (t) => call('clipboard.write', String(t)) },
   };
 }

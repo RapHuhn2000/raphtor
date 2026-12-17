@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fabrik Koop</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1117;font-family:system-ui,"Segoe UI",sans-serif;color:#e8edf3;user-select:none}
+canvas{display:block}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);border-radius:8px;padding:6px 10px;transition:background .15s,transform .1s}
+button:hover{background:rgba(255,255,255,.16)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default}
+input{font:inherit;color:#fff;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 10px;outline:none}
+input:focus{border-color:#f2b61c}
+.panel{background:rgba(14,19,27,.84);border:1px solid rgba(255,255,255,.09);border-radius:12px;backdrop-filter:blur(6px);box-shadow:0 6px 24px rgba(0,0,0,.35)}
+[hidden]{display:none!important}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,rgba(242,182,28,.18),transparent 60%),rgba(8,12,18,.55);z-index:50}
+.mcard{width:min(440px,calc(100vw - 32px));padding:28px}
+.mcard h1{margin:0 0 4px;font-size:34px;letter-spacing:.5px}
+.mcard h1 span{color:#f2b61c}
+.sub{margin:0 0 20px;opacity:.75;line-height:1.4}
+.mcard label{display:block;font-size:13px;opacity:.85;margin-bottom:14px}
+.mcard label input{display:block;width:100%;margin-top:5px}
+.big{width:100%;padding:12px;font-size:17px;font-weight:600;background:#f2b61c;color:#1a1300;border:none}
+.big:hover{background:#ffc93a}
+.sep{text-align:center;opacity:.55;font-size:13px;margin:18px 0 10px}
+.row{display:flex;gap:8px;margin-top:8px}
+.row input{flex:1;text-transform:uppercase;letter-spacing:3px;font-weight:700}
+#menuMsg{margin-top:12px;font-size:13px;min-height:18px;color:#ffb3a7}
+#saveInfo{font-size:12px;opacity:.7;margin-top:6px}
+#top{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:8px 14px;z-index:10;white-space:nowrap}
+.stat{font-size:20px;font-weight:700}
+.stat small{font-size:12px;font-weight:500;opacity:.7;margin-left:4px}
+.stat.money b{color:#7ee081}.stat.rp b{color:#8fc7ff}
+#room{position:fixed;top:12px;right:12px;padding:10px 12px;font-size:13px;z-index:10;min-width:180px}
+#room .code{font-size:20px;font-weight:800;letter-spacing:3px;color:#f2b61c}
+#room .pl{display:flex;align-items:center;gap:6px;margin-top:4px}
+#room .dot{width:10px;height:10px;border-radius:50%}
+#quests{position:fixed;top:12px;left:12px;width:270px;padding:12px;z-index:10;font-size:13px}
+#quests h3{margin:0 0 8px;font-size:14px;opacity:.8;text-transform:uppercase;letter-spacing:1px}
+.q{margin-bottom:8px}
+.q .bar{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-top:4px}
+.q .bar i{display:block;height:100%;background:linear-gradient(90deg,#f2b61c,#ffd76a)}
+.q.next{opacity:.45}
+.q .rw{float:right;color:#7ee081;font-weight:600}
+#hotbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:8px;z-index:10}
+#toolopts{position:fixed;bottom:128px;left:50%;transform:translateX(-50%);padding:6px 8px;z-index:10;display:flex;gap:5px;flex-wrap:wrap;width:max-content;max-width:min(900px,calc(100vw - 24px));justify-content:center;font-size:12px}
+#toolopts button{font-size:12px;padding:3px 8px}
+#toolopts button.on,.tab.on{background:#f2b61c;color:#1a1300;border-color:#f2b61c}
+.tab{font-size:15px;font-weight:600}
+.slot{position:relative;width:64px;height:74px;border-radius:9px;background:rgba(255,255,255,.05);border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:11px;text-align:center;line-height:1.15}
+.slot:hover{background:rgba(255,255,255,.12)}
+.slot .ic{font-size:24px}
+.slot .k{position:absolute;top:3px;left:6px;font-size:10px;opacity:.6}
+.slot .pr{color:#7ee081;font-weight:600}
+.slot.poor .pr{color:#ff8a7a}
+.slot.on{border-color:#f2b61c;background:rgba(242,182,28,.16)}
+.slot.lock{opacity:.35;filter:grayscale(1)}
+#info{position:fixed;right:12px;top:150px;width:290px;padding:14px;z-index:10;font-size:13px}
+#info h3{margin:0 0 6px;font-size:17px}
+#info .st{margin:4px 0 8px}
+#info .pbar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin:6px 0}
+#info .pbar i{display:block;height:100%;background:#4fb3ff}
+#info .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#info .rec{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
+#info .rec button{font-size:12px;padding:4px 7px}
+#info .rec button.on{background:#f2b61c;color:#1a1300;border-color:#f2b61c}
+#info .inv{opacity:.85;font-size:12px}
+.upbtn{background:rgba(126,224,129,.18);border-color:rgba(126,224,129,.5)}
+.rmbtn{background:rgba(255,100,90,.15);border-color:rgba(255,100,90,.45)}
+#tip{position:fixed;pointer-events:none;padding:6px 9px;font-size:12px;z-index:20;max-width:260px;white-space:pre-line}
+#toasts{position:fixed;top:70px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:30;pointer-events:none}
+.toast{padding:8px 14px;font-size:14px;animation:tin .25s ease-out;transition:opacity .4s}
+.toast.err{border-color:rgba(255,100,90,.6)}
+.toast.good{border-color:rgba(126,224,129,.6)}
+@keyframes tin{from{opacity:0;transform:translateY(-10px)}}
+#chatlog{position:fixed;left:12px;bottom:130px;width:340px;font-size:13px;z-index:10;pointer-events:none;display:flex;flex-direction:column;gap:3px}
+#chatlog div{background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px;transition:opacity 1s}
+#chatIn{position:fixed;left:12px;bottom:110px;width:340px;z-index:15}
+.hintbar{position:fixed;bottom:106px;left:50%;transform:translateX(-50%);font-size:12px;opacity:.7;z-index:9;pointer-events:none;text-shadow:0 1px 3px #000;white-space:nowrap}
+.ovl{position:fixed;inset:0;background:rgba(5,8,12,.72);z-index:40;display:flex;align-items:center;justify-content:center}
+#treeBox,#bookBox{width:min(1290px,calc(100vw - 24px));height:min(900px,calc(100vh - 24px));display:flex;flex-direction:column}
+#treeHead{display:flex;align-items:center;gap:16px;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+#treeHead h2{margin:0;font-size:20px;flex:1}
+#treeScroll{flex:1;overflow:auto;position:relative}
+#treeArea{position:relative;width:1110px;height:830px}
+#treeArea svg{position:absolute;inset:0}
+.node{position:absolute;width:132px;height:82px;border-radius:10px;padding:7px 8px;font-size:11.5px;line-height:1.25;border:2px solid #3b4452;background:#1b222c;cursor:default;transition:transform .12s}
+.node b{display:block;font-size:13px;margin-bottom:2px}
+.node .c{position:absolute;bottom:5px;right:8px;font-weight:700;color:#8fc7ff}
+.node.owned{border-color:#46c35a;background:#16301d}
+.node.owned .c{color:#7ee081}
+.node.avail{border-color:#f2b61c;cursor:pointer;background:#2c2614}
+.node.avail:hover{transform:scale(1.05)}
+.node.poor{border-color:#7a6a3a;cursor:pointer}
+.node.locked{opacity:.4}
+#bookBox{width:min(900px,calc(100vw - 24px))}
+#bookBody{flex:1;overflow:auto;padding:6px 18px 18px}
+#bookBody h3{margin:16px 0 6px;font-size:15px;opacity:.85}
+.rcp{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.04);margin-bottom:5px;font-size:13px;flex-wrap:wrap}
+.rcp.lock{opacity:.45}
+.rcp .arr{opacity:.6}
+.rcp .meta{margin-left:auto;font-size:12px;opacity:.8;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:5px;background:rgba(0,0,0,.3);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.chip i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.rcp .lk{font-size:11px;color:#f2b61c;width:100%}
+#help .panel{width:min(620px,calc(100vw - 32px));padding:22px;line-height:1.5;font-size:14px;max-height:calc(100vh - 32px);overflow:auto}
+#help h2{margin-top:0}
+#help kbd{background:#2a323e;border-radius:4px;padding:1px 6px;font-size:12px;border:1px solid #445}
+#win .panel{padding:30px;text-align:center;max-width:460px}
+#win h1{font-size:40px;margin:0 0 8px;color:#f2b61c}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <div class="mcard panel">
+    <h1>⚙️ Fabrik <span>Koop</span></h1>
+    <p class="sub">Baut zu zweit eine Industrie auf – vom ersten Bohrer bis zur Roboterfabrik. Erforscht den Skill-Baum, optimiert eure Fließbänder und lasst das Geld fließen.</p>
+    <label>Dein Name<input id="inName" maxlength="14" placeholder="z. B. Tim"></label>
+    <button id="btnHost" class="big">▶ Spiel starten (als Host)</button>
+    <div id="saveInfo"></div>
+    <div class="row"><button id="btnNew" style="flex:1;font-size:13px">Neues Spiel (Spielstand löschen)</button></div>
+    <div class="sep">— oder dem Spiel deines Kollegen beitreten —</div>
+    <div class="row"><input id="inCode" placeholder="CODE" maxlength="5"><button id="btnJoin">Beitreten</button></div>
+    <div id="menuMsg"></div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="top" class="panel">
+    <div class="stat money">💰 <b id="vMoney">0</b><small id="vMRate"></small></div>
+    <div class="stat rp">🔬 <b id="vRp">0</b><small id="vRRate"></small></div>
+    <div id="vMkt" class="stat" style="font-size:13px;font-weight:600;color:#ffd76a" title="Marktnachfrage: dieses Item bringt gerade mehr Geld"></div>
+    <button id="btnTree">🌳 Forschung <small>(T)</small></button>
+    <button id="btnBook">📖 Rezepte <small>(B)</small></button>
+    <button id="btnHelp">❔ Hilfe</button>
+  </div>
+  <div id="room" class="panel"></div>
+  <div id="quests" class="panel"></div>
+  <div id="info" class="panel" hidden></div>
+  <div class="hintbar" id="hint"></div>
+  <div id="hotbar" class="panel"></div>
+  <div id="toolopts" class="panel" hidden></div>
+  <div id="chatlog"></div>
+  <input id="chatIn" maxlength="120" placeholder="Nachricht… (Enter senden, Esc abbrechen)" hidden>
+</div>
+<div id="tip" class="panel" hidden></div>
+<div id="toasts"></div>
+
+<div id="tree" class="ovl" hidden>
+  <div id="treeBox" class="panel">
+    <div id="treeHead"><h2 style="display:flex;gap:8px"><button id="tabRes" class="tab on">🌳 Forschung</button><button id="tabPat" class="tab">🏛️ Patente &amp; Prestige</button></h2><div class="stat rp" id="treeCur"></div><button id="btnTreeClose">Schließen (Esc)</button></div>
+    <div id="patInfo" hidden style="padding:12px 18px;font-size:13px;line-height:1.55;border-bottom:1px solid rgba(255,255,255,.08)">
+      <b style="font-size:15px">🏛️ Firma neu gründen (Prestige)</b><br>
+      Ihr startet auf einer <b>neuen Karte</b> von vorn – Gebäude, Geld, Forschung und Skills gehen verloren. Dafür bekommt ihr <b>Patente</b>: Jedes Patent gibt dauerhaft <b>+5% Verkaufswert &amp; Forschung</b> und kann unten in starke Dauer-Boni investiert werden. Patente bleiben für immer.<br>
+      <span id="patStats" style="opacity:.85"></span><br>
+      <button id="btnPrest" class="big" style="width:auto;margin-top:8px;padding:8px 16px"></button> <span id="patNext" style="opacity:.7;font-size:12px;margin-left:8px"></span>
+    </div>
+    <div id="treeScroll"><div id="treeArea"></div></div>
+  </div>
+</div>
+
+<div id="book" class="ovl" hidden>
+  <div id="bookBox" class="panel" style="height:min(860px,calc(100vh - 24px));display:flex;flex-direction:column">
+    <div id="treeHead"><h2>📖 Rezeptbuch</h2><button id="btnBookClose">Schließen (Esc)</button></div>
+    <div id="bookBody"></div>
+  </div>
+</div>
+
+<div id="help" class="ovl" hidden>
+  <div class="panel">
+    <h2>❔ So wird gespielt</h2>
+    <p><b>Ziel:</b> Baut eine Produktionskette auf. Rohstoffe werden abgebaut, auf Förderbändern transportiert, verarbeitet und im <b>Hauptquartier</b> (Mitte) verkauft. Das <b>Labor</b> verwandelt Items in Forschungspunkte für den Skill-Baum.</p>
+    <p><b>Erster Schritt:</b> Bohrer <kbd>2</kbd> auf graues Eisenerz → Förderband <kbd>1</kbd> zum Hauptquartier ziehen. Danach einen Schmelzofen dazwischen bauen – Platten sind viermal so viel wert!</p>
+    <p><b>Steuerung</b><br>
+    <kbd>Linksklick</kbd> bauen / Gebäude auswählen · <kbd>ziehen</kbd> Bänder legen<br>
+    <kbd>Rechtsklick</kbd> abreißen (volle Erstattung) · <kbd>X</kbd> Abrissmodus<br>
+    <kbd>R</kbd> drehen · <kbd>F</kbd> Pipette (Typ, Rezept &amp; Filter übernehmen) · <kbd>1</kbd>–<kbd>0</kbd> Gebäude wählen<br>
+    <kbd>WASD</kbd> bewegen · <kbd>Q</kbd>/<kbd>E</kbd> oder rechts ziehen: Kamera drehen · <kbd>Mausrad</kbd> Zoom · mittlere Taste ziehen: verschieben<br>
+    <kbd>T</kbd> Forschung · <kbd>B</kbd> Rezeptbuch ·<kbd>Enter</kbd> Chat · <kbd>Esc</kbd> abbrechen · <kbd>H</kbd> diese Hilfe</p>
+    <p><b>Mehr Möglichkeiten:</b> 📈 <b>Marktnachfrage</b> (oben) – ein Item bringt zeitweise doppelt so viel. 🎛️ <b>Sortierer</b> trennen gemischte Bänder, 📦 <b>Lagerkisten</b> puffern. 🏛️ <b>Prestige</b> (Forschung → Patente): Firma neu gründen und dauerhafte Boni kaufen.</p>
+    <p><b>Tipps:</b> Der weiße Pfeil zeigt die Ausgabe-Richtung einer Maschine. Maschinen nehmen von allen Seiten Material an. Ein Klick auf eine Maschine öffnet Upgrades &amp; Rezepte. Bänder sind schnell überlastet – erforscht Bandtempo oder baut parallele Linien.</p>
+    <p><b>Koop:</b> Der Host startet das Spiel und schickt den <b>Raum-Code</b> (oben rechts). Der Kollege öffnet dieselbe Datei und tritt mit dem Code bei. Beide bauen in derselben Fabrik, Geld &amp; Forschung werden geteilt. Gespeichert wird automatisch beim Host (inkl. Offline-Fortschritt bis 1 Std.).</p>
+    <button id="btnHelpClose" class="big">Los geht's!</button>
+  </div>
+</div>
+
+<div id="win" class="ovl" hidden>
+  <div class="panel"><h1>🏆 Sieg!</h1><p id="winTxt"></p><button id="btnWin" class="big">Weiterbauen</button></div>
+</div>
+
+<script src="three-min.js"></script>
+<script src="peerjs-min.js"></script>
+<script src="fabrik.js"></script>
+</body>
+</html>

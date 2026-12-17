@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Pi-hole-Armaturenbrett</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+  <header class="row"><h1>Pi-hole-Armaturenbrett</h1><span id="chip" class="chip">–</span><span class="sp"></span>
+    <button id="toggle" type="button" hidden>Blocker 5 Min. pausieren</button><button id="gear" type="button" title="Einstellungen">⚙ Einstellungen</button></header>
+
+  <section id="setup" class="card" hidden>
+    <h2>Verbindung</h2>
+    <p class="muted">Gib die Adresse deines Pi-holes im Heimnetz ein. Raphtor fragt nur diese Adresse ab und nur, wenn sie im Heimnetz liegt (z. B. 192.168.x.x, pi.hole).</p>
+    <div class="form">
+      <label>Adresse <input id="url" placeholder="http://192.168.1.2" autocomplete="off"></label>
+      <label>Passwort (Pi-hole 6) oder API-Token (Pi-hole 5) <input id="pw" type="password" placeholder="leer lassen, wenn keins gesetzt ist" autocomplete="off"></label>
+      <label class="chk"><input id="remember" type="checkbox" checked> Anmeldedaten in diesem Add-On merken (ungeschützt in deinem Raphtor-Profil)</label>
+      <div class="row"><button id="save" class="primary" type="button">Verbinden</button><span id="err" class="err"></span></div>
+    </div>
+  </section>
+
+  <section id="dash" hidden>
+    <div id="tiles" class="tiles"></div>
+    <div class="card"><h2>Letzte 24 Stunden</h2><canvas id="cv"></canvas><div class="legend"><span class="l1">Erlaubt</span><span class="l2">Geblockt</span></div></div>
+    <div class="three">
+      <div class="card"><h2>Top geblockte Domains</h2><div id="topb"></div></div>
+      <div class="card"><h2>Top erlaubte Domains</h2><div id="topp"></div></div>
+      <div class="card"><h2>Top Geräte</h2><div id="topc"></div></div>
+    </div>
+    <p id="upd" class="muted"></p>
+  </section>
+</div><script src="app.js"></script></body></html>

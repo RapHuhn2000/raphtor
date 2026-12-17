@@ -1,0 +1,10 @@
+{
+  "id": "pixelkamera",
+  "type": "page",
+  "name": "Pixel-Kamera",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Deine Webcam als ASCII-Kunst, Pixel-Mosaik, Wärmebild, Comic oder Kanten-Look. Mit Schnappschuss als Bild. Das Video bleibt auf deinem Rechner, der Browser fragt vorher nach der Kamera.",
+  "page": "index.html",
+  "minVersion": "0.3.27"
+}

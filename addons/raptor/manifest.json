@@ -1,0 +1,12 @@
+{
+  "id": "raptor",
+  "type": "pagescript",
+  "name": "Raptor-Maskottchen",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Dein Raptor läuft ab und zu über den unteren Seitenrand, reagiert auf geschlossene Tabs und lässt sich anklicken. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen.",
+  "script": "raptor.js",
+  "permissions": ["tabs"],
+  "matches": ["*"],
+  "minVersion": "0.3.27"
+}

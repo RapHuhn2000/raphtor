@@ -1,6 +1,123 @@
 {
  "addons": [
   {
+   "id": "espinfo",
+   "type": "page",
+   "name": "ESP-Helfer",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Erkennt vor dem Flashen, welcher ESP (ESP32, S2, S3, C3, ESP8266) am Port hängt, liest die MAC-Adresse und merkt sich pro Gerät Name und Firmware-Notiz. Gibt den Port danach für deine Flasher-Seite frei.",
+   "minVersion": "0.3.33",
+   "permissions": [
+    "serial"
+   ],
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "5677f0cc2ae98f35feb86301531345c128f38bb9ed5a05149864f11d24aa68f5"
+    },
+    {
+     "path": "index.html",
+     "sha256": "2b49b6582c2ea915bc3ec34edadd920193e136bd0d26e95074c973a44e90e206"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "75b90a48145668b17ce95a08097f47b21af979700909d6a09e56d5567cc826f2"
+    },
+    {
+     "path": "style.css",
+     "sha256": "87cc368c716f869643f7062bc01e021f348a6f145ea8a0af9b554c4044d45b3e"
+    }
+   ]
+  },
+  {
+   "id": "minispiele",
+   "type": "page",
+   "name": "Minispiele",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Zwei Spiele für die Pause: Raptor Run (springen, ducken, Highscore) und Fabrik Koop (gemeinsam eine Fabrik bauen, Mehrspieler per Raumcode über den PeerJS-Server).",
+   "minVersion": "0.3.34",
+   "permissions": [
+    "network"
+   ],
+   "hosts": [
+    "0.peerjs.com"
+   ],
+   "files": [
+    {
+     "path": "fabrik.html",
+     "sha256": "d2a0f7963652544d1a783229591c2c2639131d9e97ce8e4b2814060995c690de"
+    },
+    {
+     "path": "fabrik.js",
+     "sha256": "9550610a8821b18320ec5930ba8bc02d36e6aa24fcbd9913d05ae8c87cd869a6"
+    },
+    {
+     "path": "index.html",
+     "sha256": "73821045a9610e5140265a67e6a438edf09b80fcb22b60720f0e6879a3dc25a5"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "22b0f64962f239d738bfe98eb1eba8fe56024a2abcf2152f5307d801a057da44"
+    },
+    {
+     "path": "menu.js",
+     "sha256": "f569b7937995a773db06571c412ccf7274d5efab368e6ee9ee8da7a26d9a7658"
+    },
+    {
+     "path": "peerjs-min.js",
+     "sha256": "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5"
+    },
+    {
+     "path": "raptor-run.html",
+     "sha256": "0e71cb953689e1c74c716fb6f4afdeef7ca3aaaed38458fa28f120192a902ff2"
+    },
+    {
+     "path": "raptor-run.js",
+     "sha256": "2253a484a92db0b84d2a29ff870afa21aecdd9defc426ffa2f0f766803b85d29"
+    },
+    {
+     "path": "style.css",
+     "sha256": "9a40b4638daba8073a1531e01fa11fa709d48fd6cf0189b0354aa66d538e8e83"
+    },
+    {
+     "path": "three-min.js",
+     "sha256": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+    }
+   ]
+  },
+  {
+   "id": "pihole",
+   "type": "page",
+   "name": "Pi-hole-Armaturenbrett",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Statistik deines Pi-holes im Heimnetz: Anfragen, geblockte Domains, Verlauf der letzten 24 Stunden, Top-Listen und Blocker pausieren. Fragt nur die Adresse ab, die du eingibst (Pi-hole 5 und 6).",
+   "minVersion": "0.3.34",
+   "permissions": [
+    "lan"
+   ],
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "343e7333bd6d17c7c9344a745f2cb7493a8be080816e7e50291014705272b6df"
+    },
+    {
+     "path": "index.html",
+     "sha256": "2964ffa953ac8a1006e29e43132c13a93c3f49d3be588281d92a961c25e81b2c"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "8ef3327e807e7dd62d3e63678b174999ce43e4ca54828d8d3afff4e35cfe0938"
+    },
+    {
+     "path": "style.css",
+     "sha256": "390e77bd8f0ed7333bfca4d63489d93575cd2361594131be1f1e5198f42d15e7"
+    }
+   ]
+  },
+  {
    "id": "pip",
    "type": "pagescript",
    "name": "Bild in Bild",
@@ -35,6 +152,120 @@
     {
      "path": "vol.js",
      "sha256": "b0c2873a2db9cb590a64114ac88d232b403ee17a7d9c632279407c00049ff6a7"
+    }
+   ]
+  },
+  {
+   "id": "pixelkamera",
+   "type": "page",
+   "name": "Pixel-Kamera",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Deine Webcam als ASCII-Kunst, Pixel-Mosaik, Wärmebild, Comic oder Kanten-Look. Mit Schnappschuss als Bild. Das Video bleibt auf deinem Rechner, der Browser fragt vorher nach der Kamera.",
+   "minVersion": "0.3.27",
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "e2108e0e7f35abf51d30007ef594d078f4d0f221f9b6382eef82807d38a8fec0"
+    },
+    {
+     "path": "index.html",
+     "sha256": "63f5c59d08c3482eeff797ade12a6fed147d1af65f1123e93cd071c68b12248e"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "12c577cee65846f083733afc0e00692ef8f06ffeee996f7f4538ab85d28a7c91"
+    },
+    {
+     "path": "style.css",
+     "sha256": "ca236a139d729f1f9bef9d4362485ac53ced8b7b71274ac073402d68cd07ba21"
+    }
+   ]
+  },
+  {
+   "id": "raptor",
+   "type": "pagescript",
+   "name": "Raptor-Maskottchen",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Dein Raptor läuft ab und zu über den unteren Seitenrand, reagiert auf geschlossene Tabs und lässt sich anklicken. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen.",
+   "minVersion": "0.3.27",
+   "permissions": [
+    "tabs"
+   ],
+   "matches": [
+    "*"
+   ],
+   "files": [
+    {
+     "path": "manifest.json",
+     "sha256": "428563400a1a0512488b71175e703f4d7f200c5c18886ef8cd02c27de3194138"
+    },
+    {
+     "path": "raptor.js",
+     "sha256": "ae4cf1ad7d8a05c455319449061ff1acc2ab6ef9ebc8b6c86ec6b37ab81a9d6b"
+    }
+   ]
+  },
+  {
+   "id": "rueckblick",
+   "type": "page",
+   "name": "Dein Jahr in Raphtor",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Rückblick aus deinem Verlauf: Lieblingsseiten, deine Uhrzeiten und Wochentage, aktivster Tag, längste Sitzung und ein Surf-Typ. Alles bleibt auf deinem Rechner.",
+   "minVersion": "0.3.27",
+   "permissions": [
+    "history"
+   ],
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "9fa42443745e9eed628efe1d7110d1a3d05d957c2ff3b6bd9dcea32812694fdc"
+    },
+    {
+     "path": "index.html",
+     "sha256": "425f00ae05766eb452522651e119b867002d8010c672fc6274fcb320a31530ec"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "f8e4380ba76f8ae22dd5859a0a6b97060ef08840860f779ca81325f17386aa9d"
+    },
+    {
+     "path": "style.css",
+     "sha256": "3a83e6a4b0ded7b735283187277cbf68c454f887f303a7e871934f52cc1aa98e"
+    }
+   ]
+  },
+  {
+   "id": "sensorwand",
+   "type": "page",
+   "name": "Sensor-Wand",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Messwert-Kacheln für Bastler: Werte aus einem seriellen Gerät (ESP32, Arduino) oder einer Adresse im Heimnetz (JSON), mit Verlaufslinie, Grenzwerten und Benachrichtigung bei Alarm.",
+   "minVersion": "0.3.34",
+   "permissions": [
+    "serial",
+    "lan",
+    "notifications"
+   ],
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "1bbea9db39d0500ea91fe4281c2785b0aa8e690e3bccf59ccc7e9c9b120320b3"
+    },
+    {
+     "path": "index.html",
+     "sha256": "1f912f302caec3e64f15b529b9dcc7c3ac4a6403286c4978f837d055ff01669c"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "b73dc42c50d7a104601539d2fcd51745adb66f8af8362404f17d1f497fd78b83"
+    },
+    {
+     "path": "style.css",
+     "sha256": "d63de466e5f21bd6de7f438749d44c8f1b98b409e85f8b0585b3b5d7c7b8c07d"
     }
    ]
   },

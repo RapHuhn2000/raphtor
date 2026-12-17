@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Sensor-Wand</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+  <header class="row"><h1>Sensor-Wand</h1><span id="state" class="chip">Seriell: aus</span><span class="sp"></span>
+    <label>Baud <input id="baud" type="number" value="115200" min="50" max="4000000" list="bauds"></label>
+    <datalist id="bauds"><option value="9600"><option value="19200"><option value="57600"><option value="115200"><option value="230400"></datalist>
+    <button id="conn" type="button">Gerät verbinden</button><button id="add" class="primary" type="button">+ Kachel</button></header>
+  <p id="hint" class="muted" hidden>Noch keine Kacheln. Mit „+ Kachel“ legst du einen Messwert an, z. B. aus einer seriellen Zeile wie <code>temp: 23.5</code> oder aus einer JSON-Adresse im Heimnetz.</p>
+  <main id="grid"></main>
+  <dialog id="dlg"><form id="form" method="dialog">
+    <h2 id="dt">Kachel</h2>
+    <label>Name <input id="f-name" required maxlength="30" autocomplete="off"></label>
+    <div class="two"><label>Einheit <input id="f-unit" maxlength="8" placeholder="°C" autocomplete="off"></label><label>Nachkommastellen <input id="f-dec" type="number" min="0" max="4" value="1"></label></div>
+    <label>Quelle <select id="f-src"><option value="serial">Serielles Gerät (Zeile)</option><option value="web">Adresse im Heimnetz (JSON)</option></select></label>
+    <label id="l-key">Wert in der Zeile (Name, z. B. „temp“, oder #2 für die zweite Zahl; leer = erste Zahl) <input id="f-key" autocomplete="off"></label>
+    <div id="l-web" hidden><label>Adresse (z. B. http://192.168.1.50/status) <input id="f-url" autocomplete="off"></label>
+      <div class="two"><label>JSON-Pfad (z. B. sensor.temp) <input id="f-path" autocomplete="off"></label><label>Abfrage alle … Sek. <input id="f-int" type="number" min="2" max="3600" value="10"></label></div></div>
+    <div class="two"><label>Alarm unter <input id="f-min" type="number" step="any" placeholder="aus"></label><label>Alarm über <input id="f-max" type="number" step="any" placeholder="aus"></label></div>
+    <p id="ferr" class="err"></p>
+    <div class="row end"><button id="f-del" type="button" hidden>Löschen</button><span class="sp"></span><button id="f-cancel" type="button">Abbrechen</button><button class="primary" type="submit">Speichern</button></div>
+  </form></dialog>
+</div><script src="app.js"></script></body></html>

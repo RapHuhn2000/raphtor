@@ -11,7 +11,7 @@ const SCHEME = 'raphtor-addon';
 const INDEX_URL = 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/addons/index.json';
 const TYPES = ['newtab', 'pagescript', 'page']; // page: eigene Seite (Werkzeug), per "Öffnen" im Tab // newtab: eigene Startseite; pagescript: kleines Skript, das in Webseiten (z. B. Videoseiten) laeuft
 // Rechte, die ein Add-On in der manifest.json anfordern kann (der Nutzer sieht sie vor dem Installieren)
-const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden', serial: 'Auf serielle Anschlüsse (COM-Ports) zugreifen, nur nach deiner Auswahl im Fenster' };
+const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden', lan: 'Mit Geräten in deinem Heimnetz sprechen (z. B. Pi-hole), nur an Adressen, die du eingibst', serial: 'Auf serielle Anschlüsse (COM-Ports) zugreifen, nur nach deiner Auswahl im Fenster' };
 const hostsOf = (m) => (m && Array.isArray(m.hosts) ? m.hosts.filter((p) => typeof p === 'string' && p !== '*' && PATTERN.test(p)).slice(0, 20) : []);
 const permsOf = (m) => (m && Array.isArray(m.permissions) ? [...new Set(m.permissions.filter((p) => Object.prototype.hasOwnProperty.call(PERMS, p)))] : []);
 const PATTERN = /^(\*|(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?)$/i;
@@ -28,6 +28,14 @@ const MAX_FILES = 60;
 const MIME = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json; charset=utf-8', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml', webp: 'image/webp' };
 // Nur eigene Skripte, keine Verbindungen nach aussen (Bilder ausgenommen)
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: http: data:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'";
+
+// Mit dem Recht "network" duerfen Add-On-Seiten zusaetzlich zu den eingetragenen "hosts" Verbindungen aufbauen (z. B. ein Mehrspieler-Server)
+function cspFor(m) {
+  const hosts = permsOf(m).includes('network') && m.type === 'page' ? hostsOf(m) : [];
+  if (!hosts.length) return CSP;
+  const extra = hosts.map((h) => 'https://' + h + ' wss://' + h).join(' ');
+  return CSP.replace("connect-src 'self'", "connect-src 'self' " + extra);
+}
 
 let dir = '', indexUrl = INDEX_URL, fetcher = null, appVersion = '0.0.0';
 
@@ -96,7 +104,7 @@ function handle(request) {
       const tag = '<link rel="stylesheet" href="/__raphtor.css"><script src="/__raphtor.js" data-logo="' + (m.type === 'newtab' ? '1' : '0') + '"></script>';
       const html = body.toString('utf8'); out = Buffer.from(/<\/head>/i.test(html) ? html.replace(/<\/head>/i, tag + '</head>') : tag + html, 'utf8');
     }
-    return new Response(out, { headers: { 'Content-Type': MIME[rel.split('.').pop().toLowerCase()], 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    return new Response(out, { headers: { 'Content-Type': MIME[rel.split('.').pop().toLowerCase()], 'Content-Security-Policy': cspFor(m), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
   } catch (e) { return notFound(); }
 }
 

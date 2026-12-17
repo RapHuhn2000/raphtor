@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>ESP-Helfer</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+  <header class="row"><h1>ESP-Helfer</h1><span class="sp"></span><label>Baud <select id="baud"><option>115200</option><option>74880</option><option>230400</option><option>460800</option><option>9600</option></select></label>
+    <button id="detect" class="primary" type="button">Chip erkennen</button></header>
+  <p class="muted">Schließ den ESP per USB an und drück auf „Chip erkennen“. Der Helfer versetzt ihn kurz in den Programmiermodus, fragt Chip und MAC-Adresse ab und startet ihn danach neu. Der Port wird danach wieder freigegeben, damit du deine Flasher-Seite nutzen kannst.</p>
+
+  <section id="res" class="card" hidden>
+    <h2>Gefunden</h2>
+    <div class="grid"><div><small>Chip</small><b id="chip"></b></div><div><small>MAC-Adresse</small><b id="mac" class="mono"></b></div><div><small>Kennung</small><b id="magic" class="mono"></b></div></div>
+    <div class="form"><label>Name <input id="name" maxlength="40" placeholder="z. B. Pixeluhr Wohnzimmer" autocomplete="off"></label>
+      <label>Firmware / Notiz <input id="fw" maxlength="120" placeholder="z. B. AWTRIX 0.98, geflasht am 17.12." autocomplete="off"></label>
+      <div class="row"><button id="save" type="button">Merken</button><span id="saved" class="muted"></span></div></div>
+  </section>
+  <p id="log" class="log"></p>
+
+  <section class="card"><h2>Meine Geräte</h2><div id="devs"></div><p id="nodev" class="muted">Noch keine Geräte gemerkt.</p></section>
+  <section class="card"><h2>Meine Flasher-Seite</h2><div class="row"><input id="flasher" placeholder="https://… (wird gemerkt)" autocomplete="off"><button id="open" type="button">Öffnen</button></div></section>
+</div><script src="app.js"></script></body></html>

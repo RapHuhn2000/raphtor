@@ -1,0 +1,11 @@
+{
+  "id": "espinfo",
+  "type": "page",
+  "name": "ESP-Helfer",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Erkennt vor dem Flashen, welcher ESP (ESP32, S2, S3, C3, ESP8266) am Port hängt, liest die MAC-Adresse und merkt sich pro Gerät Name und Firmware-Notiz. Gibt den Port danach für deine Flasher-Seite frei.",
+  "page": "index.html",
+  "permissions": ["serial"],
+  "minVersion": "0.3.33"
+}

@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Dein Jahr in Raphtor</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+  <header><h1>Dein Jahr in Raphtor</h1><p id="range" class="muted"></p></header>
+  <div id="empty" class="card" hidden>Im Verlauf ist noch nichts, das ich auswerten kann. Surf ein bisschen und schau später wieder vorbei.</div>
+  <div id="content" hidden>
+    <section class="card type"><div id="emoji"></div><div><h2>Dein Surf-Typ</h2><div id="typ" class="big"></div><p id="typtext" class="muted"></p></div></section>
+    <section class="tiles" id="tiles"></section>
+    <section class="two">
+      <div class="card"><h2>Lieblingsseiten</h2><div id="top"></div></div>
+      <div class="card"><h2>Uhrzeiten</h2><div id="hours" class="bars"></div><div class="axis"><span>0</span><span>6</span><span>12</span><span>18</span><span>24 Uhr</span></div>
+        <h2 style="margin-top:18px">Wochentage</h2><div id="days" class="bars days"></div></div>
+    </section>
+  </div>
+</div><script src="app.js"></script></body></html>

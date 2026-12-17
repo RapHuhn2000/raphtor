@@ -1,0 +1,11 @@
+{
+  "id": "rueckblick",
+  "type": "page",
+  "name": "Dein Jahr in Raphtor",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Rückblick aus deinem Verlauf: Lieblingsseiten, deine Uhrzeiten und Wochentage, aktivster Tag, längste Sitzung und ein Surf-Typ. Alles bleibt auf deinem Rechner.",
+  "page": "index.html",
+  "permissions": ["history"],
+  "minVersion": "0.3.27"
+}
