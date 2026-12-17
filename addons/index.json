@@ -238,6 +238,32 @@
    ]
   },
   {
+   "id": "screenshot",
+   "type": "pagescript",
+   "name": "Screenshot",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Bereich der Seite aufziehen, mit Stift, Pfeil, Rahmen und Text beschriften, kopieren oder speichern. Starten mit Alt+Shift+S oder der Taste Druck.",
+   "minVersion": "0.3.35",
+   "permissions": [
+    "capture",
+    "clipboard"
+   ],
+   "matches": [
+    "*"
+   ],
+   "files": [
+    {
+     "path": "manifest.json",
+     "sha256": "94abcf5423c6462a9d9031698a0f6094cb83530949a2fe05c367a9ad41a41b71"
+    },
+    {
+     "path": "shot.js",
+     "sha256": "f3abec2e2d49ca4f5ddc2c023de6361d8336c26a5f1d87650ac40c12d5826584"
+    }
+   ]
+  },
+  {
    "id": "sensorwand",
    "type": "page",
    "name": "Sensor-Wand",
@@ -323,6 +349,31 @@
     {
      "path": "style.css",
      "sha256": "eb9702fcba2d23b60004fd0ac40fc3acf6c40ebab61b26a7d91231859b360099"
+    }
+   ]
+  },
+  {
+   "id": "zoom",
+   "type": "pagescript",
+   "name": "Zoom mit Mausrad",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Strg + Mausrad vergrößert und verkleinert die Seite wie in Chrome. Strg + 0 setzt den Zoom zurück. Der Wert gilt für die ganze Webseite.",
+   "minVersion": "0.3.35",
+   "permissions": [
+    "zoom"
+   ],
+   "matches": [
+    "*"
+   ],
+   "files": [
+    {
+     "path": "manifest.json",
+     "sha256": "4a8be326a0d6160065d2b2a3cd24f92c04f6153ece723b32046470f19b20ce59"
+    },
+    {
+     "path": "zoom.js",
+     "sha256": "9097a41cd61fe1ce6f3272b74ec468e80bd3a10cb180af868736e0c10fa4e938"
     }
    ]
   }

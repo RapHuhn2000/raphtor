@@ -1,0 +1,12 @@
+{
+  "id": "screenshot",
+  "type": "pagescript",
+  "name": "Screenshot",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Bereich der Seite aufziehen, mit Stift, Pfeil, Rahmen und Text beschriften, kopieren oder speichern. Starten mit Alt+Shift+S oder der Taste Druck.",
+  "script": "shot.js",
+  "permissions": ["capture", "clipboard"],
+  "matches": ["*"],
+  "minVersion": "0.3.35"
+}

@@ -2122,6 +2122,18 @@ function setupIpc() {
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));
       case 'tabs.activate': { if (!has('tabs')) throw new Error('Recht fehlt'); const t = tabs.find((x) => x.id === Number(a[0])); if (!t) return false; activateTab(t.id); return true; }
+      case 'zoom.step': {
+        if (!has('zoom')) throw new Error('Recht fehlt'); if (e.senderFrame !== e.sender.mainFrame) return false;
+        const w = e.sender, d = Number(a[0]); w.setZoomLevel(d === 0 ? 0 : Math.max(-3, Math.min(5, Math.round((w.getZoomLevel() + (d > 0 ? 0.5 : -0.5)) * 2) / 2))); return w.getZoomLevel();
+      }
+      case 'capture.page': {
+        if (!has('capture')) throw new Error('Recht fehlt'); if (e.senderFrame !== e.sender.mainFrame) throw new Error('Nur die Hauptseite');
+        const img = await e.sender.capturePage(); const sz = img.getSize(); return { url: img.toDataURL(), w: sz.width, h: sz.height };
+      }
+      case 'clipboard.image': {
+        if (!has('clipboard')) throw new Error('Recht fehlt'); const u = String(a[0] || ''); if (!/^data:image\/png;base64,/.test(u) || u.length > 40000000) throw new Error('Nur PNG-Bilder');
+        const im = nativeImage.createFromDataURL(u); if (im.isEmpty()) throw new Error('Bild leer'); clipboard.writeImage(im); return true;
+      }
       case 'clipboard.write': if (!has('clipboard')) throw new Error('Recht fehlt'); clipboard.writeText(String(a[0] || '').slice(0, 100000)); return true;
       default: throw new Error('Unbekannte Funktion');
     }

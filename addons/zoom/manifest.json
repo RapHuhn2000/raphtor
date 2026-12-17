@@ -1,0 +1,12 @@
+{
+  "id": "zoom",
+  "type": "pagescript",
+  "name": "Zoom mit Mausrad",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Strg + Mausrad vergrößert und verkleinert die Seite wie in Chrome. Strg + 0 setzt den Zoom zurück. Der Wert gilt für die ganze Webseite.",
+  "script": "zoom.js",
+  "permissions": ["zoom"],
+  "matches": ["*"],
+  "minVersion": "0.3.35"
+}

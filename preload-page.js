@@ -259,7 +259,9 @@ function makeAddonApi(id) {
     notify: (title, body) => call('notify', String(title), String(body || '')),
     net: { fetch: (url) => call('net.fetch', String(url)) },
     lan: { fetch: (url, opts) => call('lan.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
-    clipboard: { write: (t) => call('clipboard.write', String(t)) },
+    clipboard: { write: (t) => call('clipboard.write', String(t)), image: (u) => call('clipboard.image', String(u)) },
+    zoom: { step: (d) => call('zoom.step', Number(d) || 0) },
+    capture: { page: () => call('capture.page') },
   };
 }
 if (location.protocol === 'raphtor-addon:') {
