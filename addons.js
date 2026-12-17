@@ -11,7 +11,7 @@ const SCHEME = 'raphtor-addon';
 const INDEX_URL = 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/addons/index.json';
 const TYPES = ['newtab', 'pagescript', 'page']; // page: eigene Seite (Werkzeug), per "Öffnen" im Tab // newtab: eigene Startseite; pagescript: kleines Skript, das in Webseiten (z. B. Videoseiten) laeuft
 // Rechte, die ein Add-On in der manifest.json anfordern kann (der Nutzer sieht sie vor dem Installieren)
-const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden' };
+const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden', serial: 'Auf serielle Anschlüsse (COM-Ports) zugreifen, nur nach deiner Auswahl im Fenster' };
 const hostsOf = (m) => (m && Array.isArray(m.hosts) ? m.hosts.filter((p) => typeof p === 'string' && p !== '*' && PATTERN.test(p)).slice(0, 20) : []);
 const permsOf = (m) => (m && Array.isArray(m.permissions) ? [...new Set(m.permissions.filter((p) => Object.prototype.hasOwnProperty.call(PERMS, p)))] : []);
 const PATTERN = /^(\*|(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?)$/i;

@@ -891,11 +891,22 @@ function setupSession() {
   });
 
   // Web Serial (z. B. ESP32-Flasher): Auswahlliste der COM-Ports wie in Chrome. Die Auswahl ist die Freigabe; sie gilt bis zum Beenden.
-  const serialOk = (host) => /^https:$|^http:$/.test(host || '');
-  ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && serialOk(new URL(d.origin || 'null:').protocol));
+  // Webseiten (http/https) duerfen fragen; Add-On-Seiten nur mit dem Recht "serial"
+  const serialOrigin = (u) => {
+    try {
+      const p = new URL(u);
+      if (/^https?:$/.test(p.protocol)) return true;
+      if (p.protocol === addons.SCHEME + ':') { const mf = addons.manifest(p.hostname); return !!mf && mf.type === 'page' && addons.permsOf(mf).includes('serial') && grantedOf(p.hostname).includes('serial'); }
+    } catch (e) { /* ungueltig */ }
+    return false;
+  };
+  ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && serialOrigin(d.origin || ''));
   ses.on('select-serial-port', (event, portList, wc, callback) => {
     event.preventDefault();
-    const host = hostOf((wc && wc.getURL()) || '');
+    const from = (wc && wc.getURL()) || '';
+    if (!serialOrigin(from)) { callback(''); return; }
+    const mfA = from.startsWith(addons.SCHEME + ':') ? addons.manifest(hostOf(from)) : null;
+    const host = mfA ? mfA.name : hostOf(from);
     const ports = (portList || []).slice(0, 12);
     const buttons = ports.map((p) => ({ label: ((p.displayName || 'Serielles Gerät') + (p.portName ? ' (' + p.portName + ')' : '')).slice(0, 80), style: 'ghost' }));
     buttons.push({ label: 'Abbrechen', style: 'link' });

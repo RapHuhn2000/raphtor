@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="dark">
+<title>Serieller Monitor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Serieller Monitor</h1>
+  <span id="state" class="state">Nicht verbunden</span>
+  <span id="count" class="count"></span>
+</header>
+
+<section class="bar">
+  <button id="connect" class="primary" type="button">Verbinden</button>
+  <label>Baud <input id="baud" type="number" min="50" max="4000000" value="115200" list="bauds"></label>
+  <datalist id="bauds"><option value="1200"><option value="2400"><option value="4800"><option value="9600"><option value="19200"><option value="38400"><option value="57600"><option value="74880"><option value="115200"><option value="230400"><option value="460800"><option value="921600"></datalist>
+  <label>Daten <select id="bits"><option>8</option><option>7</option></select></label>
+  <label>Parität <select id="parity"><option value="none">keine</option><option value="even">gerade</option><option value="odd">ungerade</option></select></label>
+  <label>Stopp <select id="stop"><option>1</option><option>2</option></select></label>
+  <label><input id="flow" type="checkbox"> Hardware-Flusskontrolle</label>
+  <span class="sp"></span>
+  <button id="dtr" type="button" disabled title="DTR-Leitung umschalten">DTR</button>
+  <button id="rts" type="button" disabled title="RTS-Leitung umschalten">RTS</button>
+  <button id="reset" type="button" disabled title="Reset für ESP32/ESP8266 (DTR/RTS-Impuls)">Reset (ESP)</button>
+</section>
+
+<section class="bar">
+  <label><input id="ts" type="checkbox" checked> Zeitstempel</label>
+  <label><input id="auto" type="checkbox" checked> Automatisch scrollen</label>
+  <label><input id="hex" type="checkbox"> Hex-Ansicht</label>
+  <label><input id="plot" type="checkbox"> Plotter</label>
+  <input id="filter" type="search" placeholder="Filter (nur Zeilen mit …)" autocomplete="off">
+  <span class="sp"></span>
+  <button id="pause" type="button">Pause</button>
+  <button id="clear" type="button">Löschen</button>
+  <button id="save" type="button">Als Datei speichern</button>
+</section>
+
+<main>
+  <div id="out" tabindex="0"><div id="live" class="ln rx"></div></div>
+  <div id="plotwrap" hidden><canvas id="cv"></canvas><div id="legend"></div></div>
+</main>
+
+<section class="send">
+  <input id="msg" placeholder="Text senden (Enter), Pfeil hoch = letzter Befehl" autocomplete="off" disabled>
+  <select id="eol" title="Zeilenende"><option value="">ohne Zeilenende</option><option value="\n" selected>\n (LF)</option><option value="\r">\r (CR)</option><option value="\r\n">\r\n (CRLF)</option></select>
+  <label><input id="hexsend" type="checkbox"> Hex senden</label>
+  <button id="sendbtn" class="primary" type="button" disabled>Senden</button>
+</section>
+<script src="app.js"></script>
+</body>
+</html>

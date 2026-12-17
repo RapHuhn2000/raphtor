@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: #121218; color: #ececf4; font: 13px "Segoe UI", system-ui, sans-serif; }
+header { display: flex; align-items: center; gap: 14px; padding: 12px 18px 4px; }
+h1 { margin: 0; font-size: 18px; font-weight: 600; }
+.state { padding: 3px 10px; border-radius: 999px; background: #2a2540; color: #b9b3d6; font-size: 12px; }
+.state.on { background: #1f4d36; color: #9be7bd; }
+.state.err { background: #5a2430; color: #ffb3c0; }
+.count { color: #8c88a8; font-size: 12px; }
+.bar, .send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 6px 18px; }
+.sp { flex: 1; }
+label { display: inline-flex; align-items: center; gap: 6px; color: #c9c5df; }
+input, select, button { font: inherit; color: #fff; background: #23203a; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; padding: 6px 10px; outline: 0; }
+input[type=number] { width: 100px; }
+input[type=checkbox] { padding: 0; accent-color: #7c5cff; }
+input:focus, select:focus { border-color: #7c5cff; }
+button { cursor: pointer; } button:hover:not(:disabled) { background: #2f2a4d; }
+button:disabled, input:disabled { opacity: .45; cursor: default; }
+button.primary { background: #7c5cff; border-color: #7c5cff; }
+button.active { background: #1f4d36; border-color: #2f8f62; }
+main { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 6px 18px; }
+#out { flex: 1; min-width: 0; overflow: auto; background: #0c0c11; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px 10px; font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; }
+.ln { white-space: pre-wrap; word-break: break-all; }
+.ln.tx { color: #8fd0ff; } .ln.sys { color: #a99bff; font-style: italic; }
+.ts { color: #6f6b8c; margin-right: 10px; }
+#plotwrap { flex: 1; min-width: 0; display: flex; flex-direction: column; background: #0c0c11; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 8px; }
+#cv { flex: 1; width: 100%; min-height: 0; }
+#legend { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px; font-size: 12px; }
+#legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+.send { padding-bottom: 14px; } #msg { flex: 1; min-width: 200px; font-family: Consolas, monospace; }
