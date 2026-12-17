@@ -35,7 +35,7 @@ window.addEventListener('message', function (e) {
   if (m.t === 'offer') {
     pc = new RTCPeerConnection({ iceServers: [] });
     pc.onicecandidate = function (ev) { if (ev.candidate) send({ t: 'ice', c: ev.candidate.toJSON() }); };
-    pc.ontrack = function (ev) { v.srcObject = ev.streams[0] || new MediaStream([ev.track]); v.play().catch(function () {}); $('msg').style.display = 'none'; };
+    pc.ontrack = function (ev) { try { ev.receiver.playoutDelayHint = 0; ev.receiver.jitterBufferTarget = 0; } catch (er) {} v.srcObject = ev.streams[0] || new MediaStream([ev.track]); v.play().catch(function () {}); $('msg').style.display = 'none'; };
     pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }).then(function () { return pc.createAnswer(); })
       .then(function (a) { return pc.setLocalDescription(a).then(function () { send({ t: 'answer', sdp: a.sdp }); }); })
       .catch(function () { $('msg').textContent = 'Verbindung fehlgeschlagen'; });
@@ -73,7 +73,26 @@ document.addEventListener('mousemove', function () { hov(true); });
 document.addEventListener('mouseleave', function () { hov(false); });
 window.addEventListener('blur', function () { /* Fokus verloren: Leiste bleibt vom Mauszeiger abhaengig */ });
 
-// Verschieben macht der Browser selbst (CSS-Ziehbereich). Falls das Fenster durch Doppelklick auf die Ziehflaeche maximiert wird: zurueck auf Startgroesse unten rechts
+// Fenster von ueberall im Bild verschieben (ausser auf Reglern/Knoepfen); die Groesse wird dabei festgehalten
+(function () {
+  var d = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0 || e.target.closest('button,input')) return;
+    d = { x: e.screenX, y: e.screenY, wx: window.screenX, wy: window.screenY, w: window.outerWidth, h: window.outerHeight, iw: window.innerWidth, ih: window.innerHeight, moved: false };
+    try { document.body.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  document.addEventListener('pointermove', function (e) {
+    if (!d) return;
+    var dx = e.screenX - d.x, dy = e.screenY - d.y;
+    if (!d.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+    d.moved = true;
+    window.moveTo(d.wx + dx, d.wy + dy);
+    if (window.outerWidth !== d.w || window.outerHeight !== d.h) window.resizeTo(d.iw, d.ih);   // Electron setzt hier die Innengroesse
+  });
+  var end = function () { d = null; };
+  document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+})();
+// Falls das Fenster doch riesig wird (z. B. Maximieren): zurueck auf Startgroesse unten rechts
 window.addEventListener('resize', function () {
   if (window.innerWidth > screen.availWidth * 0.7 && window.innerHeight > screen.availHeight * 0.7) {
     try { window.resizeTo(480, 270); window.moveTo(screen.availLeft + screen.availWidth - 504, screen.availTop + screen.availHeight - 294); } catch (e) {}

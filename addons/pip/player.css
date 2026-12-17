@@ -1,8 +1,8 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;font:11px "Segoe UI",sans-serif;color:#fff;user-select:none}
-video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;-webkit-app-region:drag}
-#msg{-webkit-app-region:drag;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#888}
 #top,#bar{position:absolute;left:0;right:0;opacity:0;transition:opacity .15s;z-index:5}
-#top{top:0;height:30px;display:flex;justify-content:flex-end;-webkit-app-region:drag;background:linear-gradient(#0009,#0000)}
+#top{top:0;height:30px;display:flex;justify-content:flex-end;background:linear-gradient(#0009,#0000)}
 #bar{bottom:0;padding:14px 8px 4px;background:linear-gradient(#0000,#000a)}
 body.hover #top,body.hover #bar{opacity:1}
 .row{display:flex;align-items:center;height:24px}

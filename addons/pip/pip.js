@@ -120,13 +120,19 @@ if (!W.__raphtorPip) {
         pc.getSenders().forEach(function (sn) {
           if (sn.track && sn.track.kind === 'video') { try { sn.track.contentHint = 'motion'; } catch (er) {} }
         });
+        // Hardware-freundlicher Codec zuerst (H.264), das ruckelt weniger als reine Software-Kodierung
+        try {
+          var caps = RTCRtpSender.getCapabilities('video'), pref = caps.codecs.filter(function (c) { return /h264/i.test(c.mimeType); }).concat(caps.codecs.filter(function (c) { return !/h264/i.test(c.mimeType); }));
+          pc.getTransceivers().forEach(function (tr) { if (tr.sender.track && tr.sender.track.kind === 'video' && tr.setCodecPreferences) tr.setCodecPreferences(pref); });
+        } catch (er) {}
         pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () {
           pc.getSenders().forEach(function (sn) {
             if (!sn.track || sn.track.kind !== 'video') return;
             try {
               var pr = sn.getParameters(); if (!pr.encodings || !pr.encodings.length) pr.encodings = [{}];
-              pr.encodings[0].scaleResolutionDownBy = Math.max(1, (v.videoWidth || 1280) / 720);
-              pr.encodings[0].maxBitrate = 1500000; pr.encodings[0].maxFramerate = 30;
+              pr.encodings[0].scaleResolutionDownBy = Math.max(1, (v.videoWidth || 1280) / 1280);
+              pr.encodings[0].maxBitrate = 6000000;
+              pr.degradationPreference = 'maintain-resolution';
               sn.setParameters(pr).catch(function () {});
             } catch (er) {}
           });
