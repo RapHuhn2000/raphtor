@@ -65,6 +65,8 @@ function Get-ExePath {
 function Start-Install {
   $script:t0 = Get-Date
   $a = '/S'
+  # Update: --updated sagt dem Installer, dass er nur ersetzt. Dann bleiben Desktop-Verknuepfung (samt Position), Startmenue und Taskleisten-Kennung unberuehrt.
+  if ($script:mode -eq 'update') { $a = '/S --updated' }
   if ($script:mode -eq 'new') { $a = '/S /currentuser /D=' + $script:dir }   # /D muss als Letztes stehen
   Log ('Installer: ' + $a)
   try { $script:proc = Start-Process -FilePath $Setup -ArgumentList $a -PassThru; [void]$script:proc.Handle } catch { Show-Error $_.Exception.Message; return }
