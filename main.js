@@ -870,7 +870,7 @@ function setupSession() {
   setTimeout(autoUpdateAddons, 20000); setInterval(autoUpdateAddons, 6 * 3600 * 1000);
   try { ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-page.js') }); } catch (e) { /* alte Version */ }
 
-  const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
+  const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock', 'serial'];
   ses.setPermissionRequestHandler((_wc, permission, cb, details) => {
     useCtx(ctxOfWC(_wc));
     if (SILENT_OK.includes(permission)) { cb(true); return; }
@@ -888,6 +888,21 @@ function setupSession() {
     }
     const kinds = permKinds(permission, details || {});
     return kinds.length > 0 && kinds.every((k) => p[k] === 'allow');
+  });
+
+  // Web Serial (z. B. ESP32-Flasher): Auswahlliste der COM-Ports wie in Chrome. Die Auswahl ist die Freigabe; sie gilt bis zum Beenden.
+  const serialOk = (host) => /^https:$|^http:$/.test(host || '');
+  ses.setDevicePermissionHandler((d) => d.deviceType === 'serial' && serialOk(new URL(d.origin || 'null:').protocol));
+  ses.on('select-serial-port', (event, portList, wc, callback) => {
+    event.preventDefault();
+    const host = hostOf((wc && wc.getURL()) || '');
+    const ports = (portList || []).slice(0, 12);
+    const buttons = ports.map((p) => ({ label: ((p.displayName || 'Serielles Gerät') + (p.portName ? ' (' + p.portName + ')' : '')).slice(0, 80), style: 'ghost' }));
+    buttons.push({ label: 'Abbrechen', style: 'link' });
+    fancyDialog({ title: 'Serieller Anschluss', kicker: 'Serieller Anschluss', heading: (host || 'Diese Seite') + ' möchte sich mit einem seriellen Anschluss verbinden',
+      text: ports.length ? 'Wähle das Gerät aus:' : 'Es wurde kein Gerät gefunden. Gerät anschließen und es noch einmal versuchen.',
+      hint: 'Die Seite kann dann Daten mit dem Gerät austauschen.', buttons })
+      .then((i) => callback(i >= 0 && i < ports.length ? ports[i].portId : '')).catch(() => callback(''));
   });
 
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*', 'ws://*/*', 'wss://*/*'] }, async (details, callback) => {
@@ -1911,7 +1926,7 @@ async function makeShortcut(where) {
     const lnk = path.join(dir, name + '.lnk');
     const ok = shell.writeShortcutLink(lnk, 'create', {
       target: process.execPath, args, cwd: path.dirname(process.execPath),
-      description: desc, icon, iconIndex: 0, appUserModelId: 'de.raphtor.app',
+      description: desc, icon, iconIndex: 0, appUserModelId: app.isPackaged ? 'de.raphtor.app' : 'de.raphtor.app.entwicklung',
     });
     if (!ok) { dialog.showMessageBox(win, { type: 'error', message: 'Die Verknüpfung konnte nicht erstellt werden.', buttons: ['OK'] }); return; }
     if (where === 'desktop') dialog.showMessageBox(win, { type: 'info', message: 'Verknüpfung „' + name + '“ auf dem Desktop erstellt.', buttons: ['OK'] });

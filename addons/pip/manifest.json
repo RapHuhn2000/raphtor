@@ -2,7 +2,7 @@
   "id": "pip",
   "type": "pagescript",
   "name": "Bild in Bild",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "RapHuhn2000",
   "description": "Videos von YouTube, Twitch & Co. im flüssigen Bild-in-Bild-Fenster weiterschauen (Knopf am Video oder Alt+P). Unter dem Fenster erscheint bei Hover eine Lautstärke-Leiste. Beim Schließen wird das Video pausiert.",
   "minVersion": "0.3.25",

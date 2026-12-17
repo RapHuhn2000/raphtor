@@ -113,17 +113,27 @@ if (!W.__raphtorPip) {
     try { if (d.win && !d.win.closed) d.win.close(); } catch (e) {}
   }
 
+  // Gilt fuer jedes Bild in Bild (unser Knopf, Alt+P, der PiP-Knopf der Seite): Leiste oeffnen, Steuerung setzen
+  function onEnter(v) {
+    if (active === v && dock) return;
+    active = v; setHandlers(v); openDock(v);
+    // Manche Seiten setzen ihre eigenen Handler nach: kurz danach erneut setzen
+    setTimeout(function () { if (active === v) setHandlers(v); }, 1500);
+  }
+  // Fenster geschlossen (X oder zurueck zum Tab): Video anhalten, Leiste weg, Tab nach vorne
+  function onLeave(v) {
+    if (active !== v) return;
+    active = null; try { v.pause(); } catch (e) {} clearHandlers(); closeDock(); toOrigin();
+  }
+  D.addEventListener('enterpictureinpicture', function (e) { if (e.target && e.target.tagName === 'VIDEO') onEnter(e.target); }, true);
+  D.addEventListener('leavepictureinpicture', function (e) { if (e.target && e.target.tagName === 'VIDEO') onLeave(e.target); }, true);
+  if (D.pictureInPictureElement) onEnter(D.pictureInPictureElement);
+
   function toggle(v) {
     if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
     try {
       v.disablePictureInPicture = false; v.removeAttribute('disablepictureinpicture');
-      v.requestPictureInPicture().then(function () {
-        active = v; setHandlers(v); openDock(v);
-        // Fenster geschlossen (X oder zurueck zum Tab): Video anhalten, Leiste weg, Tab nach vorne
-        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); closeDock(); toOrigin(); }, { once: true });
-        // Manche Seiten setzen ihre eigenen Handler nach: kurz danach erneut setzen
-        setTimeout(function () { if (active === v) setHandlers(v); }, 1500);
-      }).catch(function (e) { console.debug('[Bild in Bild]', e && e.message); });
+      v.requestPictureInPicture().catch(function (e) { console.debug('[Bild in Bild]', e && e.message); });
     } catch (e) { console.debug('[Bild in Bild]', e && e.message); }
   }
 }
