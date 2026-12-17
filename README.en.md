@@ -34,7 +34,7 @@ Raphtor is a browser for Windows: dark, tidy and shipping with what you would no
 <li>⋮ → Add-Ons → Installieren</li>
 </ul>
 </td>
-<td width="58%"><img src="docs/speeddial.webp" alt="Speed Dial"></td>
+<td width="58%"><img src="docs/speeddial.png" alt="Speed Dial"></td>
 </tr>
 <tr>
 <td width="58%"><img src="docs/dunkel.webp" alt="Darkened web page"></td>

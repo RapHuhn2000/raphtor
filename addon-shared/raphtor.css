@@ -1,6 +1,6 @@
 /* Wird von Raphtor in jede Add-On-Seite (Startseite, Seite) eingefuegt. Add-Ons koennen die Variablen nutzen:
    --raphtor-c1, --raphtor-c2 (Hintergrund-Verlauf), --raphtor-accent, --raphtor-deep, und html[data-design] / html[data-anim]. */
-#raphtor-logo { position: fixed; top: 14px; left: 16px; width: 46px; height: 46px; z-index: 2147483000; overflow: visible; display: block; transition: transform .15s; }
+#raphtor-logo { position: fixed; top: 12px; left: 18px; width: 64px; height: 64px; z-index: 2147483000; overflow: visible; display: block; transition: transform .15s; }
 #raphtor-logo[role="link"] { cursor: pointer; outline: 0; }
 #raphtor-logo[role="link"]:hover, #raphtor-logo[role="link"]:focus-visible { transform: scale(1.1); }
 #raphtor-logo .lg-ring { fill: color-mix(in srgb, var(--raphtor-accent, #7c5cff) 38%, #1e1b18); }

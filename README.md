@@ -34,7 +34,7 @@ Raphtor ist ein Browser für Windows: dunkel, aufgeräumt und mit allem an Bord,
 <li>⋮ → Add-Ons → Installieren</li>
 </ul>
 </td>
-<td width="58%"><img src="docs/speeddial.webp" alt="Speed Dial"></td>
+<td width="58%"><img src="docs/speeddial.png" alt="Speed Dial"></td>
 </tr>
 <tr>
 <td width="58%"><img src="docs/dunkel.webp" alt="Abgedunkelte Webseite"></td>
