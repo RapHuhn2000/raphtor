@@ -50,12 +50,28 @@ app.commandLine.appendSwitch('accept-lang', ACCEPT_LANG);
 // ------------------------------------------------------------------ Einstellungen
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
-  accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
+  accent: '#7c5cff', startBg: 'violet', design: 'violet', animations: true, clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [], addonScripts: [], addonPerms: {}, addonAutoUpdate: true,
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
-const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'] };
+const THEMES = { violet: ['#3b2a7a', '#1a1530'], blue: ['#1d4a8a', '#0e1a2e'], green: ['#1f6a4f', '#0c1f1a'], sunset: ['#8a3a5a', '#1e1226'], black: ['#2a2a2a', '#050505'],
+  kamin: ['#7a3418', '#2a1410'], tee: ['#4a5a2c', '#231c12'], sofa: ['#7a2a3e', '#240f18'], huette: ['#2c5a3c', '#0f1c15'], kupfer: ['#8a4a26', '#2a170e'], pflaume: ['#5a3a6e', '#1c1226'] };
+// Designs: Name, Akzentfarbe, dunkelste Flaeche (Fensterhintergrund). Die uebrigen Farben stehen in ui/style.css ([data-design=...]).
+const DESIGNS = {
+  violet: { name: 'Raphtor Violett (bisher)', accent: '#7c5cff', deep: '#101014' },
+  kamin: { name: 'Kaminfeuer – Glut und Orange', accent: '#ff9a3c', deep: '#1a0e0b' },
+  tee: { name: 'Teestube – Honig und Moosgrün', accent: '#8fbf7a', deep: '#1b1610' },
+  sofa: { name: 'Weinrotes Sofa – Beere und Gold', accent: '#f2b45a', deep: '#1f0c14' },
+  huette: { name: 'Waldhütte – Tannengrün und Lampenlicht', accent: '#f0a04b', deep: '#101a15' },
+  kupfer: { name: 'Kupferlampe – Terrakotta und Glanz', accent: '#e9855a', deep: '#1e120b' },
+  pflaume: { name: 'Pflaume und Honig – Abendstimmung', accent: '#ffc857', deep: '#17101e' },
+};
+const designDeep = () => (DESIGNS[settings.design] || DESIGNS.violet).deep;
+// Klick auf das Logo der Startseite oeffnet diese Adresse (in den Einstellungen aus- und umschaltbar)
+const LOGO_URL_DEFAULT = 'https://hub.raphuhn2000.de/';
+const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length <= 300;
+const logoTarget = () => (settings.logoLink === false ? '' : (isHttpUrl(settings.logoUrl) ? settings.logoUrl : LOGO_URL_DEFAULT));
 let settings = { ...DEFAULTS };
 function loadSettings() {
   const saved = store.read('settings.json', IS_PRIVATE ? store.read('settings.json', null, BASE_DIR) : null);
@@ -168,7 +184,7 @@ function doPush() {
   const a = activeTab();
   ui.webContents.send('state', {
     active: activeId, blockedTotal: blocker.state.total, pageBlocked: a ? a.pageBlocked || 0 : 0, pageStripped: a ? a.pageStripped || 0 : 0, piholeOnline: blocker.state.online, providerLabel: blocker.label(),
-    blockEnabled: settings.blockEnabled, isPrivate: IS_PRIVATE, profile: PROFILE, accent: settings.accent,
+    blockEnabled: settings.blockEnabled, isPrivate: IS_PRIVATE, profile: PROFILE, accent: settings.accent, design: settings.design, animations: settings.animations !== false,
     showBar: settings.showBookmarksBar, bookmarks: settings.showBookmarksBar ? bookmarks : [],
     bookmarked: !!(a && bookmarks.some((b) => b.url === a.url)), findOpen, find: a ? a.find || null : null, darkOffer: a && a.darkOffer ? a.darkOffer.label : null,
     dlActive: downloads.some((d) => d.state === 'progressing'),
@@ -474,8 +490,8 @@ function createView(tab, given) {
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; push(); });
   wc.on('did-fail-load', (_e, code, desc, u, isMain) => {
     if (isMain && code !== -3 && code !== -20) {
-      const html = `<meta charset=utf-8><body style="background:#16161c;color:#e8e8ee;font:15px Segoe UI;padding:12vh 10vw"><h2>Seite nicht erreichbar</h2><p>${String(u).replace(/[<&]/g, '')}</p><p style="color:#9a9aa8">${desc} (${code})</p>`;
-      wc.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+      // Fehlerseite mit Minispiel (Raptor-Snake); die Seite liest Adresse und Grund aus der Abfrage
+      wc.loadURL(pageUrl('offline.html', '?u=' + encodeURIComponent(String(u)) + '&d=' + encodeURIComponent(desc + ' (' + code + ')')));
     }
   });
   wc.on('context-menu', (_e, p) => {
@@ -1192,7 +1208,7 @@ function listProfiles() {
   try { return fs.readdirSync(path.join(BASE_DIR, 'Profiles'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name); } catch (e) { return []; }
 }
 function openPrompt() {
-  const w = new BrowserWindow({ width: 400, height: 220, title: 'Neues Profil', backgroundColor: '#16161c', resizable: false, minimizable: false, autoHideMenuBar: true,
+  const w = new BrowserWindow({ width: 400, height: 220, title: 'Neues Profil', icon: ICON, backgroundColor: '#16161c', resizable: false, minimizable: false, autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload-settings.js'), contextIsolation: true, sandbox: true } });
   w.removeMenu();
   w.loadFile(path.join(__dirname, 'settings', 'prompt.html'));
@@ -2008,6 +2024,11 @@ function setupIpc() {
   ipcMain.on('bm-toggle', toggleBookmark);
   ipcMain.on('bm-open', (_e, id) => { const b = bookmarks.find((x) => x.id === id); const w = wcActive(); if (b && w) w.loadURL(b.url); });
   // Symbol fuer eine Kachel im Start-Add-On: wie auf der eingebauten Startseite, sonst das beim Besuch gemerkte
+  ipcMain.handle('addon-theme', (e) => {
+    if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
+    const d = DESIGNS[settings.design] || DESIGNS.violet;
+    return { bg: THEMES[settings.design] || THEMES.violet, accent: d.accent, deep: d.deep, design: settings.design, anim: settings.animations !== false, logoUrl: logoTarget(), showLogo: settings.logoShow !== false };
+  });
   ipcMain.handle('addon-icon', async (e, url) => {
     if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
     return (await tileIcon(String(url || ''))) || faviconFor(String(url || ''));
@@ -2181,7 +2202,7 @@ function setupIpc() {
       case 'update:check': checkUpdate(true); return true;
       case 'update:download': startUpdateDownload(); return true;
       case 'update:install': return installUpdate();
-      case 'theme': return { bg: THEMES[settings.startBg] || THEMES.violet, accent: settings.accent };
+      case 'theme': return { bg: THEMES[settings.startBg] || THEMES.violet, accent: settings.accent, design: settings.startBg, anim: settings.animations !== false, logoUrl: logoTarget(), logo: settings.logoShow !== false };
       default: throw new Error('Unbekannt');
     }
   });
@@ -2189,7 +2210,7 @@ function setupIpc() {
   // Einstellungen (Einstellungs-Tab und Profil-Fenster)
   const getPrefs = () => ({
     blockProvider: settings.blockProvider, piholeIp: settings.piholeIp, blockEnabled: settings.blockEnabled, accent: settings.accent,
-    startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
+    startBg: settings.startBg, themes: Object.keys(THEMES), design: settings.design, designs: DESIGNS, animations: settings.animations !== false, logoLink: settings.logoLink !== false, logoShow: settings.logoShow !== false, logoUrl: isHttpUrl(settings.logoUrl) ? settings.logoUrl : LOGO_URL_DEFAULT, clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
     sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, bgTabs: settings.bgTabs !== false, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
     warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, addonAutoUpdate: settings.addonAutoUpdate !== false, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false,
@@ -2201,6 +2222,15 @@ function setupIpc() {
     if (typeof s.blockEnabled === 'boolean') settings.blockEnabled = s.blockEnabled;
     if (typeof s.accent === 'string' && /^#[0-9a-f]{6}$/i.test(s.accent)) settings.accent = s.accent;
     if (THEMES[s.startBg]) settings.startBg = s.startBg;
+    if (DESIGNS[s.design] && s.design !== settings.design) {
+      settings.design = s.design;
+      const dn = DESIGNS[s.design], deep = IS_PRIVATE ? '#1d1030' : dn.deep;
+      for (const w of BaseWindow.getAllWindows()) { try { w.setBackgroundColor(deep); w.setTitleBarOverlay({ color: deep, symbolColor: '#e8e8ee', height: 40 }); } catch (e) { /* Fenster schon zu */ } }
+    }
+    if (typeof s.animations === 'boolean') settings.animations = s.animations;
+    if (typeof s.logoLink === 'boolean') settings.logoLink = s.logoLink;
+    if (typeof s.logoShow === 'boolean') { settings.logoShow = s.logoShow; reloadStartTabs(); }
+    if (typeof s.logoUrl === 'string') { const lu = s.logoUrl.trim(); if (lu === '') settings.logoUrl = ''; else if (isHttpUrl(lu)) settings.logoUrl = lu; }
     if (typeof s.clearCookiesOnExit === 'boolean') settings.clearCookiesOnExit = s.clearCookiesOnExit;
     if (typeof s.warnUnsafe === 'boolean') settings.warnUnsafe = s.warnUnsafe;
     if (typeof s.restoreSession === 'boolean') settings.restoreSession = s.restoreSession;
@@ -2240,7 +2270,7 @@ function setupIpc() {
 // ------------------------------------------------------------------ Fenster erzeugen
 function createWindow(o = {}) {
   const c = newCtx(); ctxs.push(c);
-  const bg = IS_PRIVATE ? '#1d1030' : '#101014';
+  const bg = IS_PRIVATE ? '#1d1030' : designDeep();
   const w = new BaseWindow({
     width: o.width || 1360, height: o.height || 860, ...(Number.isFinite(o.x) && Number.isFinite(o.y) ? { x: Math.round(o.x), y: Math.round(o.y) } : {}),
     minWidth: 640, minHeight: 420, title: IS_PRIVATE ? 'Raphtor – Privat' : (PROFILE ? `Raphtor – ${PROFILE}` : 'Raphtor'),

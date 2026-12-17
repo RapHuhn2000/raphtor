@@ -31,10 +31,18 @@
 
   <div class="card">
     <h3>Aussehen</h3>
-    <div class="two">
+    <label class="l" for="design">Design</label>
+    <select id="design"></select>
+    <div class="hint">Ein Design färbt Tabs, Leisten, Menüs und die Startseite ein und setzt Akzentfarbe und Startseiten-Hintergrund passend. Beides kannst du danach noch einzeln ändern.</div>
+    <div class="chk"><input type="checkbox" id="anim"><label for="anim">Kleine Animationen (Tabs, Menüs, Startseite, Lampenschein). Wird automatisch ausgelassen, wenn Windows „Animationen" abgeschaltet hat.</label></div>
+    <div class="chk"><input type="checkbox" id="logoshow"><label for="logoshow">Raptor-Logo auf der Startseite anzeigen</label></div>
+    <div class="chk"><input type="checkbox" id="logolink"><label for="logolink">Klick auf das Logo der Startseite öffnet diese Adresse:</label></div>
+    <input type="text" id="logourl" placeholder="https://…" autocomplete="off" style="margin-top:6px">
+    <div class="hint">Muss mit http:// oder https:// beginnen. Leer lassen setzt die Standard-Adresse zurück.</div>
+    <div class="two" style="margin-top:14px">
       <div><label class="l" for="accent">Akzentfarbe</label><input type="color" id="accent"></div>
       <div><label class="l" for="bg">Hintergrund der Startseite</label>
-        <select id="bg"><option value="violet">Violett</option><option value="blue">Blau</option><option value="green">Grün</option><option value="sunset">Abendrot</option><option value="black">Schwarz</option></select></div>
+        <select id="bg"><option value="violet">Violett</option><option value="blue">Blau</option><option value="green">Grün</option><option value="sunset">Abendrot</option><option value="black">Schwarz</option><option value="kamin">Kaminfeuer</option><option value="tee">Teestube</option><option value="sofa">Weinrot</option><option value="huette">Waldhütte</option><option value="kupfer">Kupfer</option><option value="pflaume">Pflaume</option></select></div>
     </div>
   </div>
 
@@ -131,6 +139,9 @@
   $('prov').addEventListener('change', sync);
   app.call('settings:get').then(function (s) {
     $('prov').value = s.blockProvider; $('ip').value = s.piholeIp; $('on').checked = s.blockEnabled; $('accent').value = s.accent;
+    designs = s.designs || {};
+    Object.keys(designs).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = designs[k].name; $('design').appendChild(o); });
+    $('design').value = s.design || 'violet'; $('anim').checked = s.animations !== false; $('logoshow').checked = s.logoShow !== false; $('logolink').checked = s.logoLink !== false; $('logourl').value = s.logoUrl;
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
     $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('bgtabs').value = s.bgTabs ? '1' : '0'; $('addonupd').value = s.addonAutoUpdate === false ? '0' : '1'; $('upd').value = s.updateUrl;
     $('ver').textContent = 'Installierte Version: ' + s.version; sync();
@@ -150,7 +161,11 @@
       });
     });
   });
-  var defDir = '', offHosts = [];
+  var defDir = '', offHosts = [], designs = {};
+  $('design').addEventListener('change', function () {
+    var d = designs[$('design').value]; if (!d) return;
+    $('accent').value = d.accent; $('bg').value = $('design').value;
+  });
   function renderOff() {
     var box = $('offlist'); box.textContent = '';
     if (!offHosts.length) { var e = document.createElement('div'); e.className = 'hint'; e.textContent = 'Keine – der Werbeblocker gilt überall.'; box.appendChild(e); return; }
@@ -198,7 +213,7 @@
   });
   $('save').addEventListener('click', function () {
     app.call('settings:save', {
-      blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value,
+      blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value, design: $('design').value, animations: $('anim').checked, logoShow: $('logoshow').checked, logoLink: $('logolink').checked, logoUrl: $('logourl').value.trim(),
       clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').value !== '0', startHome: $('restore').value === '2', bgTabs: $('bgtabs').value === '1', addonAutoUpdate: $('addonupd').value === '1',
       sleepMinutes: parseInt($('sleep').value, 10) || 0, updateUrl: $('upd').value.trim(),
       spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, searchSuggest: $('sugg').checked, filterLists: $('filt').checked, stripTracking: $('strip').checked, autoUpdate: $('autoupd').checked,

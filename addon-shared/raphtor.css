@@ -1,0 +1,37 @@
+/* Wird von Raphtor in jede Add-On-Seite (Startseite, Seite) eingefuegt. Add-Ons koennen die Variablen nutzen:
+   --raphtor-c1, --raphtor-c2 (Hintergrund-Verlauf), --raphtor-accent, --raphtor-deep, und html[data-design] / html[data-anim]. */
+#raphtor-logo { position: fixed; top: 14px; left: 16px; width: 46px; height: 46px; z-index: 2147483000; overflow: visible; display: block; transition: transform .15s; }
+#raphtor-logo[role="link"] { cursor: pointer; outline: 0; }
+#raphtor-logo[role="link"]:hover, #raphtor-logo[role="link"]:focus-visible { transform: scale(1.1); }
+#raphtor-logo .lg-ring { fill: color-mix(in srgb, var(--raphtor-accent, #7c5cff) 38%, #1e1b18); }
+#raphtor-logo .lg-s { fill: color-mix(in srgb, var(--raphtor-accent, #7c5cff) 82%, #c8553d); transform-box: fill-box; transform-origin: 50% 100%; }
+#raphtor-logo .lg-head { fill: #f6ebd9; }
+#raphtor-logo .lg-mouth, #raphtor-logo .lg-brow { fill: none; stroke: #5b3a29; stroke-width: 3; stroke-linecap: round; }
+#raphtor-logo .lg-brow { stroke-width: 3.5; }
+#raphtor-logo .lg-eye circle { fill: color-mix(in srgb, var(--raphtor-accent, #7c5cff) 55%, #f2c14e); }
+#raphtor-logo .lg-eye ellipse { fill: #5b3a29; }
+#raphtor-logo .lg-eye, #raphtor-logo .lg-brow { transform-box: fill-box; transform-origin: center; }
+@keyframes rtbob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes rtblink { 0%, 90%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.08); } }
+@keyframes rtsway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-anim="off"]) #raphtor-logo .lg-bob { animation: rtbob 4.2s ease-in-out infinite; }
+  html:not([data-anim="off"]) #raphtor-logo .lg-eye { animation: rtblink 6s infinite; }
+  html:not([data-anim="off"]) #raphtor-logo .lg-s { animation: rtsway 3.4s ease-in-out infinite; }
+  html:not([data-anim="off"]) #raphtor-logo .s2 { animation-delay: -.7s; } html:not([data-anim="off"]) #raphtor-logo .s3 { animation-delay: -1.4s; } html:not([data-anim="off"]) #raphtor-logo .s4 { animation-delay: -2.1s; }
+}
+
+  /* Design-Hintergrund: drei grosse, weiche Farbflecken treiben langsam umher */
+  #raphtor-blobs { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+  #raphtor-blobs i { position: absolute; border-radius: 50%; filter: blur(110px); opacity: .17; will-change: transform; }
+  #raphtor-blobs .b1 { width: 46vmax; height: 46vmax; background: var(--raphtor-accent); top: -22vmax; left: -12vmax; }
+  #raphtor-blobs .b2 { width: 38vmax; height: 38vmax; background: color-mix(in srgb, var(--raphtor-accent) 45%, #fff); right: -16vmax; top: 18vh; opacity: .11; }
+  #raphtor-blobs .b3 { width: 34vmax; height: 34vmax; background: color-mix(in srgb, var(--raphtor-c1) 70%, var(--raphtor-accent)); bottom: -18vmax; left: 22vw; opacity: .2; }
+  @keyframes rbl1 { 50% { transform: translate(14vmax, 10vmax) scale(1.15); } }
+  @keyframes rbl2 { 50% { transform: translate(-12vmax, -8vmax) scale(.9); } }
+  @keyframes rbl3 { 50% { transform: translate(10vmax, -12vmax) scale(1.1); } }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-anim="off"]) #raphtor-blobs .b1 { animation: rbl1 22s ease-in-out infinite; }
+    html:not([data-anim="off"]) #raphtor-blobs .b2 { animation: rbl2 28s ease-in-out infinite; }
+    html:not([data-anim="off"]) #raphtor-blobs .b3 { animation: rbl3 32s ease-in-out infinite; }
+  }

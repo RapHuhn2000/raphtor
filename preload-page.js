@@ -262,7 +262,7 @@ function makeAddonApi(id) {
   };
 }
 if (location.protocol === 'raphtor-addon:') {
-  contextBridge.exposeInMainWorld('raphtorAddon', { icon: (url) => ipcRenderer.invoke('addon-icon', String(url)) });
+  contextBridge.exposeInMainWorld('raphtorAddon', { icon: (url) => ipcRenderer.invoke('addon-icon', String(url)), theme: () => ipcRenderer.invoke('addon-theme') });
   contextBridge.exposeInMainWorld('raphtor', makeAddonApi(''));
   contextBridge.exposeInMainWorld('raphtorPopup', { onHover: (cb) => { if (typeof cb === 'function') ipcRenderer.on('popup-hover', (_e, on) => cb(!!on)); } });
 }

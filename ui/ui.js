@@ -155,10 +155,21 @@ window.api.onDlFly(() => {
   }, 720);
 });
 
+let knownTabs = null;
+// Tab schliessen: kurz schrumpfen lassen, dann wirklich schliessen (ohne Animation sofort)
+function closeAnimated(el, id) {
+  const on = document.documentElement.dataset.anim !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!on) { window.api.closeTab(id); return; }
+  el.classList.add('leaving');
+  setTimeout(() => window.api.closeTab(id), 130);
+}
+
 function render(s) {
   if (dragging) { pendingState = s; return; }
   state = s;
   document.documentElement.style.setProperty('--accent', s.accent || '#7c5cff');
+  document.documentElement.dataset.design = s.design || 'violet';
+  document.documentElement.dataset.anim = s.animations === false ? 'off' : 'on';
   document.body.classList.toggle('private', !!s.isPrivate);
   document.body.classList.toggle('bar-on', !!s.showBar);
   document.body.classList.toggle('find-on', !!s.findOpen);
@@ -170,7 +181,7 @@ function render(s) {
   for (const t of s.tabs) {
     const el = document.createElement('div');
     el.className = 'tab' + (t.id === s.active ? ' active' : '') + (t.loading ? ' loading' : '') + (t.pinned ? ' pinned' : '')
-      + (t.sleeping ? ' sleeping' : '') + (t.group ? ' g-' + t.group : '');
+      + (t.sleeping ? ' sleeping' : '') + (t.group ? ' g-' + t.group : '') + (knownTabs && !knownTabs.has(t.id) ? ' enter' : '');
     el.title = t.title; el.dataset.id = String(t.id);
     let ico;
     if (t.isStart) { ico = document.createElement('span'); ico.className = 'house'; }
@@ -188,16 +199,17 @@ function render(s) {
     }
     if (!t.pinned) {
       const close = document.createElement('span'); close.className = 'close'; close.textContent = '×';
-      close.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); if (e.button === 0) window.api.closeTab(t.id); });
+      close.addEventListener('mousedown', (e) => { e.stopPropagation(); e.preventDefault(); if (e.button === 0) closeAnimated(el, t.id); });
       el.append(close);
     }
     el.addEventListener('mousedown', (e) => {
-      if (e.button === 1) { e.preventDefault(); window.api.closeTab(t.id); }
+      if (e.button === 1) { e.preventDefault(); closeAnimated(el, t.id); }
       else if (e.button === 0) { window.api.switchTab(t.id); startDrag(e, el, t.id); }
     });
     el.addEventListener('contextmenu', (e) => { e.preventDefault(); window.api.tabMenu(t.id); });
     tabsEl.append(el);
   }
+  knownTabs = new Set(s.tabs.map((t) => t.id)); // der erste Aufbau zeigt keine Einblend-Animation, nur spaeter neu hinzugekommene Tabs
   ghostPlace();
 
   const a = s.tabs.find((t) => t.id === s.active);

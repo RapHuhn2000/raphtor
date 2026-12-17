@@ -85,10 +85,18 @@ function handle(request) {
     const m = manifest(u.hostname);
     if (!m) return notFound();
     const rel = decodeURIComponent(u.pathname).replace(/^\//, '') || m.page;
+    if (rel === '__raphtor.css' || rel === '__raphtor.js') {
+      return new Response(fs.readFileSync(path.join(__dirname, 'addon-shared', rel.replace('__', ''))), { headers: { 'Content-Type': MIME[rel.split('.').pop()], 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    }
     if (!FILE.test(rel)) return notFound();
     const file = rel === 'seed.json' ? path.join(dir, m.id + '.seed.json') : path.join(dir, m.id, rel);
     const body = fs.readFileSync(file);
-    return new Response(body, { headers: { 'Content-Type': MIME[rel.split('.').pop().toLowerCase()], 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+    let out = body;
+    if (rel === m.page && /\.html$/i.test(rel) && (m.type === 'newtab' || m.type === 'page')) { // Design und Raptor fuer jedes Add-On
+      const tag = '<link rel="stylesheet" href="/__raphtor.css"><script src="/__raphtor.js" data-logo="' + (m.type === 'newtab' ? '1' : '0') + '"></script>';
+      const html = body.toString('utf8'); out = Buffer.from(/<\/head>/i.test(html) ? html.replace(/<\/head>/i, tag + '</head>') : tag + html, 'utf8');
+    }
+    return new Response(out, { headers: { 'Content-Type': MIME[rel.split('.').pop().toLowerCase()], 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
   } catch (e) { return notFound(); }
 }
 
