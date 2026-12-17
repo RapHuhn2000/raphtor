@@ -2,9 +2,9 @@
   "id": "pip",
   "type": "pagescript",
   "name": "Bild in Bild",
-  "version": "1.7.0",
+  "version": "2.0.0",
   "author": "RapHuhn2000",
-  "description": "Videos von YouTube, Twitch & Co. in einem kleinen Fenster weiterschauen. Am Video gibt es zwei Knöpfe: „Bild in Bild“ (flüssig, das Fenster des Browsers mit Pause, Spulen, Vor/Zurück; Lautstärke mit Alt+↑/↓) und „Mit Leiste“ (eigenes Fenster mit Lautstärkeregler, nur sichtbar, wenn die Maus darauf ist). Beim Schließen wird das Video pausiert.",
-  "minVersion": "0.3.24",
+  "description": "Videos von YouTube, Twitch & Co. im flüssigen Bild-in-Bild-Fenster weiterschauen (Knopf am Video oder Alt+P). Unter dem Fenster erscheint bei Hover eine Lautstärke-Leiste. Beim Schließen wird das Video pausiert.",
+  "minVersion": "0.3.25",
   "script": "pip.js", "permissions": ["popup", "tabs"], "matches": ["*"]
 }

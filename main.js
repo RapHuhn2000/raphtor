@@ -411,9 +411,10 @@ function createView(tab, given) {
   // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
   // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
   // Zusatzfenster von Add-Ons: dem Fenster melden, ob die Maus darin ist (ueber einer Ziehflaeche kommen keine Mausereignisse an)
-  let popRatio = 0;
+  let popRatio = 0, popDock = false;
   wc.on('did-create-window', (win, details) => {
     if (!/^raphtor-addon:/i.test(details.url || '')) return;
+    if (popDock) { popDock = false; dockToPip(win); return; }
     let last = null;
     if (popRatio) { try { win.setAspectRatio(popRatio); } catch (e) { /* egal */ } }
     const t = setInterval(() => {
@@ -434,6 +435,13 @@ function createView(tab, given) {
       const num = (k, d, lo, hi) => { const r = new RegExp(k + '=(\\d+)').exec(features); return Math.max(lo, Math.min(hi, r ? Number(r[1]) : d)); };
       const w = num('width', 480, 240, 1400), h = num('height', 270, 150, 900);
       const rm = /ratio=([\d.]+)/.exec(features || ''); popRatio = rm ? Math.max(0.4, Math.min(3, Number(rm[1]) || 0)) : 0;
+      if (process.platform === 'win32' && /dock=pip/.test(features || '')) {
+        // Leiste, die am Bild-in-Bild-Fenster des Browsers klebt (z. B. Lautstaerke); durchsichtig, ohne Fokus
+        popDock = true;
+        return { action: 'allow', overrideBrowserWindowOptions: {
+          width: num('width', 300, 120, 600), height: num('height', 40, 24, 120), show: false, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, maximizable: false, minimizable: false,
+          fullscreenable: false, focusable: false, skipTaskbar: true, hasShadow: false, alwaysOnTop: true, icon: ICON, title: 'RaphtorDock', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } };
+      }
       const wa = screen.getPrimaryDisplay().workArea;
       return { action: 'allow', overrideBrowserWindowOptions: {
         width: w, height: h, x: wa.x + wa.width - w - 24, y: wa.y + wa.height - h - 24, minWidth: 240, minHeight: 140, frame: false, resizable: true, maximizable: false, fullscreenable: false, alwaysOnTop: true,
@@ -1661,6 +1669,87 @@ function openPasswordManager() {
   pmWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   pmWin.on('closed', () => { pmWin = null; });
 }
+// ---- Leiste am Bild-in-Bild-Fenster (Windows): das Fenster des Browsers wird mit einem kleinen Hilfsprogramm gefunden
+const PIP_PS = `$ErrorActionPreference = 'Stop'
+Add-Type -TypeDefinition @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class PipW {
+  delegate bool EP(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EP cb, IntPtr l);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
+  public static string Find(uint pid) {
+    string res = "none";
+    EnumWindows((h, l) => {
+      if (!IsWindowVisible(h)) return true;
+      uint p; GetWindowThreadProcessId(h, out p); if (p != pid) return true;
+      if ((GetWindowLong(h, -20) & 8) == 0) return true;
+      StringBuilder c = new StringBuilder(64); GetClassName(h, c, 64); if (c.ToString() != "Chrome_WidgetWin_1") return true;
+      StringBuilder t = new StringBuilder(128); GetWindowText(h, t, 128); if (t.ToString().StartsWith("RaphtorDock")) return true;
+      RECT r; GetWindowRect(h, out r); int w = r.R - r.L, hh = r.B - r.T;
+      if (w < 200 || hh < 100 || w > 1400) return true;
+      res = r.L + "," + r.T + "," + r.R + "," + r.B; return false;
+    }, IntPtr.Zero);
+    return res;
+  }
+}
+"@
+[PipW]::SetProcessDPIAware() | Out-Null
+$owner = [uint32]__PID__
+while ($true) { [Console]::Out.WriteLine([PipW]::Find($owner)); [Console]::Out.Flush(); Start-Sleep -Milliseconds 150 }`;
+let pipProc = null; const pipListeners = new Set();
+function pipSubscribe(fn) {
+  pipListeners.add(fn);
+  if (!pipProc) {
+    try {
+      const enc = Buffer.from(PIP_PS.replace('__PID__', String(process.pid)), 'utf16le').toString('base64');
+      const ps = require('child_process').spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', enc], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+      let buf = '';
+      ps.stdout.on('data', (d) => {
+        buf += d; let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          const m = /^(-?\d+),(-?\d+),(-?\d+),(-?\d+)$/.exec(line);
+          const r = m ? { x: +m[1], y: +m[2], width: +m[3] - +m[1], height: +m[4] - +m[2] } : null;
+          for (const f of [...pipListeners]) f(r);
+        }
+      });
+      ps.on('exit', () => { if (pipProc === ps) pipProc = null; });
+      ps.on('error', () => { if (pipProc === ps) pipProc = null; });
+      pipProc = ps;
+    } catch (e) { pipProc = null; }
+  }
+  return () => { pipListeners.delete(fn); if (!pipListeners.size && pipProc) { try { pipProc.kill(); } catch (e) { /* egal */ } pipProc = null; } };
+}
+app.on('will-quit', () => { try { pipProc && pipProc.kill(); } catch (e) { /* egal */ } });
+function dockToPip(win) {
+  let rect = null, shown = false, hover = null;
+  const unsub = pipSubscribe((r) => {
+    if (win.isDestroyed()) return;
+    rect = r ? screen.screenToDipRect(null, r) : null;
+    if (!rect) { if (shown) { shown = false; try { win.hide(); } catch (e) { /* egal */ } } return; }
+    const b = win.getBounds(), wa = screen.getDisplayMatching(rect).workArea;
+    let x = Math.round(rect.x + (rect.width - b.width) / 2), y = rect.y + rect.height + 4;
+    if (y + b.height > wa.y + wa.height) y = rect.y - b.height - 4;
+    x = Math.max(wa.x, Math.min(wa.x + wa.width - b.width, x)); y = Math.max(wa.y, y);
+    if (x !== b.x || y !== b.y) win.setPosition(x, y);
+    if (!shown) { shown = true; try { win.setAlwaysOnTop(true, 'screen-saver'); win.showInactive(); } catch (e) { /* egal */ } }
+  });
+  const t = setInterval(() => {
+    if (win.isDestroyed()) { clearInterval(t); return; }
+    const p = screen.getCursorScreenPoint(), b = win.getBounds();
+    const hit = (q) => q && p.x >= q.x && p.x < q.x + q.width && p.y >= q.y && p.y < q.y + q.height;
+    const inside = !!(shown && (hit(rect) || hit(b)));
+    if (inside !== hover) { hover = inside; try { win.setIgnoreMouseEvents(!inside, { forward: true }); win.webContents.send('popup-hover', inside); } catch (e) { /* egal */ } }
+  }, 100);
+  win.on('closed', () => { clearInterval(t); unsub(); });
+}
 function flushPending() {
   if (pending && vault.isUnlocked()) {
     try { vault.upsert(pending.host, pending.user, pending.pass); } catch (e) { /* egal */ }
@@ -2266,7 +2355,7 @@ else {
     if (url) createTab(url, true);
   });
 
-  app.setAppUserModelId('de.raphtor.app');
+  app.setAppUserModelId(app.isPackaged ? 'de.raphtor.app' : 'de.raphtor.app.entwicklung'); // Testlaeufe duerfen das Taskleisten-Symbol der echten App nicht beeinflussen
   // Zertifikatsfehler: nur bei Geräten im eigenen Netz (Router, NAS, Pi-hole ...) nachfragen, sonst wie bisher ablehnen.
   // Ein bestätigtes Zertifikat wird mit seinem Fingerabdruck gemerkt; ändert es sich, wird erneut gefragt.
   const certAsk = new Map(), certSession = new Set();

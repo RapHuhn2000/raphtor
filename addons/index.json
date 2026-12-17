@@ -4,10 +4,10 @@
    "id": "pip",
    "type": "pagescript",
    "name": "Bild in Bild",
-   "version": "1.7.0",
+   "version": "2.0.0",
    "author": "RapHuhn2000",
-   "description": "Videos von YouTube, Twitch & Co. in einem kleinen Fenster weiterschauen. Am Video gibt es zwei Knöpfe: „Bild in Bild“ (flüssig, das Fenster des Browsers mit Pause, Spulen, Vor/Zurück; Lautstärke mit Alt+↑/↓) und „Mit Leiste“ (eigenes Fenster mit Lautstärkeregler, nur sichtbar, wenn die Maus darauf ist). Beim Schließen wird das Video pausiert.",
-   "minVersion": "0.3.24",
+   "description": "Videos von YouTube, Twitch & Co. im flüssigen Bild-in-Bild-Fenster weiterschauen (Knopf am Video oder Alt+P). Unter dem Fenster erscheint bei Hover eine Lautstärke-Leiste. Beim Schließen wird das Video pausiert.",
+   "minVersion": "0.3.25",
    "permissions": [
     "popup",
     "tabs"
@@ -18,23 +18,23 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "ec5c9c642d3a4fc87eb76c1c89d72067b333386c5ef97694924731fd235a9b87"
+     "sha256": "cf19b5956ec1908cee66928020440f6bc17fd38595b2ae324bf4d25c4c2cea32"
     },
     {
      "path": "pip.js",
-     "sha256": "6c89ba6d8b606ee9c20633f39310580a0d3e0db309b1e12a0eb90cb6514ed96b"
+     "sha256": "44a665e1a904b425db89e420eb388efc5a7c07188652a49afb27a9857db9ab54"
     },
     {
-     "path": "player.css",
-     "sha256": "56f20432e368a5dadd59fd8fc92fc1354e3881082aee81a0c2f2b17c55b31e55"
+     "path": "vol.css",
+     "sha256": "c7a7c66b03865c275a2c4c1a547bff219fd8bd84c6d27b72c9743f95f967455a"
     },
     {
-     "path": "player.html",
-     "sha256": "d3bbfab0112ee2de91c4b08e9060b7a26c56f4adf4e013038e00e3d3746649e8"
+     "path": "vol.html",
+     "sha256": "4fd8f1ee48605da76ec8d55812b493988c880e5efbab948292e76248ce2ab90f"
     },
     {
-     "path": "player.js",
-     "sha256": "14fa79614aed4559ffedf8b74303f709a03fd4100c8ef581f5b66dd4e5c71864"
+     "path": "vol.js",
+     "sha256": "b0c2873a2db9cb590a64114ac88d232b403ee17a7d9c632279407c00049ff6a7"
     }
    ]
   },
