@@ -256,6 +256,8 @@ function makeAddonApi(id) {
     bookmarks: { list: () => call('bookmarks.list') },
     history: { list: (n) => call('history.list', Number(n) || 200) },
     tabs: { list: () => call('tabs.list'), activate: (tabId) => call('tabs.activate', Number(tabId)) },
+    notify: (title, body) => call('notify', String(title), String(body || '')),
+    net: { fetch: (url) => call('net.fetch', String(url)) },
     clipboard: { write: (t) => call('clipboard.write', String(t)) },
   };
 }

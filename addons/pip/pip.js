@@ -1,6 +1,6 @@
 // Raphtor-Add-On "Bild in Bild": laeuft isoliert in Webseiten. Ein Knopf am Video (oder Alt+P) oeffnet das Video im kleinen
-// Bild-in-Bild-Fenster des Browsers. Dort gibt es Pause, Vor/Zurueck, Leiste zum Spulen und Schliessen.
-// Beim Schliessen des kleinen Fensters wird das Video pausiert.
+// eigenen kleinen Fenster (immer im Vordergrund) mit Leiste: Pause, +-10 s, Vor/Zurueck, Spulen, Lautstaerke, Schliessen.
+// Die Leiste blendet sich aus, wenn die Maus nicht im Fenster ist. Beim Schliessen wird das Video pausiert.
 var W = window, D = document;
 if (!W.__raphtorPip) {
   W.__raphtorPip = true;
@@ -8,7 +8,7 @@ if (!W.__raphtorPip) {
   var BTN_STYLE = 'all:initial;position:fixed;z-index:2147483647;display:none;cursor:pointer;font:600 13px "Segoe UI",sans-serif;color:#fff;background:rgba(20,18,36,.88);border:1px solid rgba(160,140,255,.7);border-radius:8px;padding:6px 10px;box-shadow:0 2px 10px rgba(0,0,0,.5);user-select:none';
 
   function videos() { return Array.prototype.slice.call(D.querySelectorAll('video')); }
-  function big(v) { var r = v.getBoundingClientRect(); return r.width >= 200 && r.height >= 110 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && (v.readyState > 0 || v.currentSrc || v.srcObject); }
+  function big(v) { var r = v.getBoundingClientRect(); return r.width >= 200 && r.height >= 110 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && (v.readyState > 0 || v.currentSrc || v.srcObject) && allowed(v); }
   function videoAt(x, y) { return videos().find(function (v) { if (!big(v)) return false; var r = v.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }) || null; }
   function bestVideo() {
     var c = videos().filter(big);
@@ -28,7 +28,7 @@ if (!W.__raphtorPip) {
   }
   function hideButton() { if (btn) btn.style.display = 'none'; }
   function showButton(v) {
-    if (D.pictureInPictureElement) return;
+    if (D.pictureInPictureElement || pop) return;
     ensureButton(); target = v;
     var r = v.getBoundingClientRect();
     btn.style.display = 'block';
@@ -45,12 +45,8 @@ if (!W.__raphtorPip) {
   D.addEventListener('keydown', function (e) {
     if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.key === 'p' || e.key === 'P')) {
       e.preventDefault(); e.stopPropagation();
-      if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
+      if (pop || D.pictureInPictureElement) { toggle(null); return; }
       var v = bestVideo(); if (v) toggle(v);
-    } else if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && D.pictureInPictureElement) {
-      if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); changeVolume(0.05); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); changeVolume(-0.05); }
-      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); e.stopPropagation(); D.pictureInPictureElement.muted = !D.pictureInPictureElement.muted; }
     }
   }, true);
 
@@ -68,43 +64,78 @@ if (!W.__raphtorPip) {
   }
   function clearHandlers() { var ms = navigator.mediaSession; if (!ms) return; ACTIONS.forEach(function (n) { try { ms.setActionHandler(n, null); } catch (e) {} }); }
 
-  // Lautstaerke: das kleine Fenster des Browsers hat keinen Regler, deshalb erscheint solange es offen ist ein Regler unten rechts in der Seite
-  var pill = null;
-  function icon(v) { return v.muted || v.volume === 0 ? '🔇' : v.volume < 0.4 ? '🔈' : v.volume < 0.75 ? '🔉' : '🔊'; }
-  function showPill(v) {
-    hidePill();
-    var h = D.createElement('div'); h.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647';
-    var sh = h.attachShadow({ mode: 'closed' });
-    var box = D.createElement('div');
-    box.style.cssText = 'display:flex;align-items:center;gap:8px;box-sizing:border-box;width:280px;height:44px;padding:0 10px;background:rgba(20,18,36,.94);border:1px solid rgba(160,140,255,.7);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.55);font:13px "Segoe UI",sans-serif;color:#fff';
-    var mute = D.createElement('div'); mute.style.cssText = 'width:26px;text-align:center;cursor:pointer;font-size:17px;user-select:none'; mute.title = 'Ton an / aus (Alt+M)';
-    var rng = D.createElement('input'); rng.type = 'range'; rng.min = '0'; rng.max = '100'; rng.step = '1'; rng.title = 'Lautstärke (Alt+↑ / Alt+↓)';
-    rng.style.cssText = 'flex:1;min-width:0;height:18px;margin:0;cursor:pointer;accent-color:#a58cff';
-    var pct = D.createElement('div'); pct.style.cssText = 'width:34px;text-align:right;font-variant-numeric:tabular-nums;opacity:.85';
-    var x = D.createElement('div'); x.textContent = '✕'; x.title = 'Bild in Bild schließen (Video wird pausiert)'; x.style.cssText = 'width:22px;text-align:center;cursor:pointer;opacity:.8;user-select:none';
-    var sync = function () { var vol = v.muted ? 0 : v.volume; rng.value = String(Math.round(vol * 100)); pct.textContent = Math.round(vol * 100) + '%'; mute.textContent = icon(v); };
-    rng.addEventListener('input', function () { var n = Number(rng.value) / 100; v.volume = n; v.muted = n === 0; sync(); });
-    mute.addEventListener('click', function () { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; sync(); });
-    x.addEventListener('click', function () { D.exitPictureInPicture().catch(function () {}); });
-    ['mousedown', 'keydown'].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, true); });
-    box.append(mute, rng, pct, x); sh.appendChild(box); D.documentElement.appendChild(h);
-    v.addEventListener('volumechange', sync); sync();
-    pill = { host: h, off: function () { v.removeEventListener('volumechange', sync); } };
+  // Kein Knopf auf Vorschau-Kacheln (z. B. YouTube-Startseite) und nur auf echten Video-Seiten
+  var PREVIEW = 'ytd-video-preview,ytd-rich-item-renderer,ytd-thumbnail,ytd-grid-video-renderer,ytd-compact-video-renderer,ytd-playlist-video-renderer,ytd-rich-grid-media,#inline-player,[class*="preview"],[class*="Preview"],[class*="thumbnail"]';
+  function allowed(v) {
+    try {
+      if (/(^|\.)youtube\.com$/.test(location.hostname) && !/^\/(watch|shorts|live|embed)/.test(location.pathname)) return false;
+      if (v.closest(PREVIEW)) return false;
+    } catch (e) {}
+    return true;
   }
-  function hidePill() { if (pill) { pill.off(); pill.host.remove(); pill = null; } }
-  function changeVolume(delta) { var v = D.pictureInPictureElement; if (!v) return; v.muted = false; v.volume = Math.max(0, Math.min(1, Math.round((v.volume + delta) * 20) / 20)); }
+
+  // Eigenes Fenster: das Bild wird lokal (WebRTC) ins kleine Fenster uebertragen, die Leiste dort steuert das Video
+  var pop = null;
+  function stateOf(v) { return { t: 'state', paused: v.paused, muted: v.muted, vol: v.volume, cur: v.currentTime, dur: v.duration, title: D.title }; }
+  function closePop(pause) {
+    if (!pop) return; var p = pop; pop = null;
+    clearInterval(p.timer); W.removeEventListener('message', p.onMsg);
+    try { p.pc && p.pc.close(); } catch (e) {}
+    try { if (p.win && !p.win.closed) p.win.close(); } catch (e) {}
+    if (pause) { try { p.v.pause(); } catch (e) {} }
+    clearHandlers();
+  }
+  function openPop(v) {
+    var stream = null;
+    try { stream = (v.captureStream || v.mozCaptureStream).call(v); } catch (e) {}
+    var win = null;
+    try { win = W.open('raphtor-addon://pip/player.html', 'raphtorPip', 'raphtor-popup,width=480,height=270'); } catch (e) {}
+    if (!stream || !win) { if (win) try { win.close(); } catch (e) {} return false; }
+    var p = pop = { v: v, win: win, pc: null, timer: 0, onMsg: null };
+    var post = function (m) { try { win.postMessage(m, '*'); } catch (e) {} };
+    p.onMsg = function (e) {
+      if (e.source !== win) return;
+      var m = e.data || {};
+      if (m.t === 'hello' && !p.pc) {
+        var pc = p.pc = new RTCPeerConnection({ iceServers: [] });
+        stream.getTracks().forEach(function (t) { pc.addTrack(t, stream); });
+        pc.onicecandidate = function (ev) { if (ev.candidate) post({ t: 'ice', c: ev.candidate.toJSON() }); };
+        pc.createOffer().then(function (o) { return pc.setLocalDescription(o).then(function () { post({ t: 'offer', sdp: o.sdp }); }); }).catch(function () {});
+      } else if (m.t === 'answer' && p.pc) { p.pc.setRemoteDescription({ type: 'answer', sdp: m.sdp }).catch(function () {}); }
+      else if (m.t === 'ice' && p.pc && m.c) { p.pc.addIceCandidate(m.c).catch(function () {}); }
+      else if (m.t === 'cmd') {
+        var x = m.x;
+        switch (m.a) {
+          case 'play': v.play().catch(function () {}); break;
+          case 'pause': v.pause(); break;
+          case 'jump': jump(v, Number(x) / 10); break;
+          case 'seek': try { v.currentTime = Math.max(0, Number(x) || 0); } catch (er) {} break;
+          case 'vol': v.muted = false; v.volume = Math.max(0, Math.min(1, Number(x) || 0)); if (v.volume === 0) v.muted = true; break;
+          case 'mute': v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; break;
+          case 'next': { var b = pageButton('.ytp-next-button'); if (b) b.click(); else jump(v, 1); break; }
+          case 'prev': { var c = pageButton('.ytp-prev-button'); if (c) c.click(); else jump(v, -1); break; }
+          case 'close': closePop(true); break;
+        }
+      }
+    };
+    W.addEventListener('message', p.onMsg);
+    p.timer = setInterval(function () {
+      if (!p.win || p.win.closed) { closePop(true); return; }   // Fenster geschlossen: Video pausieren
+      post(stateOf(v));
+    }, 250);
+    return true;
+  }
 
   function toggle(v) {
+    if (pop) { closePop(true); return; }
     if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
+    if (openPop(v)) return;
+    // Notnagel: Bild-in-Bild-Fenster des Browsers
     try {
-      v.disablePictureInPicture = false;
-      v.removeAttribute('disablepictureinpicture');
+      v.disablePictureInPicture = false; v.removeAttribute('disablepictureinpicture');
       v.requestPictureInPicture().then(function () {
-        active = v; setHandlers(v); showPill(v);
-        // Fenster geschlossen (X oder zurueck zum Tab): Video anhalten
-        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); hidePill(); }, { once: true });
-        // Manche Seiten setzen ihre eigenen Handler nach: kurz danach erneut setzen
-        setTimeout(function () { if (active === v) setHandlers(v); }, 1500);
+        active = v; setHandlers(v);
+        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); }, { once: true });
       }).catch(function (e) { console.debug('[Bild in Bild]', e && e.message); });
     } catch (e) { console.debug('[Bild in Bild]', e && e.message); }
   }

@@ -1,6 +1,6 @@
 ﻿'use strict';
 // Raphtor von RapHuhn2000 - Hauptprozess
-const { app, BaseWindow, WebContentsView, BrowserWindow, screen, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme, nativeImage } = require('electron');
+const { Notification, app, BaseWindow, WebContentsView, BrowserWindow, screen, ipcMain, session, Menu, shell, clipboard, dialog, nativeTheme, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -410,8 +410,20 @@ function createView(tab, given) {
   wc.on = (ev, fn) => onWc(ev, (...a) => { useCtx(tab.ctx); return fn(...a); });
   // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
   // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
-  wc.setWindowOpenHandler(({ url: u, disposition }) => {
+  wc.setWindowOpenHandler(({ url: u, disposition, features }) => {
     useCtx(tab.ctx);
+    // Add-Ons mit dem Recht "popup" duerfen ein kleines Zusatzfenster (immer im Vordergrund) mit einer eigenen Add-On-Seite oeffnen
+    if (/^raphtor-addon:/i.test(u) && /raphtor-popup/.test(features || '')) {
+      let ok = false, id = '';
+      try { id = new URL(u).hostname; const mf = addons.manifest(id); const from = wc.getURL(); const own = from.startsWith(addons.SCHEME + '://' + id + '/'); ok = !!mf && addons.permsOf(mf).includes('popup') && grantedOf(id).includes('popup') && ((mf.type === 'pagescript' && scriptOn(id) && /^https?:/i.test(from)) || (mf.type === 'page' && own)); } catch (e) { ok = false; }
+      if (!ok) return { action: 'deny' };
+      const num = (k, d, lo, hi) => { const r = new RegExp(k + '=(\\d+)').exec(features); return Math.max(lo, Math.min(hi, r ? Number(r[1]) : d)); };
+      const w = num('width', 480, 240, 1400), h = num('height', 270, 150, 900);
+      const wa = screen.getPrimaryDisplay().workArea;
+      return { action: 'allow', overrideBrowserWindowOptions: {
+        width: w, height: h, x: wa.x + wa.width - w - 24, y: wa.y + wa.height - h - 24, minWidth: 240, minHeight: 140, frame: false, resizable: true, alwaysOnTop: true,
+        backgroundColor: '#000000', autoHideMenuBar: true, icon: ICON, title: 'Bild in Bild', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } };
+    }
     // Mittelklick / Strg+Klick: je nach Einstellung nur im Hintergrund oeffnen
     const front = !(disposition === 'background-tab' && settings.bgTabs !== false);
     if (!/^(https?:|about:blank)/i.test(u)) { createTab(u, front); return { action: 'deny' }; }
@@ -1923,6 +1935,16 @@ function setupIpc() {
       case 'storage.remove': { const d = store.read(ADDON_DATA(id), {}); delete d[String(a[0]).slice(0, 100)]; store.write(ADDON_DATA(id), d); return true; }
       case 'openTab': { const u = String(a[0] || ''); if (!/^(https?:|raphtor-addon:)/i.test(u)) throw new Error('Nur Webadressen'); createTab(u, !a[1]); return true; }
       case 'icon': return (await tileIcon(String(a[0] || ''))) || faviconFor(String(a[0] || ''));
+      case 'notify': { if (!has('notifications')) throw new Error('Recht fehlt'); if (Notification.isSupported()) new Notification({ title: String(a[0] || mf.name).slice(0, 100), body: String(a[1] || '').slice(0, 300), icon: ICON }).show(); return true; }
+      case 'net.fetch': {
+        if (!has('network')) throw new Error('Recht fehlt');
+        let u; try { u = new URL(String(a[0])); } catch (er) { throw new Error('Ungültige Adresse'); }
+        if (u.protocol !== 'https:' || !addons.hostMatches(addons.hostsOf(mf), u.hostname)) throw new Error('Adresse nicht erlaubt');
+        const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
+        if (!/^https:/.test(r.url) || !addons.hostMatches(addons.hostsOf(mf), hostOf(r.url))) throw new Error('Weiterleitung nicht erlaubt');
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 2097152) throw new Error('Antwort zu groß');
+        return { status: r.status, text: buf.toString('utf8') };
+      }
       case 'bookmarks.list': if (!has('bookmarks')) throw new Error('Recht fehlt'); return bookmarks.slice(0, 5000).map((b) => ({ title: b.title, url: b.url }));
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));

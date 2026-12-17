@@ -4,18 +4,36 @@
    "id": "pip",
    "type": "pagescript",
    "name": "Bild in Bild",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "RapHuhn2000",
-   "description": "Videos von YouTube, Twitch & Co. in einem kleinen, verschiebbaren Fenster weiterschauen: Knopf am Video oder Alt+P. Im Fenster gibt es Pause, Vor/Zurück, eine Leiste zum Spulen und Schließen. Die Lautstärke regelst du mit dem Regler unten rechts in der Seite oder mit Alt+↑ / Alt+↓ (Alt+M = Ton aus). Beim Schließen wird das Video pausiert.",
-   "minVersion": "0.3.21",
+   "description": "Videos von YouTube, Twitch & Co. in einem kleinen, verschiebbaren Fenster weiterschauen (Knopf am Video oder Alt+P). Eine Leiste im Fenster (nur sichtbar, wenn die Maus darauf ist) bietet Pause, ±10 s, Vor/Zurück, Spulen, Lautstärke und Schließen. Beim Schließen wird das Video pausiert.",
+   "minVersion": "0.3.22",
+   "permissions": [
+    "popup"
+   ],
+   "matches": [
+    "*"
+   ],
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "6069f9c2171d22a4adba5f150ea6af647b9965e463e47d1e2f8f9bfca204220f"
+     "sha256": "ccf3a74a4efbd97b9a4ffa544f9e29e6b5ee1515d071462359b1fd4536089c5d"
     },
     {
      "path": "pip.js",
-     "sha256": "5c0909d251b6c46362b9d366538daefec9d18c9963dec43d726b6a87dbc6dace"
+     "sha256": "cdca272fd0fbee4ca9cdd7025dd7f56b94bfe22a68e0e335f75fc04456ab2fb6"
+    },
+    {
+     "path": "player.css",
+     "sha256": "936f5c9672bf774325864f6bdf3f1789726352c16999807231cb06ee6da44364"
+    },
+    {
+     "path": "player.html",
+     "sha256": "0bb0c60b5fbc6bb17d9a9084b56421081902290cc882b681620398edb81339d9"
+    },
+    {
+     "path": "player.js",
+     "sha256": "a7602f65a392c878567b07be3fdfb50ae4901945b2d5244445b868a0a3aab5fd"
     }
    ]
   },

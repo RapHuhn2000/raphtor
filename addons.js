@@ -11,7 +11,8 @@ const SCHEME = 'raphtor-addon';
 const INDEX_URL = 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/addons/index.json';
 const TYPES = ['newtab', 'pagescript', 'page']; // page: eigene Seite (Werkzeug), per "Öffnen" im Tab // newtab: eigene Startseite; pagescript: kleines Skript, das in Webseiten (z. B. Videoseiten) laeuft
 // Rechte, die ein Add-On in der manifest.json anfordern kann (der Nutzer sieht sie vor dem Installieren)
-const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben' };
+const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden' };
+const hostsOf = (m) => (m && Array.isArray(m.hosts) ? m.hosts.filter((p) => typeof p === 'string' && p !== '*' && PATTERN.test(p)).slice(0, 20) : []);
 const permsOf = (m) => (m && Array.isArray(m.permissions) ? [...new Set(m.permissions.filter((p) => Object.prototype.hasOwnProperty.call(PERMS, p)))] : []);
 const PATTERN = /^(\*|(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?)$/i;
 const matchesOf = (m) => (m && Array.isArray(m.matches) && m.matches.length ? m.matches.filter((p) => typeof p === 'string' && PATTERN.test(p)).slice(0, 30) : ['*']);
@@ -104,7 +105,7 @@ async function catalog() {
   return (Array.isArray(j.addons) ? j.addons : []).filter((a) => a && ID.test(a.id) && TYPES.includes(a.type) && Array.isArray(a.files)).map((a) => ({
     id: a.id, type: a.type, name: String(a.name || a.id).slice(0, 60), version: String(a.version || '1.0.0').slice(0, 20),
     description: String(a.description || '').slice(0, 300), author: String(a.author || '').slice(0, 40),
-    permissions: permsOf(a), matches: matchesOf(a), minVersion: String(a.minVersion || '0.0.0'), needsUpdate: newer(a.minVersion || '0.0.0', appVersion), files: a.files,
+    permissions: permsOf(a), matches: matchesOf(a), hosts: hostsOf(a), minVersion: String(a.minVersion || '0.0.0'), needsUpdate: newer(a.minVersion || '0.0.0', appVersion), files: a.files,
   }));
 }
 
@@ -139,4 +140,4 @@ function remove(id) {
 }
 
 const isNewtabUrl = (u) => { try { const x = new URL(u); return x.protocol === SCHEME + ':' && (manifest(x.hostname) || {}).type === 'newtab'; } catch (e) { return false; } };
-module.exports = { PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };
+module.exports = { hostsOf, PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };
