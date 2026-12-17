@@ -265,8 +265,8 @@ function whenRoot(fn) {
 }
 
 if (isWeb) whenRoot(() => {
-  // Bilder mit Mischmodus "multiplizieren" (z. B. Amazon-Angebote) werden auf der abgedunkelten Seite fast schwarz: normal darstellen
-  addCss('img,picture,video{mix-blend-mode:normal!important}');
+  // Elemente mit Mischmodus "multiplizieren" (z. B. Amazon-Angebote: Bilder und Rabatt-Schrift) werden auf der abgedunkelten Seite fast schwarz: normal darstellen
+  addCss('*{mix-blend-mode:normal!important}');
   // ------------------------------------------------------------ Cookie-Banner ausblenden + ablehnen
   const BANNER_SEL = [
     '#onetrust-banner-sdk', '#onetrust-consent-sdk', '#CybotCookiebotDialog', '#CybotCookiebotDialogBodyUnderlay', '.cc-window',
