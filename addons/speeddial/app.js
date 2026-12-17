@@ -51,8 +51,11 @@
   function commit() { save(); render(); }
 
   // ---------------------------------------------------------------- Darstellung
+  document.addEventListener('raphtor-theme', function () { if (data && data.opts) applyOpts(); });
   function applyOpts() {
     var o = data.opts, r = document.documentElement.style, t = THEMES[o.bg] || THEMES.violet;
+    var rt = window.raphtorTheme; // Standard (Violett): Design des Browsers uebernehmen
+    if (rt && o.bg === 'violet') { t = rt.bg; r.setProperty('--accent', rt.accent); }
     r.setProperty('--c1', t[0]); r.setProperty('--c2', t[1]); r.setProperty('--size', o.size + 'px');
     var img = o.bg === 'image' && o.bgImage;
     document.body.classList.toggle('image', !!img);
