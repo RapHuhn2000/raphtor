@@ -19,6 +19,8 @@
 
 Raphtor ist ein Browser für Windows: dunkel, aufgeräumt und mit allem an Bord, wofür du sonst Erweiterungen brauchst. Er läuft auf Chromium und fühlt sich deshalb sofort vertraut an.
 
+**Neu in 0.3.29:** sieben Designs (Kaminfeuer, Teestube, Waldhütte und mehr), ein kleiner Raptor auf der Startseite, weiche Hintergrund-Animationen (abschaltbar) und das Minispiel Raptor-Snake, wenn kein Internet da ist. Add-on-Startseiten übernehmen Design und Raptor automatisch.
+
 ## ✨ Das Wichtigste
 
 <table>

@@ -19,6 +19,8 @@
 
 Raphtor is a browser for Windows: dark, tidy and shipping with what you would normally need extensions for. It runs on Chromium, so it feels familiar. The interface is German.
 
+**New in 0.3.29:** seven designs (fireplace, tea room, forest cabin and more), a little raptor on the start page, soft background animations (can be switched off) and the mini game Raptor Snake when you are offline. Add-on start pages pick up the design and the raptor automatically.
+
 ## ✨ Highlights
 
 <table>

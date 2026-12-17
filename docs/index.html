@@ -59,13 +59,25 @@ footer{margin-top:96px;border-top:1px solid rgba(255,255,255,.07);padding:30px 2
 @media(max-width:860px){.row,.row:nth-of-type(even){grid-template-columns:1fr;gap:26px;padding-top:76px}.row:nth-of-type(even) .txt{order:0}.stage .frame{transform:none}}
 @media(max-width:640px){.links a:not(.keep){display:none}.hero{padding-top:52px}.band{padding:28px}.btn{width:100%;text-align:center}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.stage .frame{transform:none}}
+
+/* Weiche Lichtflecken, die langsam umherwandern (wie auf dem Projekt-Hub) */
+#blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#blobs i{position:absolute;border-radius:50%;filter:blur(110px);will-change:transform}
+#blobs .b1{width:46vmax;height:46vmax;background:#7c5cff;opacity:.17;top:-22vmax;left:-12vmax;animation:bl1 22s ease-in-out infinite}
+#blobs .b2{width:38vmax;height:38vmax;background:#54d6ff;opacity:.09;right:-16vmax;top:18vh;animation:bl2 28s ease-in-out infinite}
+#blobs .b3{width:34vmax;height:34vmax;background:#5b6cff;opacity:.16;bottom:-18vmax;left:22vw;animation:bl3 32s ease-in-out infinite}
+@keyframes bl1{50%{transform:translate(14vmax,10vmax) scale(1.15)}}
+@keyframes bl2{50%{transform:translate(-12vmax,-8vmax) scale(.9)}}
+@keyframes bl3{50%{transform:translate(10vmax,-12vmax) scale(1.1)}}
+@media(prefers-reduced-motion:reduce){#blobs i{animation:none!important}}
 </style>
 </head>
 <body>
+<div id="blobs" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
 <nav><div class="w"><a class="brand" href="#top"><img src="logo.png" alt="">Raphtor</a><div class="links"><a href="#features">Funktionen</a><a href="#addons">Add-Ons</a><a href="#android">Android</a><a href="#feedback">Feedback</a><a class="keep" href="en/">EN</a><a class="keep" href="https://github.com/RapHuhn2000/raphtor">GitHub</a></div></div></nav>
 
 <header class="hero w" id="top">
-  <span class="badge">Neu in 0.3.16: Add-Ons und Sicherung</span>
+  <span class="badge">Neu: Designs, Raptor-Logo und Offline-Spiel</span>
   <h1>Dein Browser.<span>Deine Regeln.</span></h1>
   <p class="sub">Raphtor ist dunkel, schnell und bringt mit, wofür du sonst Erweiterungen brauchst.</p>
   <div class="btns"><a class="btn primary" href="https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe">⬇ Für Windows herunterladen</a><a class="btn ghost" href="https://github.com/RapHuhn2000/raphtor/releases">Alle Versionen</a></div>
@@ -102,6 +114,9 @@ footer{margin-top:96px;border-top:1px solid rgba(255,255,255,.07);padding:30px 2
   <div class="card"><div class="i">🗂️</div><h3>Tabs im Griff</h3><p>Gruppen, Anheften, Mittelklick im Hintergrund.</p></div>
   <div class="card"><div class="i">🔊</div><h3>Lauter</h3><p>Lautstärke bis 400 % und Bild-in-Bild.</p></div>
   <div class="card"><div class="i">📌</div><h3>Verknüpfungen</h3><p>Einzelne Seiten als Symbol auf den Desktop.</p></div>
+  <div class="card"><div class="i">🎨</div><h3>Sieben Designs</h3><p>Kaminfeuer, Teestube, Waldhütte und mehr: Farben, Startseite und Hintergrund passen sich an.</p></div>
+  <div class="card"><div class="i">🦖</div><h3>Der Raptor</h3><p>Ein kleiner Punk-Raptor auf der Startseite, der atmet und blinzelt. Auf Wunsch ausblendbar.</p></div>
+  <div class="card"><div class="i">🐍</div><h3>Spiel ohne Internet</h3><p>Wenn nichts geht, wartet Raptor-Snake. Und alle Animationen lassen sich abschalten.</p></div>
   <div class="card"><div class="i">🏠</div><h3>Heimnetz</h3><p>Router, NAS oder Pi-hole mit eigenem Zertifikat öffnen.</p></div>
 </div>
 
