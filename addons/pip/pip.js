@@ -47,6 +47,10 @@ if (!W.__raphtorPip) {
       e.preventDefault(); e.stopPropagation();
       if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
       var v = bestVideo(); if (v) toggle(v);
+    } else if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && D.pictureInPictureElement) {
+      if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); changeVolume(0.05); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); changeVolume(-0.05); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); e.stopPropagation(); D.pictureInPictureElement.muted = !D.pictureInPictureElement.muted; }
     }
   }, true);
 
@@ -64,15 +68,41 @@ if (!W.__raphtorPip) {
   }
   function clearHandlers() { var ms = navigator.mediaSession; if (!ms) return; ACTIONS.forEach(function (n) { try { ms.setActionHandler(n, null); } catch (e) {} }); }
 
+  // Lautstaerke: das kleine Fenster des Browsers hat keinen Regler, deshalb erscheint solange es offen ist ein Regler unten rechts in der Seite
+  var pill = null;
+  function icon(v) { return v.muted || v.volume === 0 ? '🔇' : v.volume < 0.4 ? '🔈' : v.volume < 0.75 ? '🔉' : '🔊'; }
+  function showPill(v) {
+    hidePill();
+    var h = D.createElement('div'); h.style.cssText = 'all:initial;position:fixed;right:20px;bottom:20px;z-index:2147483647';
+    var sh = h.attachShadow({ mode: 'closed' });
+    var box = D.createElement('div');
+    box.style.cssText = 'display:flex;align-items:center;gap:8px;box-sizing:border-box;width:280px;height:44px;padding:0 10px;background:rgba(20,18,36,.94);border:1px solid rgba(160,140,255,.7);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.55);font:13px "Segoe UI",sans-serif;color:#fff';
+    var mute = D.createElement('div'); mute.style.cssText = 'width:26px;text-align:center;cursor:pointer;font-size:17px;user-select:none'; mute.title = 'Ton an / aus (Alt+M)';
+    var rng = D.createElement('input'); rng.type = 'range'; rng.min = '0'; rng.max = '100'; rng.step = '1'; rng.title = 'Lautstärke (Alt+↑ / Alt+↓)';
+    rng.style.cssText = 'flex:1;min-width:0;height:18px;margin:0;cursor:pointer;accent-color:#a58cff';
+    var pct = D.createElement('div'); pct.style.cssText = 'width:34px;text-align:right;font-variant-numeric:tabular-nums;opacity:.85';
+    var x = D.createElement('div'); x.textContent = '✕'; x.title = 'Bild in Bild schließen (Video wird pausiert)'; x.style.cssText = 'width:22px;text-align:center;cursor:pointer;opacity:.8;user-select:none';
+    var sync = function () { var vol = v.muted ? 0 : v.volume; rng.value = String(Math.round(vol * 100)); pct.textContent = Math.round(vol * 100) + '%'; mute.textContent = icon(v); };
+    rng.addEventListener('input', function () { var n = Number(rng.value) / 100; v.volume = n; v.muted = n === 0; sync(); });
+    mute.addEventListener('click', function () { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; sync(); });
+    x.addEventListener('click', function () { D.exitPictureInPicture().catch(function () {}); });
+    ['mousedown', 'keydown'].forEach(function (n) { box.addEventListener(n, function (e) { e.stopPropagation(); }, true); });
+    box.append(mute, rng, pct, x); sh.appendChild(box); D.documentElement.appendChild(h);
+    v.addEventListener('volumechange', sync); sync();
+    pill = { host: h, off: function () { v.removeEventListener('volumechange', sync); } };
+  }
+  function hidePill() { if (pill) { pill.off(); pill.host.remove(); pill = null; } }
+  function changeVolume(delta) { var v = D.pictureInPictureElement; if (!v) return; v.muted = false; v.volume = Math.max(0, Math.min(1, Math.round((v.volume + delta) * 20) / 20)); }
+
   function toggle(v) {
     if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
     try {
       v.disablePictureInPicture = false;
       v.removeAttribute('disablepictureinpicture');
       v.requestPictureInPicture().then(function () {
-        active = v; setHandlers(v);
+        active = v; setHandlers(v); showPill(v);
         // Fenster geschlossen (X oder zurueck zum Tab): Video anhalten
-        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); }, { once: true });
+        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); hidePill(); }, { once: true });
         // Manche Seiten setzen ihre eigenen Handler nach: kurz danach erneut setzen
         setTimeout(function () { if (active === v) setHandlers(v); }, 1500);
       }).catch(function (e) { console.debug('[Bild in Bild]', e && e.message); });
