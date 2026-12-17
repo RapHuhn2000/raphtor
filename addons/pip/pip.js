@@ -78,12 +78,13 @@ if (!W.__raphtorPip) {
 
   // Eigenes Fenster: das Bild wird lokal (WebRTC) ins kleine Fenster uebertragen, die Leiste dort steuert das Video
   var pop = null;
-  function stateOf(v) { return { t: 'state', paused: v.paused, muted: v.muted, vol: v.volume, cur: v.currentTime, dur: v.duration, title: D.title }; }
+  function stateOf(v) { return { t: 'state', paused: v.paused, muted: pop ? pop.om : v.muted, vol: pop ? pop.ov : v.volume, cur: v.currentTime, dur: v.duration, title: D.title }; }
   function closePop(pause) {
     if (!pop) return; var p = pop; pop = null;
     clearInterval(p.timer); W.removeEventListener('message', p.onMsg);
     try { p.pc && p.pc.close(); } catch (e) {}
     try { if (p.win && !p.win.closed) p.win.close(); } catch (e) {}
+    try { p.v.muted = p.om; p.v.volume = p.ov; } catch (e) {}
     try { p.v.style.removeProperty('visibility'); if (p.vis) p.v.style.setProperty('visibility', p.vis, p.visPrio); } catch (e) {}
     if (pause) { try { p.v.pause(); } catch (e) {} }
     clearHandlers();
@@ -119,11 +120,15 @@ if (!W.__raphtorPip) {
     var stream = null;
     try { stream = (v.captureStream || v.mozCaptureStream).call(v); } catch (e) {}
     var win = null;
-    try { win = W.open('raphtor-addon://pip/player.html', 'raphtorPip' + Date.now(), 'raphtor-popup,width=480,height=270'); } catch (e) {}
+    var ratio = (v.videoWidth && v.videoHeight) ? Math.max(0.5, Math.min(2.4, v.videoWidth / v.videoHeight)) : 16 / 9;
+    var ww = ratio >= 1 ? 480 : Math.round(300 * ratio * 1.2), wh = Math.round(ww / ratio);
+    try { win = W.open('raphtor-addon://pip/player.html', 'raphtorPip' + Date.now(), 'raphtor-popup,width=' + ww + ',height=' + wh + ',ratio=' + ratio.toFixed(4)); } catch (e) {}
     if (!stream || !win) { if (win) try { win.close(); } catch (e) {} return false; }
-    var p = pop = { v: v, win: win, pc: null, timer: 0, onMsg: null, vis: v.style.getPropertyValue('visibility'), visPrio: v.style.getPropertyPriority('visibility') };
+    // Der Ton kommt gemeinsam mit dem Bild aus dem kleinen Fenster (dadurch bleiben beide synchron); die Seite wird stumm gestellt
+    var p = pop = { v: v, win: win, pc: null, timer: 0, onMsg: null, om: v.muted, ov: v.volume, vis: v.style.getPropertyValue('visibility'), visPrio: v.style.getPropertyPriority('visibility') };
     // Grosses Bild ausblenden, solange das kleine Fenster laeuft
     v.style.setProperty('visibility', 'hidden', 'important');
+    v.muted = true;
     var post = function (m) { try { win.postMessage(m, '*'); } catch (e) {} };
     p.onMsg = function (e) {
       if (e.source !== win) return;
@@ -158,8 +163,7 @@ if (!W.__raphtorPip) {
           case 'pause': v.pause(); break;
           case 'jump': jump(v, Number(x) / 10); break;
           case 'seek': try { v.currentTime = Math.max(0, Number(x) || 0); } catch (er) {} break;
-          case 'vol': v.muted = false; v.volume = Math.max(0, Math.min(1, Number(x) || 0)); if (v.volume === 0) v.muted = true; break;
-          case 'mute': v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; break;
+          case 'audio': p.ov = Math.max(0, Math.min(1, Number(x && x.vol) || 0)); p.om = !!(x && x.muted); break;
           case 'next': { var b = pageButton('.ytp-next-button'); if (b) b.click(); else jump(v, 1); break; }
           case 'prev': { var c = pageButton('.ytp-prev-button'); if (c) c.click(); else jump(v, -1); break; }
           case 'close': closePop(true); toOrigin(); break;

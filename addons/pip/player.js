@@ -16,12 +16,19 @@ var ICON = {
 };
 $('prev').innerHTML = ICON.prev; $('next').innerHTML = ICON.next; $('x').innerHTML = ICON.x; $('pp').innerHTML = ICON.pause; $('mu').innerHTML = ICON.v2;
 function fill(el) { el.style.setProperty('--p', (Number(el.value) / Number(el.max) * 100) + '%'); }
+var first = true;
+function audioUi() {
+  var vol = v.muted ? 0 : v.volume;
+  $('mu').innerHTML = vol === 0 ? ICON.v0 : vol < 0.5 ? ICON.v1 : ICON.v2;
+  if (!seeking) $('vol').value = String(Math.round(vol * 100));
+  fill($('vol'));
+}
+function audioSet() { cmd('audio', { vol: v.volume, muted: v.muted }); audioUi(); }
+v.addEventListener('volumechange', audioUi);
 function ui(s) {
   last = s;
   $('pp').innerHTML = s.paused ? ICON.play : ICON.pause;
-  var vol = s.muted ? 0 : s.vol;
-  $('mu').innerHTML = vol === 0 ? ICON.v0 : vol < 0.5 ? ICON.v1 : ICON.v2;
-  if (!seeking) $('vol').value = String(Math.round(vol * 100));
+  if (first) { first = false; v.volume = Math.max(0, Math.min(1, s.vol)); v.muted = !!s.muted; v.play().catch(function () {}); }
   var can = isFinite(s.dur) && s.dur > 0;
   $('seek').disabled = !can;
   if (can && !seeking) $('seek').value = String(Math.round(s.cur / s.dur * 1000));
@@ -35,7 +42,7 @@ window.addEventListener('message', function (e) {
   if (m.t === 'offer') {
     pc = new RTCPeerConnection({ iceServers: [] });
     pc.onicecandidate = function (ev) { if (ev.candidate) send({ t: 'ice', c: ev.candidate.toJSON() }); };
-    pc.ontrack = function (ev) { try { ev.receiver.playoutDelayHint = 0; ev.receiver.jitterBufferTarget = 0; } catch (er) {} v.srcObject = ev.streams[0] || new MediaStream([ev.track]); v.play().catch(function () {}); $('msg').style.display = 'none'; };
+    pc.ontrack = function (ev) { try { ev.receiver.playoutDelayHint = 0.15; ev.receiver.jitterBufferTarget = 150; } catch (er) {} v.srcObject = ev.streams[0] || new MediaStream([ev.track]); v.play().catch(function () {}); $('msg').style.display = 'none'; };
     pc.setRemoteDescription({ type: 'offer', sdp: m.sdp }).then(function () { return pc.createAnswer(); })
       .then(function (a) { return pc.setLocalDescription(a).then(function () { send({ t: 'answer', sdp: a.sdp }); }); })
       .catch(function () { $('msg').textContent = 'Verbindung fehlgeschlagen'; });
@@ -52,8 +59,8 @@ $('x').addEventListener('click', function () { cmd('close'); window.close(); });
 $('pp').addEventListener('click', function () { cmd(last.paused ? 'play' : 'pause'); });
 $('next').addEventListener('click', function () { cmd('next'); });
 $('prev').addEventListener('click', function () { cmd('prev'); });
-$('mu').addEventListener('click', function () { cmd('mute'); });
-$('vol').addEventListener('input', function () { fill($('vol')); seeking = true; cmd('vol', Number($('vol').value) / 100); });
+$('mu').addEventListener('click', function () { v.muted = !v.muted; if (!v.muted && v.volume === 0) v.volume = 0.5; audioSet(); });
+$('vol').addEventListener('input', function () { fill($('vol')); seeking = true; v.volume = Number($('vol').value) / 100; v.muted = v.volume === 0; audioSet(); });
 $('vol').addEventListener('change', function () { seeking = false; });
 $('seek').addEventListener('input', function () { fill($('seek')); seeking = true; if (isFinite(last.dur)) cmd('seek', Number($('seek').value) / 1000 * last.dur); });
 $('seek').addEventListener('change', function () { seeking = false; });
@@ -61,9 +68,9 @@ v.addEventListener('dblclick', function () { cmd(last.paused ? 'play' : 'pause')
 document.addEventListener('keydown', function (e) {
   if (e.code === 'Space') { e.preventDefault(); cmd(last.paused ? 'play' : 'pause'); }
   else if (e.key === 'ArrowLeft') cmd('jump', -10); else if (e.key === 'ArrowRight') cmd('jump', 10);
-  else if (e.key === 'ArrowUp') { e.preventDefault(); cmd('vol', Math.min(1, (last.muted ? 0 : last.vol) + 0.05)); }
-  else if (e.key === 'ArrowDown') { e.preventDefault(); cmd('vol', Math.max(0, (last.muted ? 0 : last.vol) - 0.05)); }
-  else if (e.key === 'm' || e.key === 'M') cmd('mute');
+  else if (e.key === 'ArrowUp') { e.preventDefault(); v.muted = false; v.volume = Math.min(1, Math.round((v.volume + 0.05) * 20) / 20); audioSet(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); v.volume = Math.max(0, Math.round((v.volume - 0.05) * 20) / 20); v.muted = v.volume === 0; audioSet(); }
+  else if (e.key === 'm' || e.key === 'M') { v.muted = !v.muted; audioSet(); }
   else if (e.key === 'Escape') { cmd('close'); window.close(); }
 });
 // Leiste nur zeigen, solange die Maus im Fenster ist. Das Fenster wird nativ verschoben (Ziehflaeche), dort kommen keine

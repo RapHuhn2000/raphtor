@@ -411,9 +411,11 @@ function createView(tab, given) {
   // Neue Fenster werden Tabs. Die Verbindung zur öffnenden Seite (window.opener) bleibt erhalten,
   // sonst kann z. B. die Google-Anmeldung ihr Ergebnis nicht zurückgeben und bleibt schwarz.
   // Zusatzfenster von Add-Ons: dem Fenster melden, ob die Maus darin ist (ueber einer Ziehflaeche kommen keine Mausereignisse an)
+  let popRatio = 0;
   wc.on('did-create-window', (win, details) => {
     if (!/^raphtor-addon:/i.test(details.url || '')) return;
     let last = null;
+    if (popRatio) { try { win.setAspectRatio(popRatio); } catch (e) { /* egal */ } }
     const t = setInterval(() => {
       if (win.isDestroyed()) { clearInterval(t); return; }
       const p = screen.getCursorScreenPoint(), b = win.getBounds();
@@ -431,6 +433,7 @@ function createView(tab, given) {
       if (!ok) return { action: 'deny' };
       const num = (k, d, lo, hi) => { const r = new RegExp(k + '=(\\d+)').exec(features); return Math.max(lo, Math.min(hi, r ? Number(r[1]) : d)); };
       const w = num('width', 480, 240, 1400), h = num('height', 270, 150, 900);
+      const rm = /ratio=([\d.]+)/.exec(features || ''); popRatio = rm ? Math.max(0.4, Math.min(3, Number(rm[1]) || 0)) : 0;
       const wa = screen.getPrimaryDisplay().workArea;
       return { action: 'allow', overrideBrowserWindowOptions: {
         width: w, height: h, x: wa.x + wa.width - w - 24, y: wa.y + wa.height - h - 24, minWidth: 240, minHeight: 140, frame: false, resizable: true, maximizable: false, fullscreenable: false, alwaysOnTop: true,
