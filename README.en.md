@@ -5,7 +5,7 @@
 <br>
 
 [![Download](https://img.shields.io/badge/⬇_Download_for_Windows-7c5cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/RapHuhn2000/raphtor/releases/latest/download/Raphtor-Setup.exe)
-[![Website](https://img.shields.io/badge/🌐_Website-2b2b36?style=for-the-badge)](https://raphuhn2000.github.io/raphtor/en/)
+[![Website](https://img.shields.io/badge/🦖_Website-2b2b36?style=for-the-badge)](https://raphuhn2000.github.io/raphtor/en/)
 [![Android](https://img.shields.io/badge/📱_Android-2b2b36?style=for-the-badge)](https://github.com/RapHuhn2000/raphtor-handybrowser)
 
 [![Version](https://img.shields.io/github/v/release/RapHuhn2000/raphtor?style=flat-square&color=5b6cff&label=Version)](https://github.com/RapHuhn2000/raphtor/releases/latest)
