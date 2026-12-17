@@ -20,9 +20,15 @@ if (!W.__raphtorPip) {
     if (host) return;
     host = D.createElement('div'); host.style.cssText = 'all:initial';
     var sh = host.attachShadow({ mode: 'closed' });
-    btn = D.createElement('div'); btn.textContent = '⧉ Bild in Bild'; btn.title = 'Bild in Bild (Alt+P)'; btn.style.cssText = BTN_STYLE;
-    btn.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
-    btn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (target) toggle(target); hideButton(); }, true);
+    btn = D.createElement('div'); btn.style.cssText = 'all:initial;position:fixed;z-index:2147483647;display:none;gap:6px;font:600 13px "Segoe UI",sans-serif';
+    var mk = function (text, title, mode) {
+      var b = D.createElement('div'); b.textContent = text; b.title = title; b.style.cssText = BTN_STYLE.replace('position:fixed;', '').replace('display:none;', '').replace(/z-index:\d+;/, '');
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+      b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); if (target) toggle(target, mode); hideButton(); }, true);
+      btn.appendChild(b);
+    };
+    mk('⧉ Bild in Bild', 'Bild in Bild, flüssig (Alt+P)', 'native');
+    mk('▭ Mit Leiste', 'Eigenes Fenster mit Leiste und Lautstärke (Alt+Umschalt+P)', 'bar');
     btn.addEventListener('mouseenter', function () { clearTimeout(hideTimer); });
     sh.appendChild(btn); D.documentElement.appendChild(host);
   }
@@ -32,8 +38,8 @@ if (!W.__raphtorPip) {
     if (D.pictureInPictureElement || pop) return;
     ensureButton(); target = v;
     var r = v.getBoundingClientRect();
-    btn.style.display = 'block';
-    btn.style.left = Math.max(4, Math.min(innerWidth - 130, r.right - 130)) + 'px';
+    btn.style.display = 'flex';
+    btn.style.left = Math.max(4, Math.min(innerWidth - 280, r.right - 280)) + 'px';
     btn.style.top = Math.max(4, r.top + 12) + 'px';
     clearTimeout(hideTimer); hideTimer = setTimeout(hideButton, 2600);
   }
@@ -44,11 +50,17 @@ if (!W.__raphtorPip) {
     if (v) showButton(v);
   }, true);
   D.addEventListener('keydown', function (e) {
-    if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && (e.key === 'p' || e.key === 'P')) {
+    if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'p' || e.key === 'P')) {
       e.preventDefault(); e.stopPropagation();
       if (pop && pop.win && pop.win.closed) closePop(false);
       if (pop || D.pictureInPictureElement) { toggle(null); return; }
-      var v = bestVideo(); if (v) toggle(v);
+      var v = bestVideo(); if (v) toggle(v, e.shiftKey ? 'bar' : 'native');
+    } else if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey && D.pictureInPictureElement && !pop) {
+      // Lautstaerke im kleinen Browser-Fenster per Tastatur
+      var pv = D.pictureInPictureElement;
+      if (e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); pv.muted = false; pv.volume = Math.min(1, Math.round((pv.volume + 0.05) * 20) / 20); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); pv.volume = Math.max(0, Math.round((pv.volume - 0.05) * 20) / 20); }
+      else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); e.stopPropagation(); pv.muted = !pv.muted; }
     }
   }, true);
 
@@ -84,9 +96,9 @@ if (!W.__raphtorPip) {
     clearInterval(p.timer); W.removeEventListener('message', p.onMsg);
     try { p.pc && p.pc.close(); } catch (e) {}
     try { if (p.win && !p.win.closed) p.win.close(); } catch (e) {}
-    try { p.v.muted = p.om; p.v.volume = p.ov; } catch (e) {}
+    try { p.v.removeEventListener('volumechange', p.enf); p.v.pause(); p.v.muted = p.om; p.v.volume = p.ov; } catch (e) {}
     try { p.v.style.removeProperty('visibility'); if (p.vis) p.v.style.setProperty('visibility', p.vis, p.visPrio); } catch (e) {}
-    if (pause) { try { p.v.pause(); } catch (e) {} }
+    if (!pause) { /* Video lief schon nicht mehr oder soll weiterlaufen */ }
     clearHandlers();
   }
   // Zurueck zur Quelle: den Tab mit dem Video wieder nach vorne holen (Tab mit gleicher Adresse, falls mehrere: nicht der gerade aktive)
@@ -129,6 +141,8 @@ if (!W.__raphtorPip) {
     // Grosses Bild ausblenden, solange das kleine Fenster laeuft
     v.style.setProperty('visibility', 'hidden', 'important');
     v.muted = true;
+    p.enf = function () { if (!v.muted) v.muted = true; };   // Seite darf sich nicht wieder laut stellen (sonst doppelter Ton)
+    v.addEventListener('volumechange', p.enf);
     var post = function (m) { try { win.postMessage(m, '*'); } catch (e) {} };
     p.onMsg = function (e) {
       if (e.source !== win) return;
@@ -179,17 +193,17 @@ if (!W.__raphtorPip) {
     return true;
   }
 
-  function toggle(v) {
+  function toggle(v, mode) {
     if (pop && pop.win && pop.win.closed) closePop(false);   // Fenster ist schon weg (z. B. ueber das X): aufraeumen, damit man neu oeffnen kann
     if (pop) { closePop(true); return; }
     if (D.pictureInPictureElement) { D.exitPictureInPicture().catch(function () {}); return; }
-    if (openPop(v)) return;
-    // Notnagel: Bild-in-Bild-Fenster des Browsers
+    if (mode === 'bar' && openPop(v)) return;
+    // Standard: Bild-in-Bild-Fenster des Browsers (laeuft am fluessigsten, Bild und Ton kommen direkt vom Video)
     try {
       v.disablePictureInPicture = false; v.removeAttribute('disablepictureinpicture');
       v.requestPictureInPicture().then(function () {
         active = v; setHandlers(v);
-        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); }, { once: true });
+        v.addEventListener('leavepictureinpicture', function () { active = null; try { v.pause(); } catch (e) {} clearHandlers(); toOrigin(); }, { once: true });
       }).catch(function (e) { console.debug('[Bild in Bild]', e && e.message); });
     } catch (e) { console.debug('[Bild in Bild]', e && e.message); }
   }
