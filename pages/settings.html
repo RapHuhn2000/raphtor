@@ -65,6 +65,11 @@
       <option value="1">Im Hintergrund öffnen, ich bleibe auf der Seite</option>
       <option value="0">Direkt zum neuen Tab wechseln</option>
     </select>
+    <label class="l" for="addonupd">Add-Ons</label>
+    <select id="addonupd">
+      <option value="1">Automatisch aktualisieren (sofern sie kein neues Recht brauchen)</option>
+      <option value="0">Nur von Hand aktualisieren</option>
+    </select>
     <label class="l" for="sleep">Inaktive Tabs nach … Minuten in den Ruhemodus (0 = aus)</label>
     <input type="number" id="sleep" min="0" max="720">
   </div>
@@ -127,7 +132,7 @@
   app.call('settings:get').then(function (s) {
     $('prov').value = s.blockProvider; $('ip').value = s.piholeIp; $('on').checked = s.blockEnabled; $('accent').value = s.accent;
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
-    $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('bgtabs').value = s.bgTabs ? '1' : '0'; $('upd').value = s.updateUrl;
+    $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('bgtabs').value = s.bgTabs ? '1' : '0'; $('addonupd').value = s.addonAutoUpdate === false ? '0' : '1'; $('upd').value = s.updateUrl;
     $('ver').textContent = 'Installierte Version: ' + s.version; sync();
     $('spell').checked = s.spellcheck; $('dask').checked = s.askDownload; $('phish').checked = s.warnPhish !== false; $('sugg').checked = s.searchSuggest !== false; $('filt').checked = s.filterLists !== false; $('strip').checked = s.stripTracking !== false; $('autoupd').checked = s.autoUpdate !== false;
     Object.keys(s.trLangs).forEach(function (c) { var o = document.createElement('option'); o.value = c; o.textContent = s.trLangs[c]; $('trl').appendChild(o); }); $('trl').value = s.translateTo;
@@ -194,7 +199,7 @@
   $('save').addEventListener('click', function () {
     app.call('settings:save', {
       blockProvider: $('prov').value, piholeIp: $('ip').value.trim(), blockEnabled: $('on').checked, accent: $('accent').value, startBg: $('bg').value,
-      clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').value !== '0', startHome: $('restore').value === '2', bgTabs: $('bgtabs').value === '1',
+      clearCookiesOnExit: $('cookies').checked, warnUnsafe: $('warn').checked, restoreSession: $('restore').value !== '0', startHome: $('restore').value === '2', bgTabs: $('bgtabs').value === '1', addonAutoUpdate: $('addonupd').value === '1',
       sleepMinutes: parseInt($('sleep').value, 10) || 0, updateUrl: $('upd').value.trim(),
       spellcheck: $('spell').checked, askDownload: $('dask').checked, warnPhish: $('phish').checked, searchSuggest: $('sugg').checked, filterLists: $('filt').checked, stripTracking: $('strip').checked, autoUpdate: $('autoupd').checked,
       translateTo: $('trl').value, blockOffHosts: offHosts,

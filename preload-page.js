@@ -245,8 +245,23 @@ if (location.protocol === 'file:') {
 }
 
 // Start-Add-Ons duerfen nur nach dem Symbol einer Kachel fragen
+// Schnittstelle fuer Add-Ons (Rechte prueft der Browser anhand der manifest.json des Add-Ons)
+function makeAddonApi(id) {
+  const call = (m, ...a) => ipcRenderer.invoke('addon-api', id, m, a);
+  return {
+    info: () => call('info'),
+    storage: { get: (k) => call('storage.get', String(k)), set: (k, v) => call('storage.set', String(k), v), remove: (k) => call('storage.remove', String(k)) },
+    openTab: (url, background) => call('openTab', String(url), !!background),
+    icon: (url) => call('icon', String(url)),
+    bookmarks: { list: () => call('bookmarks.list') },
+    history: { list: (n) => call('history.list', Number(n) || 200) },
+    tabs: { list: () => call('tabs.list'), activate: (tabId) => call('tabs.activate', Number(tabId)) },
+    clipboard: { write: (t) => call('clipboard.write', String(t)) },
+  };
+}
 if (location.protocol === 'raphtor-addon:') {
   contextBridge.exposeInMainWorld('raphtorAddon', { icon: (url) => ipcRenderer.invoke('addon-icon', String(url)) });
+  contextBridge.exposeInMainWorld('raphtor', makeAddonApi(''));
 }
 
 const host = location.hostname;
@@ -265,6 +280,15 @@ function whenRoot(fn) {
 }
 
 if (isWeb) whenRoot(() => {
+  // Eingeschaltete Add-Ons (Seiten-Skripte) laufen in einer eigenen, von der Seite getrennten Welt
+  try {
+    const list = ipcRenderer.sendSync('addon-scripts') || [];
+    list.forEach((a, i) => {
+      if (a.css) addCss(String(a.css));
+      try { contextBridge.exposeInIsolatedWorld(2000 + i, 'raphtor', makeAddonApi(a.id)); } catch (e) { /* egal */ }
+      try { webFrame.executeJavaScriptInIsolatedWorld(2000 + i, [{ code: '(function(){try{' + String(a.js) + '\n}catch(e){console.error("[Add-On ' + a.id + ']", e);}})();' }]); } catch (e) { /* ein fehlerhaftes Add-On darf die Seite nicht stoeren */ }
+    });
+  } catch (e) { /* egal */ }
   // Elemente mit Mischmodus "multiplizieren" (z. B. Amazon-Angebote: Bilder und Rabatt-Schrift) werden auf der abgedunkelten Seite fast schwarz: normal darstellen
   addCss('*{mix-blend-mode:normal!important}');
   // ------------------------------------------------------------ Cookie-Banner ausblenden + ablehnen

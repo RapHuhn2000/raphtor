@@ -35,14 +35,18 @@
       d.items.forEach(function (a) {
         var c = el('div', 'card'), t = el('div', 't'), btns = el('div', 'btns');
         t.append(el('b', '', a.name), el('span', 'meta', 'Version ' + a.version + (a.author ? ' · von ' + a.author : '')));
-        if (a.active) t.appendChild(el('span', 'on', '● Als Startseite aktiv'));
+        var isScript = a.type === 'pagescript', isPage = a.type === 'page';
+        if (a.active && !isPage) t.appendChild(el('span', 'on', isScript ? '● Eingeschaltet' : '● Als Startseite aktiv'));
         t.appendChild(el('p', '', a.description));
+        if (a.rights && a.rights.length) t.appendChild(el('p', 'meta', 'Rechte: ' + a.rights.join(', ')));
         if (a.needsUpdate) t.appendChild(el('p', '', 'Braucht Raphtor ' + a.minVersion + ' oder neuer.'));
         if (!d.isPrivate) {
           if (!a.installed) { if (!a.needsUpdate) btns.appendChild(button('Installieren', 'primary', function () { return app.call('addons:install', a.id); })); }
           else {
             if (a.update) btns.appendChild(button('Aktualisieren', 'primary', function () { return app.call('addons:install', a.id); }));
-            if (a.active) btns.appendChild(button('Abschalten', '', function () { return app.call('addons:activate', ''); }));
+            if (isPage) btns.appendChild(button('Öffnen', 'primary', function () { return app.call('addons:open', a.id); }));
+            else if (isScript) btns.appendChild(button(a.active ? 'Ausschalten' : 'Einschalten', a.active ? '' : 'primary', function () { return app.call('addons:script', a.id); }));
+            else if (a.active) btns.appendChild(button('Abschalten', '', function () { return app.call('addons:activate', ''); }));
             else btns.appendChild(button('Als Startseite verwenden', 'primary', function () { return app.call('addons:activate', a.id); }));
             btns.appendChild(button('Entfernen', 'danger', function () { return app.call('addons:remove', a.id); }));
           }

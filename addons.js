@@ -9,7 +9,17 @@ const { protocol } = require('electron');
 
 const SCHEME = 'raphtor-addon';
 const INDEX_URL = 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/addons/index.json';
-const TYPES = ['newtab'];
+const TYPES = ['newtab', 'pagescript', 'page']; // page: eigene Seite (Werkzeug), per "Öffnen" im Tab // newtab: eigene Startseite; pagescript: kleines Skript, das in Webseiten (z. B. Videoseiten) laeuft
+// Rechte, die ein Add-On in der manifest.json anfordern kann (der Nutzer sieht sie vor dem Installieren)
+const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben' };
+const permsOf = (m) => (m && Array.isArray(m.permissions) ? [...new Set(m.permissions.filter((p) => Object.prototype.hasOwnProperty.call(PERMS, p)))] : []);
+const PATTERN = /^(\*|(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?)$/i;
+const matchesOf = (m) => (m && Array.isArray(m.matches) && m.matches.length ? m.matches.filter((p) => typeof p === 'string' && PATTERN.test(p)).slice(0, 30) : ['*']);
+function hostMatches(patterns, host) {
+  host = String(host || '').toLowerCase();
+  return patterns.some((p) => { p = p.toLowerCase().replace(/^\*\./, ''); return p === '*' || host === p || host.endsWith('.' + p); });
+}
+const entryOf = (m) => (m && m.type === 'pagescript' ? m.script : m && m.page);
 const ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const FILE = /^([\w-]+\/)*[\w-]+\.(html|js|css|json|png|jpg|svg|webp)$/i; // ohne ".." und ohne Punkt-Ordner
 const MAX_FILE = 2 * 1024 * 1024;
@@ -36,7 +46,7 @@ function manifest(id) {
   if (!ID.test(String(id))) return null;
   try {
     const m = JSON.parse(fs.readFileSync(path.join(dir, id, 'manifest.json'), 'utf8'));
-    return m && m.id === id && TYPES.includes(m.type) && FILE.test(m.page) ? m : null;
+    return m && m.id === id && TYPES.includes(m.type) && FILE.test(entryOf(m)) ? m : null;
   } catch (e) { return null; }
 }
 function installed() {
@@ -44,7 +54,21 @@ function installed() {
   try { names = fs.readdirSync(dir); } catch (e) { /* noch nichts installiert */ }
   return names.map(manifest).filter(Boolean);
 }
-const pageUrl = (id) => { const m = manifest(id); return m ? `${SCHEME}://${id}/${m.page}` : null; };
+const pageUrl = (id) => { const m = manifest(id); return m && (m.type === 'newtab' || m.type === 'page') ? `${SCHEME}://${id}/${m.page}` : null; };
+// Code der eingeschalteten Seiten-Skripte (laeuft isoliert in der Webseite, ohne Zugriff auf den Browser)
+function scriptsFor(ids) { // Liste mit Code, Seiten-Auswahl (matches) und Rechten
+  const out = [];
+  for (const id of ids) {
+    const m = manifest(id);
+    if (!m || m.type !== 'pagescript') continue;
+    try {
+      const js = fs.readFileSync(path.join(dir, id, m.script), 'utf8');
+      let css = ''; if (m.style && FILE.test(m.style)) css = fs.readFileSync(path.join(dir, id, m.style), 'utf8');
+      out.push({ id, js, css, matches: matchesOf(m), perms: permsOf(m) });
+    } catch (e) { /* Datei fehlt: ueberspringen */ }
+  }
+  return out;
+}
 
 // Startdaten fuer ein Add-On (z. B. die bisherigen Kacheln), lesbar als /seed.json
 function writeSeed(id, data) {
@@ -80,7 +104,7 @@ async function catalog() {
   return (Array.isArray(j.addons) ? j.addons : []).filter((a) => a && ID.test(a.id) && TYPES.includes(a.type) && Array.isArray(a.files)).map((a) => ({
     id: a.id, type: a.type, name: String(a.name || a.id).slice(0, 60), version: String(a.version || '1.0.0').slice(0, 20),
     description: String(a.description || '').slice(0, 300), author: String(a.author || '').slice(0, 40),
-    minVersion: String(a.minVersion || '0.0.0'), needsUpdate: newer(a.minVersion || '0.0.0', appVersion), files: a.files,
+    permissions: permsOf(a), matches: matchesOf(a), minVersion: String(a.minVersion || '0.0.0'), needsUpdate: newer(a.minVersion || '0.0.0', appVersion), files: a.files,
   }));
 }
 
@@ -101,7 +125,7 @@ async function install(id) {
       fs.writeFileSync(path.join(tmp, rel), buf);
     }
     const m = JSON.parse(fs.readFileSync(path.join(tmp, 'manifest.json'), 'utf8'));
-    if (m.id !== id || !TYPES.includes(m.type) || !FILE.test(m.page) || !fs.existsSync(path.join(tmp, m.page))) throw new Error('Ungültiges Add-On');
+    if (m.id !== id || !TYPES.includes(m.type) || !FILE.test(entryOf(m)) || !fs.existsSync(path.join(tmp, entryOf(m)))) throw new Error('Ungültiges Add-On');
     fs.rmSync(target, { recursive: true, force: true });
     fs.renameSync(tmp, target);
     return m;
@@ -114,4 +138,5 @@ function remove(id) {
   fs.rmSync(path.join(dir, id + '.seed.json'), { force: true });
 }
 
-module.exports = { SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };
+const isNewtabUrl = (u) => { try { const x = new URL(u); return x.protocol === SCHEME + ':' && (manifest(x.hostname) || {}).type === 'newtab'; } catch (e) { return false; } };
+module.exports = { PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };

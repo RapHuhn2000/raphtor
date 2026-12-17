@@ -51,7 +51,7 @@ app.commandLine.appendSwitch('accept-lang', ACCEPT_LANG);
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
   accent: '#7c5cff', startBg: 'violet', clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
-  restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [],
+  restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [], addonScripts: [], addonPerms: {}, addonAutoUpdate: true,
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
 };
@@ -101,7 +101,7 @@ const GROUPS = { red: 'Rot', blue: 'Blau', green: 'Grün', yellow: 'Gelb', purpl
 
 const activeTab = () => tabs.find((t) => t.id === activeId);
 const wcOf = (t) => (t && t.view && !t.view.webContents.isDestroyed() ? t.view.webContents : null);
-const isStartUrl = (u) => !u || u.startsWith(START_URL) || u.startsWith(addons.SCHEME + ':');
+const isStartUrl = (u) => !u || u.startsWith(START_URL) || (u.startsWith(addons.SCHEME + ':') && addons.isNewtabUrl(u));
 // Startseite: die eingebaute oder die eines Add-Ons
 const homeUrl = () => (settings.newtabAddon && addons.pageUrl(settings.newtabAddon)) || START_URL;
 const darkOfferOpen = () => { const t = activeTab(); return !!(t && t.darkOffer); };
@@ -816,6 +816,7 @@ function setupSession() {
   const testIndex = !app.isPackaged && ARGV.find((a) => a.startsWith('--addon-index='));
   addons.init({ dir: path.join(IS_PRIVATE ? BASE_DIR : USER_DIR, 'addons'), version: app.getVersion(), indexUrl: testIndex ? testIndex.slice(14) : '', fetch: (u, o) => require('electron').net.fetch(u, o) });
   ses.protocol.handle(addons.SCHEME, addons.handle);
+  setTimeout(autoUpdateAddons, 20000); setInterval(autoUpdateAddons, 6 * 3600 * 1000);
   try { ses.registerPreloadScript({ type: 'frame', filePath: path.join(__dirname, 'preload-page.js') }); } catch (e) { /* alte Version */ }
 
   const SILENT_OK = ['fullscreen', 'clipboard-sanitized-write', 'pointerLock'];
@@ -1416,6 +1417,31 @@ async function activateAddon(id) {
   settings.newtabAddon = id; saveSettings(); reloadStartTabs();
   return true;
 }
+// Add-Ons still aktualisieren (nur wenn kein neues Recht noetig ist; sonst fragt die Add-On-Seite beim manuellen Aktualisieren)
+let addonUpdating = false;
+async function autoUpdateAddons() {
+  if (IS_PRIVATE || settings.addonAutoUpdate === false || addonUpdating) return;
+  addonUpdating = true;
+  try {
+    let changed = false;
+    for (const a of await addons.catalog()) {
+      const cur = addons.manifest(a.id);
+      if (!cur || a.needsUpdate || !addons.newer(a.version, cur.version)) continue;
+      if (!addons.permsOf(a).every((p) => grantedOf(a.id).includes(p))) continue;
+      try { await addons.install(a.id); changed = true; if (settings.newtabAddon === a.id) reloadStartTabs(); } catch (e) { /* naechstes Mal */ }
+    }
+    if (changed) scriptCache = null;
+  } catch (e) { /* offline */ } finally { addonUpdating = false; }
+}
+// Seiten-Skripte (Add-Ons vom Typ "pagescript"): Liste der eingeschalteten, gilt fuer neu geladene Seiten
+const scriptOn = (id) => (settings.addonScripts || []).includes(id);
+function setScript(id, on) {
+  const s = new Set(settings.addonScripts || []); if (on) s.add(id); else s.delete(id);
+  settings.addonScripts = [...s]; saveSettings(); scriptCache = null;
+}
+const grantPerms = (id, perms) => { settings.addonPerms = { ...(settings.addonPerms || {}), [id]: perms }; saveSettings(); };
+const grantedOf = (id) => { const g = (settings.addonPerms || {})[id]; return Array.isArray(g) ? g : addons.permsOf(addons.manifest(id)); };
+let scriptCache = null;
 async function addonCall(name, id) {
   if (name === 'addons:list') {
     const have = addons.installed();
@@ -1424,15 +1450,18 @@ async function addonCall(name, id) {
     const items = list.map((a) => {
       const m = have.find((x) => x.id === a.id);
       return { id: a.id, name: a.name, version: a.version, author: a.author, description: a.description, minVersion: a.minVersion, needsUpdate: a.needsUpdate,
-        installed: !!m, update: !!m && !a.needsUpdate && addons.newer(a.version, m.version), active: settings.newtabAddon === a.id };
+        type: a.type, rights: addons.permsOf(a).map((p) => addons.PERMS[p]), installed: !!m, update: !!m && !a.needsUpdate && addons.newer(a.version, m.version), active: a.type === 'pagescript' ? scriptOn(a.id) : settings.newtabAddon === a.id };
     });
-    for (const m of have) if (!items.some((x) => x.id === m.id)) items.push({ id: m.id, name: m.name, version: m.version, author: m.author || '', description: m.description || '', installed: true, active: settings.newtabAddon === m.id });
+    for (const m of have) if (!items.some((x) => x.id === m.id)) items.push({ id: m.id, name: m.name, version: m.version, author: m.author || '', description: m.description || '', type: m.type, rights: addons.permsOf(m).map((p) => addons.PERMS[p]), installed: true, active: m.type === 'pagescript' ? scriptOn(m.id) : settings.newtabAddon === m.id });
     return { items, error, isPrivate: IS_PRIVATE };
   }
   if (IS_PRIVATE) return { error: 'Im privaten Fenster nicht möglich' };
+  if (name === 'addons:script') { const mf = addons.manifest(id); if (!mf || mf.type !== 'pagescript') return { error: 'Add-On ist nicht installiert' }; setScript(id, !scriptOn(id)); return true; }
+  if (name === 'addons:open') { const u = addons.pageUrl(id); if (!u || (addons.manifest(id) || {}).type !== 'page') return { error: 'Add-On ist nicht installiert' }; createTab(u, true); return true; }
   if (name === 'addons:activate') return activateAddon(id);
   if (name === 'addons:remove') {
     if (settings.newtabAddon === id) await activateAddon('');
+    setScript(id, false);
     addons.remove(id);
     return true;
   }
@@ -1440,13 +1469,18 @@ async function addonCall(name, id) {
     const info = (await addons.catalog()).find((a) => a.id === id);
     if (!info) return { error: 'Add-On nicht gefunden' };
     const update = !!addons.manifest(id);
-    if (!update) {
+    const newPerms = addons.permsOf(info);
+    const more = newPerms.filter((p) => !grantedOf(id).includes(p));
+    if (!update || more.length) {
       const r = await fancyDialog({ title: 'Add-On', kicker: 'Add-On installieren', heading: info.name, text: info.description,
-        hint: 'Wird aus dem Add-On-Verzeichnis von Raphtor geladen und als neue Startseite verwendet.',
+        hint: (info.type === 'pagescript' ? 'Wird aus dem Add-On-Verzeichnis von Raphtor geladen und läuft in den Webseiten' + (info.matches.includes('*') ? ', die du öffnest' : ' ' + info.matches.join(', ')) + ' (nach dem Neuladen der Seite).' : info.type === 'page' ? 'Wird aus dem Add-On-Verzeichnis von Raphtor geladen und lässt sich unter Add-Ons öffnen.' : 'Wird aus dem Add-On-Verzeichnis von Raphtor geladen und als neue Startseite verwendet.') + (newPerms.length ? '\nRechte: ' + newPerms.map((p) => addons.PERMS[p]).join(', ') + '.' : '\nBraucht keine besonderen Rechte.'),
         buttons: [{ label: 'Installieren', style: 'primary' }, { label: 'Abbrechen', style: 'link' }] });
       if (r !== 0) return false;
     }
     await addons.install(id);
+    grantPerms(id, newPerms);
+    if (info.type === 'pagescript') { if (!update) setScript(id, true); scriptCache = null; return true; }
+    if (info.type === 'page') return true;
     if (!update) return activateAddon(id);
     if (settings.newtabAddon === id) reloadStartTabs();
     return true;
@@ -1862,6 +1896,49 @@ function setupIpc() {
     if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
     return (await tileIcon(String(url || ''))) || faviconFor(String(url || ''));
   });
+  // Schnittstelle fuer Add-Ons (Seiten-Skripte und Add-On-Seiten); Rechte kommen aus der manifest.json und wurden beim Installieren bestaetigt
+  const ADDON_DATA = (id) => 'addon-data-' + id + '.json';
+  ipcMain.handle('addon-api', async (e, claimed, method, args) => {
+    const url = e.senderFrame ? e.senderFrame.url : '';
+    let id = '';
+    if (url.startsWith(addons.SCHEME + ':')) id = hostOf(url);
+    else if (/^https?:/i.test(url)) {
+      id = String(claimed || '');
+      const mf = addons.manifest(id);
+      if (!mf || mf.type !== 'pagescript' || !scriptOn(id) || !addons.hostMatches(addons.matchesOf(mf), hostOf(url))) throw new Error('Nicht erlaubt');
+    } else throw new Error('Nicht erlaubt');
+    const mf = addons.manifest(id); if (!mf) throw new Error('Nicht erlaubt');
+    const has = (p) => addons.permsOf(mf).includes(p) && grantedOf(id).includes(p);
+    const a = Array.isArray(args) ? args : [];
+    switch (method) {
+      case 'info': return { version: app.getVersion(), id };
+      case 'storage.get': { const d = store.read(ADDON_DATA(id), {}); return d[String(a[0]).slice(0, 100)] === undefined ? null : d[String(a[0]).slice(0, 100)]; }
+      case 'storage.set': {
+        const d = store.read(ADDON_DATA(id), {}); const v = JSON.stringify(a[1] === undefined ? null : a[1]);
+        if (v.length > 262144) throw new Error('Wert zu groß');
+        d[String(a[0]).slice(0, 100)] = JSON.parse(v);
+        if (JSON.stringify(d).length > 1048576) throw new Error('Speicher voll');
+        store.write(ADDON_DATA(id), d); return true;
+      }
+      case 'storage.remove': { const d = store.read(ADDON_DATA(id), {}); delete d[String(a[0]).slice(0, 100)]; store.write(ADDON_DATA(id), d); return true; }
+      case 'openTab': { const u = String(a[0] || ''); if (!/^(https?:|raphtor-addon:)/i.test(u)) throw new Error('Nur Webadressen'); createTab(u, !a[1]); return true; }
+      case 'icon': return (await tileIcon(String(a[0] || ''))) || faviconFor(String(a[0] || ''));
+      case 'bookmarks.list': if (!has('bookmarks')) throw new Error('Recht fehlt'); return bookmarks.slice(0, 5000).map((b) => ({ title: b.title, url: b.url }));
+      case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
+      case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));
+      case 'tabs.activate': { if (!has('tabs')) throw new Error('Recht fehlt'); const t = tabs.find((x) => x.id === Number(a[0])); if (!t) return false; activateTab(t.id); return true; }
+      case 'clipboard.write': if (!has('clipboard')) throw new Error('Recht fehlt'); clipboard.writeText(String(a[0] || '').slice(0, 100000)); return true;
+      default: throw new Error('Unbekannte Funktion');
+    }
+  });
+  ipcMain.on('addon-scripts', (e) => {
+    try {
+      if (!/^https?:/i.test(e.senderFrame.url)) { e.returnValue = []; return; }
+      if (!scriptCache) scriptCache = addons.scriptsFor(settings.addonScripts || []);
+      const host = hostOf(e.senderFrame.url);
+      e.returnValue = scriptCache.filter((s) => addons.hostMatches(s.matches, host)).map((s) => ({ id: s.id, js: s.js, css: s.css }));
+    } catch (er) { e.returnValue = []; }
+  });
   ipcMain.on('bm-tab', (_e, id) => { const b = bookmarks.find((x) => x.id === id); if (b) createTab(b.url, settings.bgTabs === false); });
   ipcMain.on('bm-menu', (_e, id) => {
     const b = bookmarks.find((x) => x.id === id); if (!b) return;
@@ -1989,7 +2066,7 @@ function setupIpc() {
     startBg: settings.startBg, themes: Object.keys(THEMES), clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
     sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, bgTabs: settings.bgTabs !== false, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
-    warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false,
+    warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, addonAutoUpdate: settings.addonAutoUpdate !== false, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false,
   });
   const savePrefs = (s) => {
     if (!s) return false;
@@ -2009,6 +2086,7 @@ function setupIpc() {
     if (typeof s.warnPhish === 'boolean') settings.warnPhish = s.warnPhish;
     if (typeof s.searchSuggest === 'boolean') settings.searchSuggest = s.searchSuggest;
     if (typeof s.autoUpdate === 'boolean') settings.autoUpdate = s.autoUpdate;
+    if (typeof s.addonAutoUpdate === 'boolean') settings.addonAutoUpdate = s.addonAutoUpdate;
     if (typeof s.translateTo === 'string' && TR_LANGS[s.translateTo]) settings.translateTo = s.translateTo;
     if (typeof s.filterLists === 'boolean') settings.filterLists = s.filterLists;
     if (typeof s.stripTracking === 'boolean') settings.stripTracking = s.stripTracking;
