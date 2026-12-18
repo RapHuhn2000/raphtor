@@ -3,6 +3,7 @@
 // kein Zugriff auf Passwortmanager/interne Seiten, Passwortfelder werden weder gelesen noch befuellt, Autofill ruht waehrenddessen.
 const http = require('http');
 const crypto = require('crypto');
+const { execFile } = require('child_process');
 
 const FILE = 'claude-bridge.json'; // bewusst NICHT in settings.json: Sicherung, Import und Sync sollen den Schluessel nie mitnehmen
 const DEFAULT_PORT = 47615;
@@ -104,10 +105,22 @@ function create(d) {
     const t = d.tabs().find((x) => x.id === Number(id)); if (!t) throw new Error('Tab nicht gefunden.');
     return t;
   }
-  function guard(t) { // jeder Zugriff: nur http(s) und nur freigegebene Seiten
+  // Nicht freigegebene Seite: Raphtor fragt den Nutzer selbst (Fenster), statt nur abzulehnen
+  const asking = new Map(), refused = new Map();
+  const notAllowedMsg = (host) => 'Die Seite ' + host + ' ist nicht freigegeben. Sag dem Nutzer: Bitte trage ' + host + ' im Raphtor-Add-on "Claude-Verbindung" ein (Adresse hinzufuegen, Erlauben klicken). Danach kannst du weitermachen, ein neuer Befehl ist nicht noetig.';
+  async function ensureAllowed(host) {
+    if (allowed(host)) return;
+    if (!validHost(host) || !d.askHost) throw new Error(notAllowedMsg(host));
+    if (refused.has(host) && Date.now() - refused.get(host) < 300000) throw new Error('Der Nutzer hat ' + host + ' abgelehnt. ' + notAllowedMsg(host));
+    let p = asking.get(host);
+    if (!p) { p = Promise.resolve().then(() => d.askHost(host)).catch(() => false).finally(() => asking.delete(host)); asking.set(host, p); }
+    if (await p) { if (!allowed(host)) { cfg.hosts.push(host); save(); } note('freigegeben', host, 'vom Nutzer erlaubt'); refused.delete(host); return; }
+    refused.set(host, Date.now()); throw new Error('Der Nutzer hat ' + host + ' nicht erlaubt (abgelehnt oder keine Antwort). ' + notAllowedMsg(host));
+  }
+  async function guard(t) { // jeder Zugriff: nur http(s) und nur freigegebene Seiten
     const wc = d.wcOf(t); const url = wc ? wc.getURL() : t.url; const host = hostOf(url);
     if (!host) throw new Error('Diese Seite ist gesperrt (interne Seite oder keine Webseite).');
-    if (!allowed(host)) throw new Error('Die Seite ' + host + ' ist nicht freigegeben. Der Nutzer kann sie in der Claude-Verbindung freigeben.');
+    await ensureAllowed(host);
     if (!wc) throw new Error('Der Tab ist eingeschlafen. Mit open_tab oder navigate neu laden.');
     return { wc, host };
   }
@@ -187,16 +200,16 @@ function create(d) {
         note(name); return text(d.tabs().map((t) => { const wc = d.wcOf(t); const u = wc ? wc.getURL() : t.url; const h = hostOf(u); return { id: t.id, title: String(t.title || '').slice(0, 100), url: h ? String(u).slice(0, 200) : '(gesperrt)', active: t.id === d.activeId(), allowed: !!h && allowed(h) }; }));
       }
       case 'open_tab': {
-        const u = String(a.url || ''); const h = hostOf(u); if (!h) throw new Error('Nur http/https-Adressen.'); if (!allowed(h)) throw new Error('Die Seite ' + h + ' ist nicht freigegeben.');
+        const u = String(a.url || ''); const h = hostOf(u); if (!h) throw new Error('Nur http/https-Adressen.'); await ensureAllowed(h);
         note(name, h); const t = d.createTab(u, false); return text({ tabId: t.id });
       }
       case 'navigate': {
-        const u = String(a.url || ''); const h = hostOf(u); if (!h || !allowed(h)) throw new Error('Zieladresse ist nicht freigegeben.');
-        const { wc } = guard(tabOf(a.tabId)); note(name, h); await badge(wc); wc.loadURL(u); return text('ok');
+        const u = String(a.url || ''); const h = hostOf(u); if (!h) throw new Error('Nur http/https-Adressen.'); await ensureAllowed(h);
+        const { wc } = await guard(tabOf(a.tabId)); note(name, h); await badge(wc); wc.loadURL(u); return text('ok');
       }
-      case 'read_page': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host); await badge(wc); return text(await run(wc, READ_JS)); }
+      case 'read_page': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host); await badge(wc); return text(await run(wc, READ_JS)); }
       case 'click': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host, 'ref ' + Number(a.ref)); await badge(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host, 'ref ' + Number(a.ref)); await badge(wc);
         const r = await run(wc, prep(a.ref, 'click')); if (r.error) throw new Error(r.error);
         if (t.id !== d.activeId()) { await run(wc, '(window.__rcRefs[' + Number(a.ref) + ']).click()'); return text('geklickt (Tab im Hintergrund)'); } // verdeckte Tabs bekommen keine Mausereignisse
         const z = wc.getZoomFactor ? wc.getZoomFactor() : 1, x = Math.round(r.x * z), y = Math.round(r.y * z);
@@ -204,19 +217,19 @@ function create(d) {
         return text('geklickt');
       }
       case 'type': {
-        const { wc, host } = guard(tabOf(a.tabId)); const s = String(a.text == null ? '' : a.text).slice(0, 5000); note(name, host, s.length + ' Zeichen'); await badge(wc);
+        const { wc, host } = await guard(tabOf(a.tabId)); const s = String(a.text == null ? '' : a.text).slice(0, 5000); note(name, host, s.length + ' Zeichen'); await badge(wc);
         const r = await run(wc, prep(a.ref, 'type')); if (r.error) throw new Error(r.error);
         wc.focus(); await wc.insertText(s);
         if (a.submit) { wc.sendInputEvent({ type: 'keyDown', keyCode: 'Enter' }); wc.sendInputEvent({ type: 'char', keyCode: '\r' }); wc.sendInputEvent({ type: 'keyUp', keyCode: 'Enter' }); }
         return text('geschrieben');
       }
-      case 'scroll': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host); await badge(wc); await run(wc, 'window.scrollBy(0, ' + (a.direction === 'up' ? '-' : '') + '(innerHeight * 0.8))'); return text('ok'); }
+      case 'scroll': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host); await badge(wc); await run(wc, 'window.scrollBy(0, ' + (a.direction === 'up' ? '-' : '') + '(innerHeight * 0.8))'); return text('ok'); }
       case 'screenshot': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host); focusTab(t); await sleep(250); await badge(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host); focusTab(t); await sleep(250); await badge(wc);
         return shot(t, wc, a.region);
       }
       case 'click_at': case 'hover': case 'drag': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host); focusTab(t); await sleep(120); await badge(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host); focusTab(t); await sleep(120); await badge(wc);
         const p = (x, y) => dip(t, wc, x, y);
         if (name === 'hover') { const q = await p(a.x, a.y); wc.sendInputEvent({ type: 'mouseMove', x: q.x, y: q.y }); return text('ok'); }
         if (name === 'drag') {
@@ -231,7 +244,7 @@ function create(d) {
         return text('geklickt');
       }
       case 'key': case 'type_text': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); focusTab(t); await sleep(120);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); focusTab(t); await sleep(120);
         const f = await run(wc, FOCUS_JS); if (f.error) throw new Error(f.error);
         await badge(wc);
         if (name === 'type_text') { const s = String(a.text == null ? '' : a.text).slice(0, 5000); note(name, host, s.length + ' Zeichen'); wc.focus(); await wc.insertText(s); return text('geschrieben'); }
@@ -248,17 +261,17 @@ function create(d) {
         return text('ok');
       }
       case 'scroll_at': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host); await badge(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host); await badge(wc);
         const sc = (await scaleOf(wc)).sc, amt = Math.max(1, Math.min(50, Number(a.amount) || 3)) * 100, dir = a.direction, dx = dir === 'left' ? -amt : dir === 'right' ? amt : 0, dy = dir === 'up' ? -amt : dir === 'down' ? amt : 0;
         const vw = await run(wc, VIEW_JS); const x = a.x == null ? vw.w / 2 : a.x * sc, y = a.y == null ? vw.h / 2 : a.y * sc;
         return text(await run(wc, SCROLL_JS(x, y, dx, dy)));
       }
-      case 'scroll_to': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host); const r = await run(wc, prep(a.ref, 'scroll')); if (r.error) throw new Error(r.error); return text('ok'); }
-      case 'find': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host, String(a.query || '').slice(0, 40)); const { sc } = await scaleOf(wc); const r = await run(wc, FIND_JS(a.query)); r.forEach((e) => { e.x = Math.round(e.x / sc); e.y = Math.round(e.y / sc); }); return text(r); }
-      case 'form_input': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host, 'ref ' + Number(a.ref)); await badge(wc); const r = await run(wc, FORM_JS(a.ref, a.value)); if (r.error) throw new Error(r.error); return text(r.ok); }
-      case 'get_page_text': { const { wc, host } = guard(tabOf(a.tabId)); note(name, host); await badge(wc); return text(await run(wc, '(() => { ' + DEEP + ' return __text(100000); })()')); }
+      case 'scroll_to': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host); const r = await run(wc, prep(a.ref, 'scroll')); if (r.error) throw new Error(r.error); return text('ok'); }
+      case 'find': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host, String(a.query || '').slice(0, 40)); const { sc } = await scaleOf(wc); const r = await run(wc, FIND_JS(a.query)); r.forEach((e) => { e.x = Math.round(e.x / sc); e.y = Math.round(e.y / sc); }); return text(r); }
+      case 'form_input': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host, 'ref ' + Number(a.ref)); await badge(wc); const r = await run(wc, FORM_JS(a.ref, a.value)); if (r.error) throw new Error(r.error); return text(r.ok); }
+      case 'get_page_text': { const { wc, host } = await guard(tabOf(a.tabId)); note(name, host); await badge(wc); return text(await run(wc, '(() => { ' + DEEP + ' return __text(100000); })()')); }
       case 'file_upload': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); const paths = (Array.isArray(a.paths) ? a.paths : []).map(String).slice(0, 10); if (!paths.length) throw new Error('Keine Datei angegeben.');
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); const paths = (Array.isArray(a.paths) ? a.paths : []).map(String).slice(0, 10); if (!paths.length) throw new Error('Keine Datei angegeben.');
         const fsx = require('fs'), pathx = require('path');
         for (const p of paths) {
           if (!pathx.isAbsolute(p)) throw new Error('Nur absolute Pfade.');
@@ -272,17 +285,17 @@ function create(d) {
         await dbg.sendCommand('DOM.enable'); await dbg.sendCommand('DOM.setFileInputFiles', { files: paths, objectId: ev.result.objectId }); return text('hochgeladen: ' + paths.length);
       }
       case 'read_console': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host); const rec = await recorder(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host); const rec = await recorder(wc);
         let l = rec.console; if (a.onlyErrors) l = l.filter((x) => x.level === 'error'); if (a.pattern) { const p = String(a.pattern).toLowerCase(); l = l.filter((x) => x.text.toLowerCase().includes(p)); }
         return text(l.slice(-Math.max(1, Math.min(200, Number(a.limit) || 50))));
       }
       case 'read_network': {
-        const t = tabOf(a.tabId); const { wc, host } = guard(t); note(name, host); const rec = await recorder(wc);
+        const t = tabOf(a.tabId); const { wc, host } = await guard(t); note(name, host); const rec = await recorder(wc);
         let l = Array.from(rec.net.values()); if (a.urlPattern) { const p = String(a.urlPattern).toLowerCase(); l = l.filter((x) => x.url.toLowerCase().includes(p)); }
         return text(l.slice(-Math.max(1, Math.min(200, Number(a.limit) || 50))));
       }
       case 'javascript': {
-        const { wc, host } = guard(tabOf(a.tabId)); const code = String(a.code || '').slice(0, 20000); note(name, host, code.length + ' Zeichen'); await badge(wc);
+        const { wc, host } = await guard(tabOf(a.tabId)); const code = String(a.code || '').slice(0, 20000); note(name, host, code.length + ' Zeichen'); await badge(wc);
         const wrapped = '(async () => { try { const __r = await (async () => { ' + (/^\s*(return\b|const\b|let\b|var\b|if\b|for\b|while\b|try\b|function\b|await\b|\{)/.test(code) || code.includes(';') || code.includes('\n') ? code : 'return (' + code + ')') + ' })(); let __s; try { __s = JSON.stringify(__r === undefined ? null : __r); } catch (e) { __s = String(__r); } return { ok: true, v: (__s || "null").slice(0, 20000) }; } catch (e) { return { err: String(e && e.message || e) }; } })()';
         const r = await run(wc, wrapped); if (r.err) throw new Error('Skriptfehler: ' + r.err);
         const pw = await run(wc, '(() => { ' + DEEP + " return __all('input[type=password]').map(x => x.value).filter(v => v && v.length > 2); })()");
@@ -293,7 +306,7 @@ function create(d) {
         const w = Math.max(400, Math.min(3840, Number(a.width) || 0)), h = Math.max(300, Math.min(2160, Number(a.height) || 0)); note(name, '', w + 'x' + h); d.resizeWindow(w, h); return text({ width: w, height: h });
       }
       case 'wait': { const sec = Math.max(0, Math.min(10, Number(a.seconds) || 1)); note(name, '', sec + ' s'); await sleep(sec * 1000); return text('ok'); }
-      case 'close_tab': { const t = tabOf(a.tabId); const { host } = guard(t); note(name, host); d.closeTab(t.id); return text('geschlossen'); }
+      case 'close_tab': { const t = tabOf(a.tabId); const { host } = await guard(t); note(name, host); d.closeTab(t.id); return text('geschlossen'); }
       default: throw new Error('Unbekanntes Werkzeug.');
     }
   }
@@ -363,6 +376,22 @@ function create(d) {
       if (o && o.clearLog) log.length = 0;
       save(); if (restart) stop(); if (cfg.enabled) await start(); else stop();
       return this.status();
+    },
+    // Traegt die Verbindung still in Claude Code ein (fester Befehl, keine freien Eingaben)
+    async connect() {
+      cfg.enabled = true; save(); await start();
+      if (!server) return { ok: false, message: 'Die Verbindung konnte nicht gestartet werden.' };
+      const url = 'http://127.0.0.1:' + port + '/mcp';
+      if (!/^http:\/\/127\.0\.0\.1:\d{4,5}\/mcp$/.test(url) || !/^[0-9a-f]{20,}$/.test(cfg.token)) return { ok: false, message: 'Interner Fehler.' };
+      const sh = process.env.ComSpec || 'cmd.exe';
+      const exec = (line) => new Promise((res) => execFile(sh, ['/d', '/s', '/c', '"' + line + '"'], { windowsHide: true, windowsVerbatimArguments: true, timeout: 45000 }, (err, so, se) => res({ err, out: String(so || '') + String(se || '') })));
+      await exec('claude mcp remove raphtor');
+      const r = await exec('claude mcp add --scope user --transport http raphtor ' + url + ' --header "Authorization: Bearer ' + cfg.token + '"');
+      if (r.err) {
+        const nf = /not recognized|nicht erkannt|nicht gefunden|ENOENT/i.test(r.out + String(r.err.message || ''));
+        return { ok: false, message: nf ? 'Claude Code wurde nicht gefunden (der Befehl "claude" fehlt). Benutze den Kopier-Befehl unten.' : 'Das Eintragen hat nicht geklappt. Benutze den Kopier-Befehl unten.', detail: r.out.replace(cfg.token, '***').slice(0, 300) };
+      }
+      return { ok: true, message: 'Verbindung eingetragen.', url };
     },
     async newToken() { cfg.token = crypto.randomBytes(24).toString('hex'); save(); return this.status(); },
     _test: { rpc, cleanHost, validHost },

@@ -4,11 +4,11 @@
    "id": "claude",
    "type": "page",
    "name": "Claude-Verbindung",
-   "version": "1.1.0",
+   "version": "2.0.0",
    "author": "RapHuhn2000",
-   "description": "Lass Claude für dich im Browser klicken und tippen, zum Beispiel in Home Assistant. Standardmäßig aus. Deine Passwörter bleiben immer gesperrt. Anleitung steht im Add-on.",
+   "description": "Lass Claude für dich im Browser arbeiten, zum Beispiel in Home Assistant. Ein Klick verbindet alles und öffnet Claude. Standardmäßig aus, deine Passwörter bleiben immer gesperrt.",
    "category": "KI & Automatisierung",
-   "minVersion": "0.3.36",
+   "minVersion": "0.3.37",
    "permissions": [
     "claude",
     "clipboard"
@@ -16,23 +16,23 @@
    "files": [
     {
      "path": "app.js",
-     "sha256": "e6f339935939fa0688338722f3c8d4f3bc80fdf480522db248e76b16499594c2"
+     "sha256": "0514f0aa717aafcdc5dee4ef7d128f74f6988580ad8309c3eb9d66922d3ed8e6"
     },
     {
      "path": "help.json",
-     "sha256": "63d3faac3fa0bb9e7998f631aeb10d1231d6eb0bff766044f164241197b5f10f"
+     "sha256": "97c779f75abf5eb7823ad6aa555a95423f33c5fd712bf9d80199c3b7e8f3112c"
     },
     {
      "path": "index.html",
-     "sha256": "b2fdbc59d57c5e84e8094c799a3fa7631a85dc609a41a3cda11742fff6d6df07"
+     "sha256": "d5b3f52fbbac3fdba0ea04330ff2e1841931858b3a841cbd92071e684ea0b2a5"
     },
     {
      "path": "manifest.json",
-     "sha256": "2b26539a33b00bbf2c56c72aabffb9796d96952dccb76b72ffed7aaa637954da"
+     "sha256": "10784431f0c77ad93607a88a17e16cbb910b7435641857c8322113f0e750afbe"
     },
     {
      "path": "style.css",
-     "sha256": "630c09205fbdb5f8bdb64d1c355483e2d0403740eae269461cc5ac8b5abae984"
+     "sha256": "c5b5f4b261c9ecb811d164eb198d079076323bbba5cf250960d78423bd555c48"
     }
    ]
   },

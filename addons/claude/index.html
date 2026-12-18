@@ -5,25 +5,28 @@
   <p id="priv" class="warn" hidden>Im privaten Fenster ist die Verbindung nicht möglich.</p>
 
   <section class="card steps">
-    <h2>In 3 Schritten startklar</h2>
+    <h2>So geht's</h2>
 
     <div class="step" id="s1"><span class="num">1</span><div class="body">
-      <b>Verbindung einschalten</b>
-      <p id="t1" class="muted"></p>
+      <b>Claude öffnen und verbinden</b>
+      <p class="muted">Ein Klick: Raphtor schaltet alles ein, trägt die Verbindung in Claude Code ein und öffnet Claude mit einer neuen Sitzung.</p>
+      <div class="row"><button id="connect" class="primary big" type="button">Claude öffnen und verbinden</button><button id="cont" type="button">Letzte Sitzung fortsetzen</button></div>
+      <p id="cmsg" class="muted"></p>
+      <p id="portwarn" class="warn" hidden>Der Standard-Port war belegt, die Verbindung läuft auf einem anderen. Klick noch einmal auf „Claude öffnen und verbinden“.</p>
+      <p class="muted small">Klappt das nicht? <button id="copycmd" type="button" class="linkish">Befehl zum Einfügen kopieren</button> (in einem neuen PowerShell-Fenster einfügen, Enter drücken).</p>
     </div></div>
 
     <div class="step" id="s2"><span class="num">2</span><div class="body">
-      <b>Erlauben, wo Claude arbeiten darf</b>
-      <p class="muted">Nur Seiten aus dieser Liste kann Claude bedienen.</p>
+      <b>Seiten eintragen (kann man auch später machen)</b>
+      <p class="muted">Gib die Adresse ein und einen Kurznamen, den du zu Claude sagst (z. B. „HA“). Will Claude auf eine Seite, die hier fehlt, fragt Raphtor dich in einem Fenster, ob er sie bedienen darf.</p>
       <div id="hosts" class="chips"></div>
-      <div class="row"><input id="host" placeholder="z. B. homeassistant.local" autocomplete="off"><button id="addhost" type="button">Erlauben</button></div>
+      <div class="row"><input id="host" placeholder="Adresse, z. B. http://homeassistant.local:8123" autocomplete="off"><input id="alias" class="aliasin" placeholder="Kurzname, z. B. HA" autocomplete="off"><button id="addhost" type="button">Erlauben</button></div>
       <p id="hmsg" class="warn"></p>
     </div></div>
 
     <div class="step" id="s3"><span class="num">3</span><div class="body">
-      <b>Claude Code verbinden</b>
-      <p class="muted">Einmalig: Befehl kopieren, in ein Terminal einfügen (Strg+V), Enter drücken.<br><b>Danach eine NEUE Claude-Sitzung starten</b>, in der alten erscheint die Verbindung nicht.</p>
-      <div class="row"><button id="copycmd" class="primary" type="button">Befehl kopieren</button><span id="cmsg" class="muted"></span></div>
+      <b>Loslegen</b>
+      <p class="muted">Sag Claude einfach, was du willst, zum Beispiel: „Lege im HA eine Automatisierung an, die um 22 Uhr das Licht ausmacht.“ Claude öffnet die Seite selbst.</p>
       <p id="t3" class="muted"></p>
     </div></div>
   </section>
@@ -44,7 +47,7 @@
     <div class="kv"><small>Adresse</small><code id="url">(aus)</code></div>
     <div class="kv"><small>Schlüssel</small><code id="tok">••••••••</code><button id="show" type="button">Anzeigen</button><button id="newtok" type="button">Neu erzeugen</button></div>
     <div class="kv"><small>Port</small><input id="port" type="number" min="1024" max="65535" class="numin"><button id="saveport" type="button">Übernehmen</button><button id="resetport" type="button">Standard</button></div>
-    <p class="muted">Nach neuem Schlüssel oder Port: erst <code>claude mcp remove raphtor</code>, dann Schritt 3 wiederholen.</p>
+    <p class="muted">Nach neuem Schlüssel oder Port: oben noch einmal auf „Claude öffnen und verbinden“ klicken. Der alte Eintrag wird dabei ersetzt.</p>
   </details>
 
   <details class="card"><summary>Regeln für Claude</summary>

@@ -3,32 +3,27 @@
   "sections": [
     {
       "h": "Was ist das?",
-      "p": "Mit diesem Add-on kann Claude (eine KI) in deinem Browser mitarbeiten. Du sagst ihm zum Beispiel: „Mach mir in Home Assistant einen Knopf für das Licht.“ Dann öffnet Claude die Seite, klickt und tippt selbst.\n\nWichtig: Am Anfang ist alles AUS. Du bestimmst, wann Claude mitmachen darf und auf welchen Seiten."
+      "p": "Mit diesem Add-on kann Claude (eine KI) in deinem Browser mitarbeiten. Du sagst ihm zum Beispiel: „Mach mir im HA einen Knopf für das Licht.“ Dann öffnet Claude die Seite, klickt und tippt selbst.\n\nWichtig: Am Anfang ist alles AUS. Du bestimmst, wann Claude mitmachen darf und auf welchen Seiten."
     },
     {
       "h": "Was brauche ich?",
-      "p": "1. Das Programm „Claude Code“. Das ist die Claude-App für den Computer (in der Claude-App heißt der Reiter „Code“).\n2. Die Adresse der Seite, auf der Claude arbeiten soll. Bei Home Assistant ist das zum Beispiel: homeassistant.local"
+      "p": "Die Claude-App für den Computer (mit dem Reiter „Code“) oder Claude Code im Terminal."
     },
     {
-      "h": "Schritt 1: Einschalten",
-      "p": "Oben rechts auf dieser Seite steht ein Knopf „Einschalten“. Klick darauf. Fertig. Oben steht dann „Läuft“."
+      "h": "Schritt 1: Claude öffnen und verbinden",
+      "p": "Klick bei Schritt 1 auf „Claude öffnen und verbinden“. Raphtor schaltet alles ein, trägt die Verbindung in Claude Code ein und öffnet Claude mit einer neuen Sitzung. Das dauert nur ein paar Sekunden.\n\nWillst du in deiner letzten Sitzung weitermachen, klick auf „Letzte Sitzung fortsetzen“."
     },
     {
-      "h": "Schritt 2: Seite erlauben",
-      "p": "Schau auf Schritt 2. Schreib dort den Namen deiner Seite hinein, zum Beispiel:\nhomeassistant.local\nDann klick auf „Freigeben“.\n\nNur Seiten in dieser Liste kann Claude bedienen. Alle anderen Seiten bleiben für Claude gesperrt."
+      "h": "Schritt 2: Seiten eintragen",
+      "p": "Schreib bei „Adresse“ die Adresse deiner Seite hinein, zum Beispiel:\nhttp://homeassistant.local:8123\nBei „Kurzname“ schreibst du ein Wort, mit dem du die Seite ansprechen willst, zum Beispiel: HA\nDann klick auf „Erlauben“.\n\nDu kannst das auch später machen: Will Claude auf eine Seite, die nicht in der Liste steht, fragt Raphtor dich in einem Fenster. Du klickst dann „Erlauben“ oder „Ablehnen“."
     },
     {
-      "h": "Schritt 3: Claude damit verbinden",
-      "p": "Das machst du nur ein einziges Mal.\n\n1. Klick bei Schritt 3 auf „Befehl kopieren“.\n2. Öffne ein Terminal. Tipp: Drück die Windows-Taste, schreib „PowerShell“ und drück Enter.\n3. Klick in das Fenster und drück Strg und V (das fügt den kopierten Befehl ein).\n4. Drück Enter.\n\nDer Befehl sieht so aus. Du musst ihn nicht selbst abtippen, er steht fertig in der Zwischenablage:",
-      "code": "claude mcp add --transport http raphtor http://127.0.0.1:47615/mcp --header \"Authorization: Bearer DEIN-SCHLÜSSEL\""
+      "h": "Schritt 3: Loslegen",
+      "p": "Sag Claude einfach, was du willst. Den Kurznamen kennt Claude schon, du musst keine Adresse nennen. Zum Beispiel:\n• „Lege im HA auf der Seite Schlafzimmer einen Knopf für das Licht an.“\n• „Erstelle mir im HA eine Automatisierung, die um 22 Uhr das Licht ausmacht.“\n\nClaude öffnet die Seite dann selbst in Raphtor und erledigt es.\n\nTipp: Raphtor muss dabei laufen. Das Add-on schaltet sich beim Start von Raphtor von selbst wieder ein."
     },
     {
-      "p": "WICHTIG: Starte danach eine NEUE Claude-Sitzung. In einer Sitzung, die schon lief, erscheint die Verbindung nicht. Zum Prüfen tippst du das hier ein. Es muss „Connected“ (verbunden) dastehen:",
-      "code": "claude mcp list"
-    },
-    {
-      "h": "Schritt 4: Claude arbeiten lassen",
-      "p": "Lass Raphtor offen und das Add-on eingeschaltet. Sag Claude jetzt, was er tun soll, und nenne die Adresse der Seite dazu. Zum Beispiel:\n• „Öffne http://homeassistant.local:8123 und zeig mir, was dort steht.“\n• „Lege dort auf der Seite Schlafzimmer einen Knopf für das Licht an.“\n\nTipp: Schreib die Adresse einmal in eine Datei namens CLAUDE.md in deinen Ordner. Dann merkt sich Claude sie."
+      "h": "Am nächsten Tag weitermachen",
+      "p": "Die Verbindung bleibt gespeichert. Du kannst Claude schließen, wieder öffnen und in derselben Sitzung weiterschreiben. Raphtor muss nur laufen. Die Tabs in Raphtor bleiben, und deine Anmeldung auf der Seite bleibt auch, solange die Seite dich nicht abmeldet.\n\nFalls Claude die Werkzeuge nicht mehr findet: Tippe in Claude Code „/mcp“. Bei „raphtor“ muss „connected“ stehen. Sonst klick im Add-on noch einmal auf „Claude öffnen und verbinden“."
     },
     {
       "h": "Anmelden",
@@ -40,11 +35,11 @@
     },
     {
       "h": "Ist das sicher?",
-      "p": "Ja, wenn du ein paar Dinge beachtest:\n• Deine gespeicherten Passwörter kann Claude NIE sehen. Der Passwortmanager ist komplett gesperrt.\n• Claude darf nur auf Seiten arbeiten, die du erlaubt hast.\n• Du kannst im Bereich „Was Claude darf“ einzelne Dinge abschalten, zum Beispiel das Hochladen von Dateien.\n• Erlaube nur Seiten, denen du vertraust. Claude sieht alles, was auf einer erlaubten Seite steht.\n• Gib den Schlüssel niemandem weiter. Er ist wie ein Passwort für diese Verbindung.\n• Sag Claude bei wichtigen Dingen dazu: „Frag mich vorher.“ Er soll sowieso nachfragen, bevor er etwas installiert oder löscht. Das ist aber nur eine Bitte an Claude und keine harte Sperre."
+      "p": "Ja, wenn du ein paar Dinge beachtest:\n• Deine gespeicherten Passwörter kann Claude NIE sehen. Der Passwortmanager ist komplett gesperrt.\n• Claude darf nur auf Seiten arbeiten, die du erlaubt hast. Bei neuen Seiten fragt Raphtor dich zuerst. Lies das Fenster genau und erlaube nur Seiten, die du selbst angefordert hast.\n• Du kannst im Bereich „Was Claude darf“ einzelne Dinge abschalten, zum Beispiel das Hochladen von Dateien.\n• Claude sieht alles, was auf einer erlaubten Seite steht.\n• Der Schlüssel der Verbindung ist wie ein Passwort. Gib ihn niemandem weiter.\n• Sag Claude bei wichtigen Dingen dazu: „Frag mich vorher.“ Er soll sowieso nachfragen, bevor er etwas installiert oder löscht. Das ist aber nur eine Bitte an Claude und keine harte Sperre."
     },
     {
       "h": "Es klappt nicht. Was jetzt?",
-      "p": "• Claude findet die Verbindung nicht: Ist das Add-on eingeschaltet und Raphtor offen? Starte danach Claude Code neu.\n• Claude sagt, die Seite ist nicht erlaubt: Steht sie in der Liste bei Schritt 2? Schreib nur den Namen, ohne „http://“.\n• Nach „Neu erzeugen“ (Bereich „Verbindung“) oder einer Port-Änderung geht nichts mehr: Das ist normal. Gib erst „claude mcp remove raphtor“ ein und mach dann Schritt 3 noch einmal.\n• Claude klickt daneben: Sag ihm, er soll ein Bildschirmfoto machen und es noch einmal versuchen."
+      "p": "• Der Knopf meldet, dass Claude Code nicht gefunden wurde: Klick auf „Befehl zum Einfügen kopieren“, öffne ein NEUES PowerShell-Fenster, drück Strg+V und Enter.\n• Claude findet die Verbindung nicht: Ist Raphtor offen und das Add-on eingeschaltet? Klick noch einmal auf „Claude öffnen und verbinden“ und starte danach eine neue Sitzung.\n• Claude sagt, die Seite ist nicht erlaubt: Trag sie bei Schritt 2 ein oder klick im Raphtor-Fenster auf „Erlauben“.\n• Claude klickt daneben: Sag ihm, er soll ein Bildschirmfoto machen und es noch einmal versuchen."
     },
     {
       "h": "Gut zu wissen",

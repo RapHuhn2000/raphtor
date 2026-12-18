@@ -30,3 +30,5 @@ summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker {
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; } .chipx { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 20px; background: rgba(124,92,255,.18); border: 1px solid rgba(124,92,255,.35); } .chipx button { padding: 0 7px; border: 0; background: transparent; font-size: 16px; line-height: 1.2; }
 details.card summary h2 { margin: 0; } details.card > summary { font-size: 14px; font-weight: 600; color: #cfc8f5; } details.card[open] > summary { margin-bottom: 10px; }
 .numin { flex: none; min-width: 0; width: 110px; }
+.aliasin { flex: none; min-width: 0; width: 170px; }
+.big { padding: 10px 18px; font-size: 15px; } .small { font-size: 12.5px; } .linkish { border: 0; background: transparent; color: #b7a7ff; text-decoration: underline; padding: 0; }

@@ -35,7 +35,7 @@ const APP_URL = pathToFileURL(__dirname).toString() + '/';
 const pageUrl = (n, q) => pathToFileURL(path.join(__dirname, 'pages', n)).toString() + (q || '');
 const ICON = path.join(__dirname, 'icon.ico');
 const addons = require('./addons');
-const claudeBridge = require('./claude').create({ store, version: app.getVersion(), isPrivate: ARGV.includes('--private'), tabs: () => tabs, wcOf: (t) => wcOf(t), activeId: () => activeId, blockedDirs: [USER_DIR, __dirname, path.dirname(process.execPath)], resizeWindow: (w, h) => { if (win) win.setContentSize(w, h); }, activateTab: (id) => activateTab(id), createTab: (u, a) => createTab(u, a), closeTab: (id) => closeTab(id) });
+const claudeBridge = require('./claude').create({ store, version: app.getVersion(), isPrivate: ARGV.includes('--private'), tabs: () => tabs, wcOf: (t) => wcOf(t), activeId: () => activeId, blockedDirs: [USER_DIR, __dirname, path.dirname(process.execPath)], askHost: async (host) => { try { if (win && !win.isDestroyed()) { win.show(); win.focus(); } } catch (e) { /* egal */ } const r = await fancyDialog({ title: 'Claude möchte eine Seite bedienen', kicker: 'Claude-Verbindung', heading: 'Soll Claude „' + host + '“ bedienen dürfen?', text: 'Claude Code möchte auf dieser Seite lesen, klicken und tippen. Deine Passwörter bleiben immer gesperrt.', hint: 'Nur erlauben, wenn du das gerade selbst angefordert hast. Du kannst die Erlaubnis jederzeit im Add-on „Claude-Verbindung“ wieder entfernen.', buttons: [{ label: 'Erlauben', style: 'primary' }, { label: 'Ablehnen', style: 'ghost' }] }); return r === 0; }, resizeWindow: (w, h) => { if (win) win.setContentSize(w, h); }, activateTab: (id) => activateTab(id), createTab: (u, a) => createTab(u, a), closeTab: (id) => closeTab(id) });
 addons.register();
 
 // ------------------------------------------------------------------ Auftreten wie ein normaler Chromium-Browser
@@ -2127,10 +2127,11 @@ function setupIpc() {
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));
       case 'tabs.activate': { if (!has('tabs')) throw new Error('Recht fehlt'); const t = tabs.find((x) => x.id === Number(a[0])); if (!t) return false; activateTab(t.id); return true; }
-      case 'claude.status': case 'claude.set': case 'claude.newToken': {
+      case 'claude.status': case 'claude.set': case 'claude.newToken': case 'claude.connect': {
         if (!has('claude') || mf.type !== 'page') throw new Error('Recht fehlt');
         if (method === 'claude.status') return claudeBridge.status();
         if (method === 'claude.newToken') return claudeBridge.newToken();
+        if (method === 'claude.connect') { const r = await claudeBridge.connect(); if (r.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(a[0] === 'continue' ? 'claude://code/continue?session=last&source=desktop_action' : 'claude://code/new?source=desktop_action'); r.opened = true; } catch (er) { r.opened = false; } } return r; }
         const o = a[0] && typeof a[0] === 'object' ? a[0] : {}; return claudeBridge.set({ enabled: typeof o.enabled === 'boolean' ? o.enabled : undefined, hosts: Array.isArray(o.hosts) ? o.hosts.map(String) : undefined, allow: o.allow && typeof o.allow === 'object' ? o.allow : undefined, rules: typeof o.rules === 'string' ? o.rules : undefined, port: o.port !== undefined ? Number(o.port) : undefined, clearLog: o.clearLog === true });
       }
       case 'zoom.step': {
