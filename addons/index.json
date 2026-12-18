@@ -467,7 +467,7 @@
    "id": "speeddial",
    "type": "newtab",
    "name": "Raphtor Speed Dial",
-   "version": "1.7.3",
+   "version": "1.7.4",
    "author": "RapHuhn2000",
    "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
    "category": "Startseiten",
@@ -501,7 +501,7 @@
     },
     {
      "path": "home.js",
-     "sha256": "4763cd77c8c65872fdf997bbae14db96bd83005b4b03a993098f4d3e81d74c64"
+     "sha256": "0078a26cc41aff0ec358adfe46c73338cb263ce768bf67f68830bb1f44a20549"
     },
     {
      "path": "index.html",
@@ -509,7 +509,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "1710dccc4e2b72372e875e86625258c328616f3b9138cdb74474365255f10550"
+     "sha256": "8815124001c3f0bfb877b8d86d339c3e8593fbe2d1dd5de02906a20b35d23108"
     },
     {
      "path": "style.css",
