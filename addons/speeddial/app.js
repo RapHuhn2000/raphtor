@@ -315,15 +315,62 @@
     a.download = 'speed-dial.json'; document.body.appendChild(a); a.click(); a.remove();
   });
   $('importbtn').addEventListener('click', function () { $('import').click(); });
+  // Import: eigene Datei (ersetzt alles) oder fremde Listen (werden hinzugefuegt): JSON anderer Speed-Dial-Erweiterungen, Chrome-Lesezeichen (JSON und HTML), einfache Adresslisten
+  var COLL = /^(children|dials|items|bookmarks|tiles|sites|links|entries|groups|folders|categories|roots|speeddials|speed_dials|data|list|urls)$/i;
+  function nameOf(o) { var n = o.name || o.title || o.groupName || o.group_name || o.label || o.text; return typeof n === 'string' ? n.trim() : ''; }
+  function urlOf(o) { var u = o.url || o.href || o.uri || o.link || o.address; return typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : ''; }
+  function imgOf(o) { var i = o.image || o.thumbnail || o.thumb || o.icon || o.img || ''; if (typeof i !== 'string') return ''; return /^https?:\/\//i.test(i) || (/^data:image\//i.test(i) && i.length < 60000) ? i : ''; }
+  function walkJson(node, gname, out, depth) {
+    if (depth > 12 || out.count > 2000) return;
+    if (Array.isArray(node)) { node.forEach(function (x) { walkJson(x, gname, out, depth + 1); }); return; }
+    if (!node || typeof node !== 'object') return;
+    var u = urlOf(node), isFolder = node.type === 'folder' || Object.keys(node).some(function (k) { return COLL.test(k) && node[k] && typeof node[k] === 'object'; });
+    if (u && !isFolder) { (out.map[gname] = out.map[gname] || []).push({ title: nameOf(node), url: u, image: imgOf(node) }); out.count++; return; }
+    var g = gname, own = nameOf(node);
+    if (isFolder && own && !/^(bookmark bar|bookmarks bar|lesezeichenleiste|other bookmarks|weitere lesezeichen|mobile bookmarks|roots)$/i.test(own)) g = own;
+    Object.keys(node).forEach(function (k) { var v = node[k]; if (v && typeof v === 'object') walkJson(v, g, out, depth + 1); });
+  }
+  function parseImport(text) {
+    var out = { map: {}, count: 0 }, t = text.replace(/^\uFEFF/, '').trim();
+    if (/^[\[{]/.test(t)) { walkJson(JSON.parse(t), 'Importiert', out, 0); }
+    else if (/<a\s[^>]*href/i.test(t)) {
+      var doc = new DOMParser().parseFromString(t, 'text/html');
+      Array.prototype.forEach.call(doc.querySelectorAll('a[href]'), function (a) {
+        var u = (a.getAttribute('href') || '').trim(); if (!/^https?:\/\//i.test(u) || out.count > 2000) return;
+        var dl = a.closest('dl'), h = dl && dl.previousElementSibling, g = 'Importiert';
+        while (dl && !(h && /^H[1-6]$/.test(h.tagName))) { dl = dl.parentElement && dl.parentElement.closest('dl'); h = dl && dl.previousElementSibling; }
+        if (h && /^H[1-6]$/.test(h.tagName)) { var n = h.textContent.trim(); if (n && !/^(bookmark bar|bookmarks bar|lesezeichenleiste|other bookmarks|weitere lesezeichen|bookmarks|lesezeichen)$/i.test(n)) g = n; }
+        (out.map[g] = out.map[g] || []).push({ title: a.textContent.trim(), url: u, image: '' }); out.count++;
+      });
+    } else {
+      (t.match(/https?:\/\/[^\s"'<>]+/g) || []).slice(0, 2000).forEach(function (u) { (out.map.Importiert = out.map.Importiert || []).push({ title: '', url: u, image: '' }); out.count++; });
+    }
+    return out;
+  }
+  function mergeImport(out) {
+    var added = 0, groups = 0;
+    Object.keys(out.map).forEach(function (name) {
+      var g = data.groups.filter(function (x) { return x.name.toLowerCase() === name.slice(0, 30).toLowerCase(); })[0];
+      if (!g) { g = { id: uid(), name: name.slice(0, 30) || 'Importiert', tiles: [] }; data.groups.push(g); groups++; }
+      out.map[name].forEach(function (it) {
+        var url = norm(it.url); if (!url || g.tiles.some(function (x) { return x.url === url; })) return;
+        var t = makeTile(it.title, url, g.tiles.length); if (it.image) t.image = it.image; g.tiles.push(t); added++;
+      });
+    });
+    return { added: added, groups: groups };
+  }
   $('import').addEventListener('change', function () {
     var file = this.files[0]; this.value = '';
     if (!file) return;
     file.text().then(function (s) {
-      var d = JSON.parse(s); if (!d || !Array.isArray(d.groups)) throw new Error('falsches Format');
-      var before = data; data = clean(d);
+      var own = null; try { var d = JSON.parse(s.replace(/^\uFEFF/, '')); if (d && Array.isArray(d.groups) && d.groups.some(function (g) { return g && Array.isArray(g.tiles); })) own = d; } catch (e) { /* fremdes Format */ }
+      var before = JSON.parse(JSON.stringify(data));
+      if (own) { data = clean(own); if (!save()) { data = before; return; } render(); toast('Importiert.'); return; }
+      var out = parseImport(s); if (!out.count) throw new Error('leer');
+      var r = mergeImport(out); data = clean(data);
       if (!save()) { data = before; return; }
-      render(); toast('Importiert.');
-    }).catch(function () { toast('Das ist keine Speed-Dial-Datei.'); });
+      render(); toast(r.added + ' Kacheln übernommen' + (r.groups ? ', ' + r.groups + ' neue Gruppe' + (r.groups > 1 ? 'n' : '') : '') + (out.count > r.added ? ' (' + (out.count - r.added) + ' schon vorhanden)' : '') + '.');
+    }).catch(function () { toast('In dieser Datei habe ich keine Seiten gefunden.'); });
   });
 
   // ---------------------------------------------------------------- Suche, Uhr, Schnittstelle zum Browser

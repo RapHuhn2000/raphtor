@@ -4,11 +4,11 @@
    "id": "claude",
    "type": "page",
    "name": "Claude-Verbindung",
-   "version": "2.0.0",
+   "version": "2.1.0",
    "author": "RapHuhn2000",
    "description": "Lass Claude für dich im Browser arbeiten, zum Beispiel in Home Assistant. Ein Klick verbindet alles und öffnet Claude. Standardmäßig aus, deine Passwörter bleiben immer gesperrt.",
    "category": "KI & Automatisierung",
-   "minVersion": "0.3.37",
+   "minVersion": "0.3.39",
    "permissions": [
     "claude",
     "clipboard"
@@ -24,11 +24,11 @@
     },
     {
      "path": "index.html",
-     "sha256": "d5b3f52fbbac3fdba0ea04330ff2e1841931858b3a841cbd92071e684ea0b2a5"
+     "sha256": "6560de11886b5dc32ec9e2fd9d8903676aa49b8b7a94d68e51b2e115fc02ff46"
     },
     {
      "path": "manifest.json",
-     "sha256": "10784431f0c77ad93607a88a17e16cbb910b7435641857c8322113f0e750afbe"
+     "sha256": "fb5d7f4c8e0b72973b5d514b2c7501afbb1801b0b847015cd4a5dd794377ca02"
     },
     {
      "path": "style.css",
@@ -467,23 +467,25 @@
    "id": "speeddial",
    "type": "newtab",
    "name": "Raphtor Speed Dial",
-   "version": "1.5.0",
+   "version": "1.6.0",
    "author": "RapHuhn2000",
    "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
    "category": "Startseiten",
-   "minVersion": "0.3.36",
+   "minVersion": "0.3.39",
    "permissions": [
     "lan",
     "network"
    ],
    "hosts": [
     "api.open-meteo.com",
-    "geocoding-api.open-meteo.com"
+    "geocoding-api.open-meteo.com",
+    "*.ui.nabu.casa",
+    "*.duckdns.org"
    ],
    "files": [
     {
      "path": "app.js",
-     "sha256": "84d00c415f18d879816f512c09d993b4b4c16f4fd5910346a9a31d2a1c627647"
+     "sha256": "f58e5de615efd449c1f6004960e69b11aa1e6a670dbd5d8935de9634087848e1"
     },
     {
      "path": "home.css",
@@ -491,15 +493,15 @@
     },
     {
      "path": "home.js",
-     "sha256": "582299aade9a13d45d9a7cdd6935b28de6b728a7151cf4c7dae285ff9224beab"
+     "sha256": "87922ca74de14d35a6e191606ba63af74d64de37e5a6e7e7445c285c415908da"
     },
     {
      "path": "index.html",
-     "sha256": "3287451a0dc4085f5cc1adbf6882bd4014fcde678f36621a1429331fc76001a2"
+     "sha256": "923508bf24653e28129ffad0cc7afd20f5fe0a5c9972185278c3bf74159e7b86"
     },
     {
      "path": "manifest.json",
-     "sha256": "8990937243fcb3192c3113e9fb5af5ba7346913ae0de97752f8071f6d2ad6caa"
+     "sha256": "0d171ada0909bdac6e212866d8f473c63cb64d465ed2fd292630198e12c01ba6"
     },
     {
      "path": "style.css",

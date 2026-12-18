@@ -35,7 +35,7 @@ const APP_URL = pathToFileURL(__dirname).toString() + '/';
 const pageUrl = (n, q) => pathToFileURL(path.join(__dirname, 'pages', n)).toString() + (q || '');
 const ICON = path.join(__dirname, 'icon.ico');
 const addons = require('./addons');
-const claudeBridge = require('./claude').create({ store, version: app.getVersion(), isPrivate: ARGV.includes('--private'), tabs: () => tabs, wcOf: (t) => wcOf(t), activeId: () => activeId, blockedDirs: [USER_DIR, __dirname, path.dirname(process.execPath)], askHost: async (host) => { try { if (win && !win.isDestroyed()) { win.show(); win.focus(); } } catch (e) { /* egal */ } const r = await fancyDialog({ title: 'Claude möchte eine Seite bedienen', kicker: 'Claude-Verbindung', heading: 'Soll Claude „' + host + '“ bedienen dürfen?', text: 'Claude Code möchte auf dieser Seite lesen, klicken und tippen. Deine Passwörter bleiben immer gesperrt.', hint: 'Nur erlauben, wenn du das gerade selbst angefordert hast. Du kannst die Erlaubnis jederzeit im Add-on „Claude-Verbindung“ wieder entfernen.', buttons: [{ label: 'Erlauben', style: 'primary' }, { label: 'Ablehnen', style: 'ghost' }] }); return r === 0; }, resizeWindow: (w, h) => { if (win) win.setContentSize(w, h); }, activateTab: (id) => activateTab(id), createTab: (u, a) => createTab(u, a), closeTab: (id) => closeTab(id) });
+const claudeBridge = require('./claude').create({ store, version: app.getVersion(), isPrivate: ARGV.includes('--private'), tabs: () => tabs, wcOf: (t) => wcOf(t), activeId: () => activeId, blockedDirs: [USER_DIR, __dirname, path.dirname(process.execPath)], askHost: async (host) => { try { if (win && !win.isDestroyed()) { win.show(); win.focus(); } } catch (e) { /* egal */ } const r = await fancyDialog({ title: 'Claude möchte eine Seite bedienen', kicker: 'Claude-Verbindung', heading: 'Soll Claude „' + host + '“ bedienen dürfen?', text: 'Claude Code möchte auf dieser Seite lesen, klicken und tippen. Deine Passwörter bleiben immer gesperrt.', hint: 'Nur erlauben, wenn du das gerade selbst angefordert hast. Du kannst die Erlaubnis jederzeit im Add-on „Claude-Verbindung“ wieder entfernen.', buttons: [{ label: 'Erlauben', style: 'primary' }, { label: 'Ablehnen', style: 'ghost' }] }); return r === 0; }, home: { read: () => { const c = store.read('addon-data-speeddial.json', {}).home; return c && typeof c === 'object' ? c : null; }, write: (c) => { const d = store.read('addon-data-speeddial.json', {}); d.home = c; store.write('addon-data-speeddial.json', d); } }, resizeWindow: (w, h) => { if (win) win.setContentSize(w, h); }, activateTab: (id) => activateTab(id), createTab: (u, a) => createTab(u, a), closeTab: (id) => closeTab(id) });
 addons.register();
 
 // ------------------------------------------------------------------ Auftreten wie ein normaler Chromium-Browser
@@ -894,12 +894,18 @@ const isPrivateIp = (ip) => {
   return false;
 };
 const LAN_HEADERS = new Set(['content-type', 'accept', 'sid', 'x-ftl-sid', 'authorization']);
+const NET_HEADERS = new Set(['content-type', 'accept', 'authorization']);
 async function lanFetch(href, opts) {
   let u; try { u = new URL(String(href)); } catch (er) { throw new Error('Ungültige Adresse'); }
   if (!/^https?:$/.test(u.protocol) || u.username || u.password) throw new Error('Nur http(s)-Adressen ohne Anmeldedaten');
   const host = u.hostname.replace(/^\[|\]$/g, '');
   let ips; try { ips = net.isIP(host) ? [host] : (await require('dns').promises.lookup(host, { all: true })).map((x) => x.address); } catch (er) { throw new Error('Adresse nicht gefunden'); }
-  if (!ips.length || !ips.every(isPrivateIp)) throw new Error('Nur Geräte im Heimnetz erlaubt');
+  const priv = ips.filter(isPrivateIp);
+  if (!priv.length) throw new Error('Nur Geräte im Heimnetz erlaubt');
+  if (priv.length !== ips.length) { // Namen wie homeassistant.local liefern oft auch eine oeffentliche IPv6-Adresse mit: nur ueber http und direkt zur privaten Adresse
+    if (u.protocol !== 'http:' || net.isIP(host)) throw new Error('Nur Geräte im Heimnetz erlaubt');
+  }
+  if (u.protocol === 'http:' && !net.isIP(host)) { const pick = priv.find((x) => net.isIPv4(x)) || priv.find((x) => !x.toLowerCase().startsWith('fe80')); if (pick) u.hostname = net.isIPv6(pick) ? '[' + pick + ']' : pick; }
   const o = opts && typeof opts === 'object' ? opts : {};
   const method = ['GET', 'POST', 'DELETE'].includes(String(o.method || 'GET').toUpperCase()) ? String(o.method || 'GET').toUpperCase() : 'GET';
   const headers = {}; if (o.headers && typeof o.headers === 'object') for (const [k, v] of Object.entries(o.headers)) if (LAN_HEADERS.has(k.toLowerCase())) headers[k] = String(v).slice(0, 500);
@@ -2144,8 +2150,13 @@ function setupIpc() {
         if (!has('network')) throw new Error('Recht fehlt');
         let u; try { u = new URL(String(a[0])); } catch (er) { throw new Error('Ungültige Adresse'); }
         if (u.protocol !== 'https:' || !addons.hostMatches(addons.hostsOf(mf), u.hostname)) throw new Error('Adresse nicht erlaubt');
-        const r = await fetch(u.href, { redirect: 'follow', signal: AbortSignal.timeout(15000) });
-        if (!/^https:/.test(r.url) || !addons.hostMatches(addons.hostsOf(mf), hostOf(r.url))) throw new Error('Weiterleitung nicht erlaubt');
+        const o = a[1] && typeof a[1] === 'object' ? a[1] : {};
+        const method = String(o.method || 'GET').toUpperCase() === 'POST' ? 'POST' : 'GET';
+        const headers = {}; if (o.headers && typeof o.headers === 'object') for (const [k, v] of Object.entries(o.headers)) if (NET_HEADERS.has(k.toLowerCase())) headers[k] = String(v).slice(0, 2000);
+        const body = method === 'POST' && o.body != null ? String(o.body).slice(0, 100000) : undefined;
+        const withAuth = Object.keys(headers).some((k) => k.toLowerCase() === 'authorization');
+        const r = await fetch(u.href, { method, headers, body, redirect: withAuth ? 'manual' : 'follow', signal: AbortSignal.timeout(15000) }); // mit Zugangsdaten nie einer Weiterleitung folgen
+        if (!withAuth && (!/^https:/.test(r.url) || !addons.hostMatches(addons.hostsOf(mf), hostOf(r.url)))) throw new Error('Weiterleitung nicht erlaubt');
         const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 2097152) throw new Error('Antwort zu groß');
         return { status: r.status, text: buf.toString('utf8') };
       }

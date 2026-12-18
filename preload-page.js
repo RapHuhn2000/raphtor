@@ -257,7 +257,7 @@ function makeAddonApi(id) {
     history: { list: (n) => call('history.list', Number(n) || 200) },
     tabs: { list: () => call('tabs.list'), activate: (tabId) => call('tabs.activate', Number(tabId)) },
     notify: (title, body) => call('notify', String(title), String(body || '')),
-    net: { fetch: (url) => call('net.fetch', String(url)) },
+    net: { fetch: (url, opts) => call('net.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
     lan: { fetch: (url, opts) => call('lan.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
     clipboard: { write: (t) => call('clipboard.write', String(t)), image: (u) => call('clipboard.image', String(u)) },
     design: { get: () => call('design.get'), apply: (d) => call('design.apply', d), clear: (id) => call('design.clear', id) },
