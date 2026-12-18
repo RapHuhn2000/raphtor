@@ -66,12 +66,45 @@
     $('search').hidden = !o.search; $('clock').hidden = !o.clock;
   }
 
+  // Gruppen-Reiter verschieben: gedrueckt halten (oder ziehen), dann an die neue Stelle schieben
+  function sortGroup(b, nav) {
+    var timer = 0, down = false, drag = false, pid = 0, sx = 0, lx = 0, ox = 0;
+    function follow() { b.style.transform = 'translateX(' + (lx - sx - (b.offsetLeft - ox)) + 'px) scale(1.06)'; }
+    function lift() { clearTimeout(timer); if (!down || drag) return; drag = true; ox = b.offsetLeft; b.classList.add('drag'); b.style.transition = 'none'; b.style.transform = 'scale(1.06)'; }
+    function end() {
+      clearTimeout(timer); down = false; if (!drag) return; drag = false; b._moved = true;
+      b.classList.remove('drag'); b.style.transform = ''; b.style.transition = '';
+      var order = Array.prototype.filter.call(nav.children, function (x) { return x.dataset.id; }).map(function (x) { return x.dataset.id; });
+      var next = order.map(function (id) { return data.groups.filter(function (g) { return g.id === id; })[0]; }).filter(Boolean);
+      if (next.length === data.groups.length) { data.groups = next; save(); }
+    }
+    b.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; down = true; drag = false; b._moved = false; pid = e.pointerId; sx = lx = e.clientX; clearTimeout(timer); timer = setTimeout(lift, 300); });
+    b.addEventListener('pointermove', function (e) {
+      if (!down) return; lx = e.clientX;
+      if (!drag) { if (Math.abs(lx - sx) < 8) return; lift(); }
+      try { b.setPointerCapture(pid); } catch (x) { /* egal */ }
+      var sibs = Array.prototype.filter.call(nav.children, function (x) { return x !== b && x.dataset.id; });
+      var t = sibs.filter(function (x) { var r = x.getBoundingClientRect(); return lx >= r.left && lx <= r.right; })[0];
+      if (t) {
+        var before = sibs.map(function (x) { return x.getBoundingClientRect().left; });
+        var forward = b.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING;
+        nav.insertBefore(b, forward ? t.nextSibling : t);
+        sibs.forEach(function (x, k) { var d = before[k] - x.getBoundingClientRect().left; if (d) { x.style.transition = 'none'; x.style.transform = 'translateX(' + d + 'px)'; } });
+        nav.offsetWidth;
+        sibs.forEach(function (x) { x.style.transition = 'transform .2s ' + EASE; x.style.transform = ''; });
+      }
+      follow();
+    });
+    b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  }
+
   function renderGroups() {
     var nav = $('groups'); nav.textContent = '';
     data.groups.forEach(function (g) {
       var b = el('button', 'group' + (g.id === data.active ? ' active' : ''), g.name);
       b.type = 'button'; b.dataset.id = g.id;
-      b.addEventListener('click', function () { data.active = g.id; commit(); });
+      b.addEventListener('click', function () { if (b._moved) { b._moved = false; return; } data.active = g.id; commit(); });
+      sortGroup(b, nav);
       b.addEventListener('contextmenu', function (e) {
         e.preventDefault();
         var items = [['Umbenennen', function () { openGroup(g); }]];
