@@ -1,0 +1,21 @@
+/* Animationen aus dem Design-Studio (Aurora, Wellen, Gitter, Teilchen ...) auch auf dieser Startseite */
+#fxc, #fxa, #fxw, #fxn, #fxg { position: fixed; inset: 0; z-index: -1; pointer-events: none; display: none; overflow: hidden; }
+html[data-fx]:not([data-fx="none"]):not([data-anim="off"]) #fxc { display: block; }
+html[data-fx="aurora"]:not([data-anim="off"]) #fxa { display: block; }
+html[data-fx="waves"]:not([data-anim="off"]) #fxw { display: block; }
+html[data-fx="grid"]:not([data-anim="off"]) #fxn { display: block; }
+html[data-fx="flicker"]:not([data-anim="off"]) #fxg { display: block; }
+#fxg { background: radial-gradient(760px 460px at 50% 0%, var(--c1), transparent 70%); animation: fxflick calc(3.8s / var(--fx-speed, 1)) linear infinite; }
+@keyframes fxflick { 0% { opacity: .3; } 9% { opacity: .55; } 21% { opacity: .28; } 38% { opacity: .62; } 52% { opacity: .38; } 68% { opacity: .58; } 83% { opacity: .3; } 100% { opacity: .3; } }
+#fxa i { position: absolute; left: -20%; width: 140%; height: 38vh; filter: blur(60px); opacity: calc(.12 + var(--fx-amount, .5) * .3);
+  background: linear-gradient(90deg, transparent, var(--fx-color, var(--accent)), color-mix(in srgb, var(--fx-color, var(--accent)) 50%, #fff), transparent); }
+#fxa .a1 { top: 8vh; animation: fxaur1 calc(16s / var(--fx-speed, 1)) ease-in-out infinite alternate; } #fxa .a2 { top: 34vh; animation: fxaur2 calc(21s / var(--fx-speed, 1)) ease-in-out infinite alternate; opacity: .6; }
+@keyframes fxaur1 { from { transform: translateX(-8%) skewY(-4deg); } to { transform: translateX(8%) skewY(5deg); } } @keyframes fxaur2 { from { transform: translateX(7%) skewY(4deg); } to { transform: translateX(-9%) skewY(-3deg); } }
+#fxw i { position: absolute; left: -25%; width: 150%; height: 60vh; bottom: -42vh; border-radius: 42%; background: var(--fx-color, var(--accent)); opacity: calc(.05 + var(--fx-amount, .5) * .12); animation: fxwv calc(24s / var(--fx-speed, 1)) linear infinite; }
+#fxw i + i { bottom: -48vh; opacity: calc(.04 + var(--fx-amount, .5) * .09); animation-duration: calc(34s / var(--fx-speed, 1)); animation-direction: reverse; }
+@keyframes fxwv { to { transform: rotate(360deg); } }
+#fxn { perspective: 400px; } #fxn::before { content: ""; position: absolute; left: -50%; width: 200%; height: 70vh; bottom: -8vh; transform: rotateX(62deg); transform-origin: 50% 100%;
+  background-image: linear-gradient(var(--fx-color, var(--accent)) 1px, transparent 1px), linear-gradient(90deg, var(--fx-color, var(--accent)) 1px, transparent 1px); background-size: 60px 60px; opacity: calc(.08 + var(--fx-amount, .5) * .2);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 85%); mask-image: linear-gradient(to top, #000, transparent 85%); animation: fxgrid calc(3s / var(--fx-speed, 1)) linear infinite; }
+@keyframes fxgrid { to { background-position: 0 60px; } }
+html[data-fx="drift"]:not([data-anim="off"]) #raphtor-blobs .b1 { animation-duration: calc(22s / var(--fx-speed, 1)); } html[data-fx="drift"]:not([data-anim="off"]) #raphtor-blobs .b2 { animation-duration: calc(28s / var(--fx-speed, 1)); } html[data-fx="drift"]:not([data-anim="off"]) #raphtor-blobs .b3 { animation-duration: calc(32s / var(--fx-speed, 1)); }
