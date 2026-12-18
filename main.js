@@ -35,6 +35,7 @@ const APP_URL = pathToFileURL(__dirname).toString() + '/';
 const pageUrl = (n, q) => pathToFileURL(path.join(__dirname, 'pages', n)).toString() + (q || '');
 const ICON = path.join(__dirname, 'icon.ico');
 const addons = require('./addons');
+const claudeBridge = require('./claude').create({ store, version: app.getVersion(), isPrivate: ARGV.includes('--private'), tabs: () => tabs, wcOf: (t) => wcOf(t), activeId: () => activeId, blockedDirs: [USER_DIR, __dirname, path.dirname(process.execPath)], resizeWindow: (w, h) => { if (win) win.setContentSize(w, h); }, activateTab: (id) => activateTab(id), createTab: (u, a) => createTab(u, a), closeTab: (id) => closeTab(id) });
 addons.register();
 
 // ------------------------------------------------------------------ Auftreten wie ein normaler Chromium-Browser
@@ -1548,13 +1549,14 @@ async function addonCall(name, id) {
     const items = list.map((a) => {
       const m = have.find((x) => x.id === a.id);
       return { id: a.id, name: a.name, version: a.version, author: a.author, description: a.description, minVersion: a.minVersion, needsUpdate: a.needsUpdate,
-        type: a.type, category: a.category || (m && m.category) || '', hasOptions: !!m && !!addons.optionsUrl(a.id), rights: addons.permsOf(a).map((p) => addons.PERMS[p]), installed: !!m, update: !!m && !a.needsUpdate && addons.newer(a.version, m.version), active: a.type === 'pagescript' ? scriptOn(a.id) : settings.newtabAddon === a.id };
+        type: a.type, category: a.category || (m && m.category) || '', hasHelp: !!m && !!addons.helpOf(a.id), hasOptions: !!m && !!addons.optionsUrl(a.id), rights: addons.permsOf(a).map((p) => addons.PERMS[p]), installed: !!m, update: !!m && !a.needsUpdate && addons.newer(a.version, m.version), active: a.type === 'pagescript' ? scriptOn(a.id) : settings.newtabAddon === a.id };
     });
-    for (const m of have) if (!items.some((x) => x.id === m.id)) items.push({ id: m.id, name: m.name, version: m.version, author: m.author || '', description: m.description || '', type: m.type, category: m.category || '', hasOptions: !!addons.optionsUrl(m.id), rights: addons.permsOf(m).map((p) => addons.PERMS[p]), installed: true, active: m.type === 'pagescript' ? scriptOn(m.id) : settings.newtabAddon === m.id });
+    for (const m of have) if (!items.some((x) => x.id === m.id)) items.push({ id: m.id, name: m.name, version: m.version, author: m.author || '', description: m.description || '', type: m.type, category: m.category || '', hasHelp: !!addons.helpOf(m.id), hasOptions: !!addons.optionsUrl(m.id), rights: addons.permsOf(m).map((p) => addons.PERMS[p]), installed: true, active: m.type === 'pagescript' ? scriptOn(m.id) : settings.newtabAddon === m.id });
     return { items, error, isPrivate: IS_PRIVATE };
   }
   if (IS_PRIVATE) return { error: 'Im privaten Fenster nicht möglich' };
   if (name === 'addons:script') { const mf = addons.manifest(id); if (!mf || mf.type !== 'pagescript') return { error: 'Add-On ist nicht installiert' }; setScript(id, !scriptOn(id)); return true; }
+  if (name === 'addons:help') { const h = addons.helpOf(id); return h ? { help: h } : { error: 'Keine Anleitung vorhanden' }; }
   if (name === 'addons:options') { const u = addons.optionsUrl(id); if (!u) return { error: 'Dieses Add-On hat keine Einstellungen' }; createTab(u, true); return true; }
   if (name === 'addons:open') { const u = addons.pageUrl(id); if (!u || (addons.manifest(id) || {}).type !== 'page') return { error: 'Add-On ist nicht installiert' }; createTab(u, true); return true; }
   if (name === 'addons:activate') return activateAddon(id);
@@ -1888,6 +1890,7 @@ function setupVaultIpc() {
 
   // Autofill: Passwoerter gehen nur an die Webseite, deren Adresse zum Eintrag passt
   ipcMain.handle('pw:query', (e) => {
+    if (claudeBridge.running()) return { state: 'none' }; // solange Claude verbunden ist, ruht das Autofill
     const host = frameHost(e);
     if (!host || !vault.exists()) return { state: 'none' };
     if (!vault.isUnlocked()) return { state: 'locked' };
@@ -1895,9 +1898,10 @@ function setupVaultIpc() {
     const items = vault.findForHost(host);
     return items.length ? { state: 'ok', items } : { state: 'none' };
   });
-  ipcMain.handle('pw:cred', (e, id) => { if (!vault.isUnlocked()) return null; pmTouch(); return vault.getCred(String(id), frameHost(e)); });
+  ipcMain.handle('pw:cred', (e, id) => { if (claudeBridge.running() || !vault.isUnlocked()) return null; pmTouch(); return vault.getCred(String(id), frameHost(e)); });
   ipcMain.handle('pw:open', () => { openPasswordManager(); return true; });
   ipcMain.on('pw:capture', async (e, d) => {
+    if (claudeBridge.running()) return;
     const host = frameHost(e);
     if (!host || !d || typeof d.pass !== 'string' || !d.pass || d.pass.length > 500 || pwPrompting) return;
     const user = String(d.user || '').slice(0, 200);
@@ -2123,6 +2127,12 @@ function setupIpc() {
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));
       case 'tabs.activate': { if (!has('tabs')) throw new Error('Recht fehlt'); const t = tabs.find((x) => x.id === Number(a[0])); if (!t) return false; activateTab(t.id); return true; }
+      case 'claude.status': case 'claude.set': case 'claude.newToken': {
+        if (!has('claude') || mf.type !== 'page') throw new Error('Recht fehlt');
+        if (method === 'claude.status') return claudeBridge.status();
+        if (method === 'claude.newToken') return claudeBridge.newToken();
+        const o = a[0] && typeof a[0] === 'object' ? a[0] : {}; return claudeBridge.set({ enabled: typeof o.enabled === 'boolean' ? o.enabled : undefined, hosts: Array.isArray(o.hosts) ? o.hosts.map(String) : undefined, allow: o.allow && typeof o.allow === 'object' ? o.allow : undefined, rules: typeof o.rules === 'string' ? o.rules : undefined, port: o.port !== undefined ? Number(o.port) : undefined, clearLog: o.clearLog === true });
+      }
       case 'zoom.step': {
         if (!has('zoom')) throw new Error('Recht fehlt'); if (e.senderFrame !== e.sender.mainFrame) return false;
         const w = e.sender, d = Number(a[0]); w.setZoomLevel(d === 0 ? 0 : Math.max(-3, Math.min(5, Math.round((w.getZoomLevel() + (d > 0 ? 0.5 : -0.5)) * 2) / 2))); return w.getZoomLevel();
@@ -2474,8 +2484,10 @@ else {
     }
     certAsk.get(key).then((ok) => callback(ok));
   });
+  claudeBridge.load(); claudeBridge.start();
   let cleaned = false;
   app.on('before-quit', (e) => {
+    claudeBridge.stop();
     if (cleaned) return;
     cleaned = true;
     if (!IS_PRIVATE && settings.clearCookiesOnExit) { e.preventDefault(); cleanupCookies().finally(() => app.quit()); }

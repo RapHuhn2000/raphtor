@@ -11,7 +11,7 @@ const SCHEME = 'raphtor-addon';
 const INDEX_URL = 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/addons/index.json';
 const TYPES = ['newtab', 'pagescript', 'page']; // page: eigene Seite (Werkzeug), per "Öffnen" im Tab // newtab: eigene Startseite; pagescript: kleines Skript, das in Webseiten (z. B. Videoseiten) laeuft
 // Rechte, die ein Add-On in der manifest.json anfordern kann (der Nutzer sieht sie vor dem Installieren)
-const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden', lan: 'Mit Geräten in deinem Heimnetz sprechen (z. B. Pi-hole), nur an Adressen, die du eingibst', zoom: 'Die Vergrößerung der Seite ändern (Strg + Mausrad)', capture: 'Ein Bild der sichtbaren Seite aufnehmen (für Screenshots)', serial: 'Auf serielle Anschlüsse (COM-Ports) zugreifen, nur nach deiner Auswahl im Fenster' };
+const PERMS = { bookmarks: 'Lesezeichen lesen', history: 'Verlauf lesen', tabs: 'Offene Tabs sehen und wechseln', clipboard: 'In die Zwischenablage schreiben', popup: 'Ein eigenes kleines Fenster öffnen (z. B. Bild in Bild)', notifications: 'Benachrichtigungen anzeigen', network: 'Daten von bestimmten Webseiten laden', lan: 'Mit Geräten in deinem Heimnetz sprechen (z. B. Pi-hole), nur an Adressen, die du eingibst', claude: 'Claude erlauben, deinen Browser auf von dir freigegebenen Seiten zu bedienen (nie den Passwortmanager)', zoom: 'Die Vergrößerung der Seite ändern (Strg + Mausrad)', capture: 'Ein Bild der sichtbaren Seite aufnehmen (für Screenshots)', serial: 'Auf serielle Anschlüsse (COM-Ports) zugreifen, nur nach deiner Auswahl im Fenster' };
 const hostsOf = (m) => (m && Array.isArray(m.hosts) ? m.hosts.filter((p) => typeof p === 'string' && p !== '*' && PATTERN.test(p)).slice(0, 20) : []);
 const permsOf = (m) => (m && Array.isArray(m.permissions) ? [...new Set(m.permissions.filter((p) => Object.prototype.hasOwnProperty.call(PERMS, p)))] : []);
 const PATTERN = /^(\*|(\*\.)?[a-z0-9]([a-z0-9.-]*[a-z0-9])?)$/i;
@@ -65,6 +65,14 @@ function installed() {
 }
 // Optionale Einstellungsseite eines Add-Ons (manifest "options": "options.html"), per Knopf "Einstellen" im Tab
 const optionsUrl = (id) => { const m = manifest(id); return m && typeof m.options === 'string' && FILE.test(m.options) && /\.html$/i.test(m.options) ? `${SCHEME}://${id}/${m.options}` : null; };
+// Optionale Anleitung (manifest "help": "help.json"), gezeigt als Info-Knopf in der Add-On-Liste: { title, sections: [{ h, p, code }] }, nur Text
+const helpOf = (id) => {
+  const m = manifest(id); if (!m || typeof m.help !== 'string' || !FILE.test(m.help) || !/\.json$/i.test(m.help)) return null;
+  try {
+    const j = JSON.parse(fs.readFileSync(path.join(dir, m.id, m.help), 'utf8')); const s = (v, n) => String(v == null ? '' : v).slice(0, n);
+    return { title: s(j.title, 80), sections: (Array.isArray(j.sections) ? j.sections : []).slice(0, 30).map((x) => ({ h: s(x && x.h, 100), p: s(x && x.p, 1500), code: s(x && x.code, 600) })) };
+  } catch (e) { return null; }
+};
 const pageUrl = (id) => { const m = manifest(id); return m && (m.type === 'newtab' || m.type === 'page') ? `${SCHEME}://${id}/${m.page}` : null; };
 // Code der eingeschalteten Seiten-Skripte (laeuft isoliert in der Webseite, ohne Zugriff auf den Browser)
 function scriptsFor(ids) { // Liste mit Code, Seiten-Auswahl (matches) und Rechten
@@ -158,4 +166,4 @@ function remove(id) {
 }
 
 const isNewtabUrl = (u) => { try { const x = new URL(u); return x.protocol === SCHEME + ':' && (manifest(x.hostname) || {}).type === 'newtab'; } catch (e) { return false; } };
-module.exports = { optionsUrl, hostsOf, PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };
+module.exports = { helpOf, optionsUrl, hostsOf, PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };

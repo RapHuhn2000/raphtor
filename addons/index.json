@@ -1,6 +1,42 @@
 {
  "addons": [
   {
+   "id": "claude",
+   "type": "page",
+   "name": "Claude-Verbindung",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Lass Claude für dich im Browser klicken und tippen, zum Beispiel in Home Assistant. Standardmäßig aus. Deine Passwörter bleiben immer gesperrt. Anleitung: Knopf „i“.",
+   "category": "KI & Automatisierung",
+   "minVersion": "0.3.36",
+   "permissions": [
+    "claude",
+    "clipboard"
+   ],
+   "files": [
+    {
+     "path": "app.js",
+     "sha256": "d2ef5a535838c6fabebce4b7b1e54c0daf921dbaf71dc4e54253e5a8e26c7910"
+    },
+    {
+     "path": "help.json",
+     "sha256": "5a7386db02df1f585a07f4ef38f5171515437ac4c38e55d79e98dfcb11bf3049"
+    },
+    {
+     "path": "index.html",
+     "sha256": "e9808913262a09a7ea5dc8f14c75338a4aa56099a76762f5e55ab694772521e7"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "8154131d566f7f4c561ac169eec45b035b7c5a73dfd774aa84812e27dcb7ac2e"
+    },
+    {
+     "path": "style.css",
+     "sha256": "824dad37253582258cbfa9629944ec5c97bc47ff14b0705301d0e5108bd23747"
+    }
+   ]
+  },
+  {
    "id": "espinfo",
    "type": "page",
    "name": "ESP-Helfer",

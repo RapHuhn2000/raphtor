@@ -260,6 +260,7 @@ function makeAddonApi(id) {
     net: { fetch: (url) => call('net.fetch', String(url)) },
     lan: { fetch: (url, opts) => call('lan.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
     clipboard: { write: (t) => call('clipboard.write', String(t)), image: (u) => call('clipboard.image', String(u)) },
+    claude: { status: () => call('claude.status'), set: (o) => call('claude.set', o && typeof o === 'object' ? { enabled: o.enabled, hosts: o.hosts, allow: o.allow, rules: o.rules, port: o.port, clearLog: o.clearLog } : {}), newToken: () => call('claude.newToken') },
     zoom: { step: (d) => call('zoom.step', Number(d) || 0) },
     capture: { page: () => call('capture.page') },
   };

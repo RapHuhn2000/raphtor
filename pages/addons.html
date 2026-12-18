@@ -7,6 +7,12 @@
   .card p { margin: 6px 0 0; color: #b0b0c4; line-height: 1.5; }
   .meta { color: #8a8a9e; font-size: 12px; margin-left: 8px; }
   .on { color: #7de3a3; font-size: 12px; margin-left: 8px; }
+  .card { flex-wrap: wrap; }
+  .card .help { flex: 1 1 100%; margin-top: 6px; padding: 14px 16px; border-radius: 12px; background: rgba(124,92,255,.1); border: 1px solid rgba(124,92,255,.25); }
+  .card .help h4 { margin: 0 0 8px; font-size: 14px; color: #d8d0ff; } .card .help h5 { margin: 12px 0 4px; font-size: 13px; color: #cfc8f5; } .card .help p { margin: 4px 0; white-space: pre-line; }
+  .card .help pre { margin: 6px 0; padding: 9px 11px; border-radius: 8px; background: rgba(0,0,0,.35); color: #e8e0f5; font: 12.5px Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
+  .info { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; align-self: center; flex: none; width: 28px; height: 28px; min-width: 0; padding: 0; margin: 0; line-height: 1; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: transparent; color: #cfc8f5; font: italic 700 15px Georgia, serif; text-indent: -1px; cursor: pointer; }
+  .info:hover, .info.open { background: #7c5cff; border-color: #7c5cff; color: #fff; }
   .btns { display: flex; gap: 8px; flex: none; }
   #q { width: 100%; box-sizing: border-box; margin: 4px 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #ececf4; font: 14px inherit; outline: 0; }
   #q:focus { border-color: #7c5cff; }
@@ -26,9 +32,9 @@
 </div>
 <script>
 (function () {
-  var msg = document.getElementById('msg'), list = document.getElementById('list'), q = document.getElementById('q'), busy = false, data = null, closed = {};
+  var msg = document.getElementById('msg'), list = document.getElementById('list'), q = document.getElementById('q'), busy = false, data = null, closed = {}, helpOpen = {};
   try { closed = JSON.parse(localStorage.getItem('addonGroupsClosed') || '{}') || {}; } catch (e) { closed = {}; }
-  var ORDER = ['Komfort', 'Geräte & Netzwerk', 'Spiele & Spaß', 'Startseiten'];
+  var ORDER = ['Komfort', 'KI & Automatisierung', 'Geräte & Netzwerk', 'Spiele & Spaß', 'Startseiten'];
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
   function button(label, cls, fn) {
     var b = el('button', cls, label);
@@ -67,6 +73,7 @@
             else if (isScript) btns.appendChild(button(a.active ? 'Ausschalten' : 'Einschalten', a.active ? '' : 'primary', function () { return app.call('addons:script', a.id); }));
             else if (a.active) btns.appendChild(button('Abschalten', '', function () { return app.call('addons:activate', ''); }));
             else btns.appendChild(button('Als Startseite verwenden', 'primary', function () { return app.call('addons:activate', a.id); }));
+            if (a.hasHelp) { (function () { var ib = el('button', 'info', 'i'); ib.title = 'Anleitung'; var box = null; ib.addEventListener('click', function () { if (box) { box.remove(); box = null; ib.classList.remove('open'); helpOpen[a.id] = 0; return; } app.call('addons:help', a.id).then(function (r) { if (!r || !r.help) return; box = el('div', 'help'); box.appendChild(el('h4', '', r.help.title)); r.help.sections.forEach(function (s) { if (s.h) box.appendChild(el('h5', '', s.h)); if (s.p) box.appendChild(el('p', '', s.p)); if (s.code) box.appendChild(el('pre', '', s.code)); }); c.appendChild(box); ib.classList.add('open'); helpOpen[a.id] = 1; }); }); btns.appendChild(ib); if (helpOpen[a.id]) ib.click(); })(); }
             if (a.hasOptions) btns.appendChild(button('Einstellen', '', function () { return app.call('addons:options', a.id); }));
             btns.appendChild(button('Entfernen', 'danger', function () { return app.call('addons:remove', a.id); }));
           }
