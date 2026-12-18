@@ -32,7 +32,7 @@
       return { id: String(g.id || uid()), name: String(g.name || 'Gruppe ' + (gi + 1)).slice(0, 30), tiles: (Array.isArray(g.tiles) ? g.tiles : []).map(function (t, i) {
         var url = norm(t.url); if (!url) return null;
         var image = String(t.image || ''); if (!/^(https?:|data:image\/)/i.test(image)) image = '';
-        return { id: String(t.id || uid()), title: String(t.title || hostName(url)).slice(0, 60), url: url, color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : COLORS[i % COLORS.length], image: image };
+        return { id: String(t.id || uid()), title: String(t.title || hostName(url)).slice(0, 60), url: url, color: /^#[0-9a-f]{6}$/i.test(t.color) ? t.color : COLORS[i % COLORS.length], image: image, icon: (typeof t.icon === 'string' && /^data:image\//i.test(t.icon) && t.icon.length <= 40000) ? t.icon : '', iconTry: Number(t.iconTry) > 0 ? Number(t.iconTry) : 0 };
       }).filter(Boolean) };
     });
     if (!groups.length) groups = [{ id: uid(), name: 'Start', tiles: [] }];
@@ -96,6 +96,7 @@
       var a = el('a', 'tile'); a.href = t.url; a.title = t.url;
       var th = el('div', 'thumb');
       if (t.image) th.style.backgroundImage = 'url("' + t.image.replace(/"/g, '%22') + '")';
+      else if (t.icon) { var fv = el('div', 'fav'), im = new Image(); im.draggable = false; im.src = t.icon; fv.appendChild(im); th.appendChild(fv); }
       else {
         var letter = el('span', '', (t.title || '?').charAt(0).toUpperCase()); th.appendChild(letter);
         try {
@@ -111,6 +112,40 @@
     add.append(el('div', 'thumb', '+'), el('div', 'name', 'Hinzufügen'));
     add.addEventListener('click', function () { openTile(null); });
     grid.appendChild(add);
+  }
+
+  // Symbole der Seiten selbst holen und in der Kachel mitspeichern (so landen sie auch im Export). Gelingt es nicht, wird es nach 7 Tagen erneut versucht
+  function normIcon(src) {
+    return new Promise(function (ok, no) {
+      var img = new Image();
+      img.onload = function () {
+        if (!img.naturalWidth) { no(); return; }
+        var f = Math.min(1, 96 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.naturalWidth * f)); c.height = Math.max(1, Math.round(img.naturalHeight * f));
+        try { c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); var u = c.toDataURL('image/png'); if (u.length > 30000) u = c.toDataURL('image/webp', 0.8); if (u.length > 30000) no(); else ok(u); } catch (e) { no(); }
+      };
+      img.onerror = no; img.src = src;
+    });
+  }
+  var iconRun = false;
+  function ensureIcons() {
+    if (iconRun || !window.raphtorAddon || !window.raphtorAddon.icon) return;
+    var todo = [];
+    data.groups.forEach(function (g) { g.tiles.forEach(function (t) { if (!t.image && !t.icon && (!t.iconTry || Date.now() - t.iconTry > 7 * 864e5)) todo.push(t); }); });
+    if (!todo.length) return;
+    iconRun = true; var i = 0, active = 0, changed = false;
+    function next() {
+      if (i >= todo.length && active === 0) { iconRun = false; if (changed) { save(); render(); } return; }
+      while (active < 4 && i < todo.length) {
+        (function (t) {
+          active++;
+          window.raphtorAddon.icon(t.url).then(function (src) { if (!src) throw new Error('keins'); return normIcon(src); })
+            .then(function (u) { t.icon = u; t.iconTry = 0; changed = true; }, function () { t.iconTry = Date.now(); changed = true; })
+            .then(function () { active--; next(); });
+        })(todo[i++]);
+      }
+    }
+    next();
   }
 
   // Symbol der Seite: Standardplatz, dann den Browser fragen (ab Raphtor 0.3.17), dann bekannte andere Plaetze
@@ -283,6 +318,7 @@
     var url = norm($('tu').value); if (!url) { toast('Bitte eine Webadresse eingeben.'); return; }
     var image = $('ti').value.trim(); if (image && !/^(https?:|data:image\/)/i.test(image)) image = norm(image);
     var v = { title: $('tn').value.trim() || hostName(url), url: url, image: image };
+    if (editing && editing.url !== url) { editing.icon = ''; editing.iconTry = 0; }
     if (editing) Object.assign(editing, v); else group().tiles.push(Object.assign({ id: uid() }, v));
     editing = null; $('tiledlg').close(); commit();
   });
@@ -319,7 +355,7 @@
   var COLL = /^(children|dials|items|bookmarks|tiles|sites|links|entries|groups|folders|categories|roots|speeddials|speed_dials|data|list|urls)$/i;
   function nameOf(o) { var n = o.name || o.title || o.groupName || o.group_name || o.label || o.text; return typeof n === 'string' ? n.trim() : ''; }
   function urlOf(o) { var u = o.url || o.href || o.uri || o.link || o.address; return typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : ''; }
-  function imgOf(o) { var i = o.image || o.thumbnail || o.thumb || o.icon || o.img || ''; if (typeof i !== 'string') return ''; return /^https?:\/\//i.test(i) || (/^data:image\//i.test(i) && i.length < 60000) ? i : ''; }
+  function imgOf(o) { var i = o.image || o.thumbnail || o.thumb || o.icon || o.img || ''; if (typeof i !== 'string') return ''; return /^data:image\//i.test(i) && i.length < 60000 ? i : ''; }
   function walkJson(node, gname, out, depth) {
     if (depth > 12 || out.count > 2000) return;
     if (Array.isArray(node)) { node.forEach(function (x) { walkJson(x, gname, out, depth + 1); }); return; }
@@ -330,9 +366,25 @@
     if (isFolder && own && !/^(bookmark bar|bookmarks bar|lesezeichenleiste|other bookmarks|weitere lesezeichen|mobile bookmarks|roots)$/i.test(own)) g = own;
     Object.keys(node).forEach(function (k) { var v = node[k]; if (v && typeof v === 'object') walkJson(v, g, out, depth + 1); });
   }
+  // Speed Dial 2 (Chrome-Erweiterung): { dials: [{ idgroup, position, title, url, thumbnail }], groups: [{ id, title, position }] }
+  function parseDials(d, out) {
+    var names = {}, gpos = {};
+    (Array.isArray(d.groups) ? d.groups : []).forEach(function (g, i) { if (g && typeof g === 'object' && g.id != null) { names[String(g.id)] = nameOf(g) || 'Gruppe ' + g.id; var p = Number(g.position); gpos[String(g.id)] = isNaN(p) ? i : p; } });
+    var pos = function (x) { var p = Number(x.position); return isNaN(p) ? 998 : p; };
+    var key = function (x) { var v = x.idgroup != null ? x.idgroup : x.groupId != null ? x.groupId : x.group_id != null ? x.group_id : x.idGroup; return String(v == null ? 0 : v); };
+    var dials = d.dials.filter(function (x) { return x && typeof x === 'object' && urlOf(x); });
+    var keys = []; dials.forEach(function (x) { if (keys.indexOf(key(x)) < 0) keys.push(key(x)); });
+    keys.sort(function (a, b) { return (gpos[a] == null ? 999 : gpos[a]) - (gpos[b] == null ? 999 : gpos[b]); });
+    keys.forEach(function (k) {
+      var nm = names[k] || (k === '0' ? 'Startseite' : 'Gruppe ' + k);
+      dials.filter(function (x) { return key(x) === k; }).sort(function (a, b) { return pos(a) - pos(b) || (Number(a.id) || 0) - (Number(b.id) || 0); }).forEach(function (x) {
+        if (out.count > 2000) return; (out.map[nm] = out.map[nm] || []).push({ title: nameOf(x), url: urlOf(x), image: imgOf(x) }); out.count++;
+      });
+    });
+  }
   function parseImport(text) {
     var out = { map: {}, count: 0 }, t = text.replace(/^\uFEFF/, '').trim();
-    if (/^[\[{]/.test(t)) { walkJson(JSON.parse(t), 'Importiert', out, 0); }
+    if (/^[\[{]/.test(t)) { var j = JSON.parse(t); if (j && Array.isArray(j.dials) && j.dials.some(function (x) { return x && urlOf(x); })) parseDials(j, out); else walkJson(j, 'Importiert', out, 0); }
     else if (/<a\s[^>]*href/i.test(t)) {
       var doc = new DOMParser().parseFromString(t, 'text/html');
       Array.prototype.forEach.call(doc.querySelectorAll('a[href]'), function (a) {
@@ -365,11 +417,11 @@
     file.text().then(function (s) {
       var own = null; try { var d = JSON.parse(s.replace(/^\uFEFF/, '')); if (d && Array.isArray(d.groups) && d.groups.some(function (g) { return g && Array.isArray(g.tiles); })) own = d; } catch (e) { /* fremdes Format */ }
       var before = JSON.parse(JSON.stringify(data));
-      if (own) { data = clean(own); if (!save()) { data = before; return; } render(); toast('Importiert.'); return; }
+      if (own) { data = clean(own); if (!save()) { data = before; return; } render(); toast('Importiert.'); setTimeout(ensureIcons, 300); return; }
       var out = parseImport(s); if (!out.count) throw new Error('leer');
       var r = mergeImport(out); data = clean(data);
       if (!save()) { data = before; return; }
-      render(); toast(r.added + ' Kacheln übernommen' + (r.groups ? ', ' + r.groups + ' neue Gruppe' + (r.groups > 1 ? 'n' : '') : '') + (out.count > r.added ? ' (' + (out.count - r.added) + ' schon vorhanden)' : '') + '.');
+      render(); setTimeout(ensureIcons, 300); toast(r.added + ' Kacheln übernommen' + (r.groups ? ', ' + r.groups + ' neue Gruppe' + (r.groups > 1 ? 'n' : '') : '') + (out.count > r.added ? ' (' + (out.count - r.added) + ' schon vorhanden)' : '') + '.');
     }).catch(function () { toast('In dieser Datei habe ich keine Seiten gefunden.'); });
   });
 
@@ -389,11 +441,11 @@
 
   function start(tiles) {
     data = clean({ groups: [{ id: uid(), name: 'Start', tiles: tiles }] });
-    save(); render();
+    save(); render(); setTimeout(ensureIcons, 1500);
   }
   tick(); setInterval(tick, 10000);
   data = read();
-  if (data) render();
+  if (data) { render(); setTimeout(ensureIcons, 1500); }
   else {
     // Erster Start: die bisherigen Kacheln der eingebauten Startseite uebernehmen
     var defaults = DEFAULT_TILES.map(function (d, i) { return makeTile(d[0], d[1], i); });
