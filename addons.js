@@ -63,6 +63,8 @@ function installed() {
   try { names = fs.readdirSync(dir); } catch (e) { /* noch nichts installiert */ }
   return names.map(manifest).filter(Boolean);
 }
+// Optionale Einstellungsseite eines Add-Ons (manifest "options": "options.html"), per Knopf "Einstellen" im Tab
+const optionsUrl = (id) => { const m = manifest(id); return m && typeof m.options === 'string' && FILE.test(m.options) && /\.html$/i.test(m.options) ? `${SCHEME}://${id}/${m.options}` : null; };
 const pageUrl = (id) => { const m = manifest(id); return m && (m.type === 'newtab' || m.type === 'page') ? `${SCHEME}://${id}/${m.page}` : null; };
 // Code der eingeschalteten Seiten-Skripte (laeuft isoliert in der Webseite, ohne Zugriff auf den Browser)
 function scriptsFor(ids) { // Liste mit Code, Seiten-Auswahl (matches) und Rechten
@@ -100,7 +102,7 @@ function handle(request) {
     const file = rel === 'seed.json' ? path.join(dir, m.id + '.seed.json') : path.join(dir, m.id, rel);
     const body = fs.readFileSync(file);
     let out = body;
-    if (rel === m.page && /\.html$/i.test(rel) && (m.type === 'newtab' || m.type === 'page')) { // Design und Raptor fuer jedes Add-On
+    if (/\.html$/i.test(rel) && ((rel === m.page && (m.type === 'newtab' || m.type === 'page')) || (rel === m.options && optionsUrl(m.id)))) { // Design und Raptor fuer jedes Add-On
       const tag = '<link rel="stylesheet" href="/__raphtor.css"><script src="/__raphtor.js" data-logo="' + (m.type === 'newtab' ? '1' : '0') + '"></script>';
       const html = body.toString('utf8'); out = Buffer.from(/<\/head>/i.test(html) ? html.replace(/<\/head>/i, tag + '</head>') : tag + html, 'utf8');
     }
@@ -120,7 +122,7 @@ async function catalog() {
   const j = JSON.parse((await download(indexUrl, 512 * 1024)).toString('utf8'));
   return (Array.isArray(j.addons) ? j.addons : []).filter((a) => a && ID.test(a.id) && TYPES.includes(a.type) && Array.isArray(a.files)).map((a) => ({
     id: a.id, type: a.type, name: String(a.name || a.id).slice(0, 60), version: String(a.version || '1.0.0').slice(0, 20),
-    description: String(a.description || '').slice(0, 300), author: String(a.author || '').slice(0, 40),
+    description: String(a.description || '').slice(0, 300), author: String(a.author || '').slice(0, 40), category: String(a.category || '').slice(0, 40),
     permissions: permsOf(a), matches: matchesOf(a), hosts: hostsOf(a), minVersion: String(a.minVersion || '0.0.0'), needsUpdate: newer(a.minVersion || '0.0.0', appVersion), files: a.files,
   }));
 }
@@ -156,4 +158,4 @@ function remove(id) {
 }
 
 const isNewtabUrl = (u) => { try { const x = new URL(u); return x.protocol === SCHEME + ':' && (manifest(x.hostname) || {}).type === 'newtab'; } catch (e) { return false; } };
-module.exports = { hostsOf, PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };
+module.exports = { optionsUrl, hostsOf, PERMS, permsOf, matchesOf, hostMatches, isNewtabUrl, scriptsFor, SCHEME, register, init, handle, catalog, installed, manifest, pageUrl, writeSeed, install, remove, newer };

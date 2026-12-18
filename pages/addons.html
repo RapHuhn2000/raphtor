@@ -8,16 +8,27 @@
   .meta { color: #8a8a9e; font-size: 12px; margin-left: 8px; }
   .on { color: #7de3a3; font-size: 12px; margin-left: 8px; }
   .btns { display: flex; gap: 8px; flex: none; }
+  #q { width: 100%; box-sizing: border-box; margin: 4px 0 14px; padding: 11px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.05); color: #ececf4; font: 14px inherit; outline: 0; }
+  #q:focus { border-color: #7c5cff; }
+  details.grp { margin-bottom: 14px; }
+  details.grp > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; padding: 8px 4px; font-size: 14px; font-weight: 600; color: #cfc8f5; user-select: none; }
+  details.grp > summary::-webkit-details-marker { display: none; }
+  details.grp > summary::before { content: '▸'; display: inline-block; transition: transform .15s; color: #8a8a9e; }
+  details.grp[open] > summary::before { transform: rotate(90deg); }
+  details.grp > summary .n { color: #8a8a9e; font-weight: 400; font-size: 12px; }
   #msg { min-height: 20px; margin-bottom: 8px; color: #ffb454; font-size: 13px; }
 </style></head>
 <body><div class="wrap">
   <h1>Add-Ons</h1>
+  <input id="q" type="search" placeholder="Add-Ons durchsuchen …" autocomplete="off">
   <div id="msg"></div>
   <div id="list"><div class="empty">Lade …</div></div>
 </div>
 <script>
 (function () {
-  var msg = document.getElementById('msg'), list = document.getElementById('list'), busy = false;
+  var msg = document.getElementById('msg'), list = document.getElementById('list'), q = document.getElementById('q'), busy = false, data = null, closed = {};
+  try { closed = JSON.parse(localStorage.getItem('addonGroupsClosed') || '{}') || {}; } catch (e) { closed = {}; }
+  var ORDER = ['Komfort', 'Geräte & Netzwerk', 'Spiele & Spaß', 'Startseiten'];
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
   function button(label, cls, fn) {
     var b = el('button', cls, label);
@@ -29,10 +40,18 @@
   }
   function show(error) {
     app.call('addons:list').then(function (d) {
-      list.textContent = '';
-      msg.textContent = error || d.error || (d.isPrivate ? 'Im privaten Fenster lassen sich Add-Ons nicht ändern.' : '');
+      data = d; msg.textContent = error || d.error || (d.isPrivate ? 'Im privaten Fenster lassen sich Add-Ons nicht ändern.' : '');
+      render();
+    });
+  }
+  function render() {
+    var d = data; if (!d) return; list.textContent = '';
+    {
+      var term = q.value.trim().toLowerCase(), groups = {};
       if (!d.items.length) list.appendChild(el('div', 'empty', 'Noch keine Add-Ons.'));
-      d.items.forEach(function (a) {
+      var shown = d.items.filter(function (a) { return !term || (a.name + ' ' + a.description + ' ' + (a.category || '')).toLowerCase().indexOf(term) >= 0; });
+      if (d.items.length && !shown.length) list.appendChild(el('div', 'empty', 'Nichts gefunden.'));
+      shown.forEach(function (a) {
         var c = el('div', 'card'), t = el('div', 't'), btns = el('div', 'btns');
         t.append(el('b', '', a.name), el('span', 'meta', 'Version ' + a.version + (a.author ? ' · von ' + a.author : '')));
         var isScript = a.type === 'pagescript', isPage = a.type === 'page';
@@ -48,13 +67,22 @@
             else if (isScript) btns.appendChild(button(a.active ? 'Ausschalten' : 'Einschalten', a.active ? '' : 'primary', function () { return app.call('addons:script', a.id); }));
             else if (a.active) btns.appendChild(button('Abschalten', '', function () { return app.call('addons:activate', ''); }));
             else btns.appendChild(button('Als Startseite verwenden', 'primary', function () { return app.call('addons:activate', a.id); }));
+            if (a.hasOptions) btns.appendChild(button('Einstellen', '', function () { return app.call('addons:options', a.id); }));
             btns.appendChild(button('Entfernen', 'danger', function () { return app.call('addons:remove', a.id); }));
           }
         }
-        c.append(t, btns); list.appendChild(c);
+        c.append(t, btns); var g = a.category || 'Weitere'; (groups[g] = groups[g] || []).push(c);
       });
-    });
+      Object.keys(groups).sort(function (x, y) { var i = ORDER.indexOf(x), j = ORDER.indexOf(y); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || x.localeCompare(y, 'de'); }).forEach(function (name) {
+        var det = el('details', 'grp'), sum = el('summary', '', name); sum.appendChild(el('span', 'n', '(' + groups[name].length + ')'));
+        det.appendChild(sum); groups[name].forEach(function (c) { det.appendChild(c); });
+        det.open = !!term || !closed[name];
+        det.addEventListener('toggle', function () { if (term) return; if (det.open) delete closed[name]; else closed[name] = 1; try { localStorage.setItem('addonGroupsClosed', JSON.stringify(closed)); } catch (e) { /* egal */ } });
+        list.appendChild(det);
+      });
+    }
   }
+  q.addEventListener('input', render);
   show('');
 })();
 </script>

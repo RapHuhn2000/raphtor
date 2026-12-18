@@ -7,6 +7,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Erkennt vor dem Flashen, welcher ESP (ESP32, S2, S3, C3, ESP8266) am Port hängt, liest die MAC-Adresse und merkt sich pro Gerät Name und Firmware-Notiz. Gibt den Port danach für deine Flasher-Seite frei.",
+   "category": "Geräte & Netzwerk",
    "minVersion": "0.3.33",
    "permissions": [
     "serial"
@@ -22,7 +23,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "75b90a48145668b17ce95a08097f47b21af979700909d6a09e56d5567cc826f2"
+     "sha256": "e3a971563ef4e1ceb31666e839629c4f7949f5203ee6b774a53af9aeb0605e34"
     },
     {
      "path": "style.css",
@@ -37,6 +38,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Zwei Spiele für die Pause: Raptor Run (springen, ducken, Highscore) und Fabrik Koop (gemeinsam eine Fabrik bauen, Mehrspieler per Raumcode über den PeerJS-Server).",
+   "category": "Spiele & Spaß",
    "minVersion": "0.3.34",
    "permissions": [
     "network"
@@ -59,7 +61,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "22b0f64962f239d738bfe98eb1eba8fe56024a2abcf2152f5307d801a057da44"
+     "sha256": "41b3fe8065335481514a14568009ef29553f4aed8faaf5da0f2041712bf9b7e3"
     },
     {
      "path": "menu.js",
@@ -94,6 +96,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Statistik deines Pi-holes im Heimnetz: Anfragen, geblockte Domains, Verlauf der letzten 24 Stunden, Top-Listen und Blocker pausieren. Fragt nur die Adresse ab, die du eingibst (Pi-hole 5 und 6).",
+   "category": "Geräte & Netzwerk",
    "minVersion": "0.3.34",
    "permissions": [
     "lan"
@@ -109,7 +112,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "8ef3327e807e7dd62d3e63678b174999ce43e4ca54828d8d3afff4e35cfe0938"
+     "sha256": "a9fa0ff7522eb7f2c8448e14602537e8b15b4d6a57afbf054308135b86356be6"
     },
     {
      "path": "style.css",
@@ -124,6 +127,7 @@
    "version": "2.0.1",
    "author": "RapHuhn2000",
    "description": "Videos von YouTube, Twitch & Co. im flüssigen Bild-in-Bild-Fenster weiterschauen (Knopf am Video oder Alt+P). Unter dem Fenster erscheint bei Hover eine Lautstärke-Leiste. Beim Schließen wird das Video pausiert.",
+   "category": "Komfort",
    "minVersion": "0.3.25",
    "permissions": [
     "popup",
@@ -135,7 +139,7 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "a1e7071b2caa6e6638c7fb687b76cdedc35f52d6fadf9fd588c8d8d4dc9a15d0"
+     "sha256": "1b34a8189b4e6f5d3fe8969729acf522d98bd0b897d219f32ba66e7efaf770c9"
     },
     {
      "path": "pip.js",
@@ -162,6 +166,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Deine Webcam als ASCII-Kunst, Pixel-Mosaik, Wärmebild, Comic oder Kanten-Look. Mit Schnappschuss als Bild. Das Video bleibt auf deinem Rechner, der Browser fragt vorher nach der Kamera.",
+   "category": "Spiele & Spaß",
    "minVersion": "0.3.27",
    "files": [
     {
@@ -174,7 +179,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "12c577cee65846f083733afc0e00692ef8f06ffeee996f7f4538ab85d28a7c91"
+     "sha256": "1d3dbe53656af045bcd5e59e78d93b837dc88db67ee51f110b7e09af3270563d"
     },
     {
      "path": "style.css",
@@ -189,6 +194,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Dein Raptor läuft ab und zu über den unteren Seitenrand, reagiert auf geschlossene Tabs und lässt sich anklicken. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen.",
+   "category": "Spiele & Spaß",
    "minVersion": "0.3.27",
    "permissions": [
     "tabs"
@@ -199,7 +205,7 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "428563400a1a0512488b71175e703f4d7f200c5c18886ef8cd02c27de3194138"
+     "sha256": "a57bb1055b7a5bacb9398656002c94674e53cba677b78bf9deaf4a2ad7ec9e7d"
     },
     {
      "path": "raptor.js",
@@ -214,6 +220,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Rückblick aus deinem Verlauf: Lieblingsseiten, deine Uhrzeiten und Wochentage, aktivster Tag, längste Sitzung und ein Surf-Typ. Alles bleibt auf deinem Rechner.",
+   "category": "Spiele & Spaß",
    "minVersion": "0.3.27",
    "permissions": [
     "history"
@@ -229,7 +236,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "f8e4380ba76f8ae22dd5859a0a6b97060ef08840860f779ca81325f17386aa9d"
+     "sha256": "3800b3e5494e2b75e80fd4b1a25e368009236d8a6fad1505412815a896c5392c"
     },
     {
      "path": "style.css",
@@ -241,9 +248,10 @@
    "id": "screenshot",
    "type": "pagescript",
    "name": "Screenshot",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "author": "RapHuhn2000",
-   "description": "Bereich der Seite aufziehen, mit Stift, Pfeil, Rahmen und Text beschriften, kopieren oder speichern. Starten mit Alt+Shift+S oder der Taste Druck.",
+   "description": "Bereich der Seite aufziehen, mit Stift, Pfeil, Rahmen und Text beschriften, kopieren oder speichern. Starten mit Alt+Umschalt+S oder der Taste Druck, die Tastenkombination stellst du unter „Einstellen“ ein.",
+   "category": "Komfort",
    "minVersion": "0.3.35",
    "permissions": [
     "capture",
@@ -255,11 +263,23 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "94abcf5423c6462a9d9031698a0f6094cb83530949a2fe05c367a9ad41a41b71"
+     "sha256": "6ea3c697a4e5a7388320cc9a0db0e6e97f99ed71583999affb59486198caf7f3"
+    },
+    {
+     "path": "options.css",
+     "sha256": "a209fc778187e3d089b0053eaef568b97e11594d4e23276e0a29b67757fe58cc"
+    },
+    {
+     "path": "options.html",
+     "sha256": "7dcbb8af3f412adb812bf444979e2f2b5e7e48e0dcad3f48ff8d13cd3bfa1d02"
+    },
+    {
+     "path": "options.js",
+     "sha256": "4c2090d59a5635fe2e2a73dc45c7fa38ef7b29037bdd75967b25b1d03a4093cb"
     },
     {
      "path": "shot.js",
-     "sha256": "f3abec2e2d49ca4f5ddc2c023de6361d8336c26a5f1d87650ac40c12d5826584"
+     "sha256": "6e016712702a5f3eb1d95a694639cc1ec699570992ce3d8db2684b3ed997a08b"
     }
    ]
   },
@@ -270,6 +290,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Messwert-Kacheln für Bastler: Werte aus einem seriellen Gerät (ESP32, Arduino) oder einer Adresse im Heimnetz (JSON), mit Verlaufslinie, Grenzwerten und Benachrichtigung bei Alarm.",
+   "category": "Geräte & Netzwerk",
    "minVersion": "0.3.34",
    "permissions": [
     "serial",
@@ -287,7 +308,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "b73dc42c50d7a104601539d2fcd51745adb66f8af8362404f17d1f497fd78b83"
+     "sha256": "729154836b6f12b83eece86610146d3c60f9a4f658a321aa53cf3cb5d79fd7ef"
     },
     {
      "path": "style.css",
@@ -302,6 +323,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Konsole für COM-Ports und Mikrocontroller (ESP32, Arduino …): Verbinden, Ausgabe mit Zeitstempel und Filter, Senden, Hex-Ansicht, Live-Plotter, DTR/RTS und Reset. Als Textdatei speichern.",
+   "category": "Geräte & Netzwerk",
    "minVersion": "0.3.33",
    "permissions": [
     "serial"
@@ -317,7 +339,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "bf84bfe93e2da5b2084b7b78dd61ce75130d382157f889170d0ac23192e096c4"
+     "sha256": "ec6d38807f9e3490abd13bfd5afd6dfbc614f9f5bd861c489a9ee05387eff0c7"
     },
     {
      "path": "style.css",
@@ -332,6 +354,7 @@
    "version": "1.4.0",
    "author": "RapHuhn2000",
    "description": "Neue Startseite mit kompakten Kacheln in Gruppen: eigene Bilder, Verschieben per Gedrückthalten, Hintergrund, Größe und Spalten einstellbar, Export und Import.",
+   "category": "Startseiten",
    "minVersion": "0.3.27",
    "files": [
     {
@@ -344,7 +367,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "297914a1fd0c50fe1d8f03381e382926812a6188ac7c4c3fbafdb65058cee9f7"
+     "sha256": "c72ea1d4e1e756bcbdac184ee04a037a251c5b3b618bdfebf3f8804801e9faf7"
     },
     {
      "path": "style.css",
@@ -359,6 +382,7 @@
    "version": "1.0.0",
    "author": "RapHuhn2000",
    "description": "Strg + Mausrad vergrößert und verkleinert die Seite wie in Chrome. Strg + 0 setzt den Zoom zurück. Der Wert gilt für die ganze Webseite.",
+   "category": "Komfort",
    "minVersion": "0.3.35",
    "permissions": [
     "zoom"
@@ -369,7 +393,7 @@
    "files": [
     {
      "path": "manifest.json",
-     "sha256": "4a8be326a0d6160065d2b2a3cd24f92c04f6153ece723b32046470f19b20ce59"
+     "sha256": "fd1cfa0d22df4e10e25e218e226ede049e1315b83649f6fafe88e80d31005fca"
     },
     {
      "path": "zoom.js",
