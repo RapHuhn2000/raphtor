@@ -492,6 +492,7 @@ function createView(tab, given) {
     }
     // Mittelklick / Strg+Klick: je nach Einstellung nur im Hintergrund oeffnen
     const front = !(disposition === 'background-tab' && settings.bgTabs !== false);
+    if (isExternalUrl(u)) { openExternalApp(u, wc.getURL()); return { action: 'deny' }; }
     if (!/^(https?:|about:blank)/i.test(u)) { createTab(u, front); return { action: 'deny' }; }
     return { action: 'allow', createWindow: (options) => {
       useCtx(tab.ctx);
@@ -515,7 +516,11 @@ function createView(tab, given) {
   wc.on('did-stop-loading', () => { tab.loading = false; tab.url = wc.getURL() || tab.url; detectPdf(tab, wc); push(); });
   wc.on('did-navigate', (_e, u) => { tab.isPdf = false; tab.url = u; tab.favicon = faviconFor(u); tab.find = null; applyAutoDark(wc, u); if (tab.darkOffer && tab.darkOffer.host !== hostOf(u)) { tab.darkOffer = null; layout(); } addHistory(u, wc.getTitle()); push(); });
   wc.on('did-navigate-in-page', (_e, u) => { tab.url = u; push(); });
+  const extNav = (e, u) => { if (isExternalUrl(u)) { e.preventDefault(); openExternalApp(u, wc.getURL()); } };
+  wc.on('will-navigate', extNav);
+  wc.on('will-redirect', extNav);
   wc.on('did-fail-load', (_e, code, desc, u, isMain) => {
+    if (isMain && code === -302 && isExternalUrl(u)) { openExternalApp(u, tab.url); return; }
     if (isMain && code !== -3 && code !== -20) {
       // Fehlerseite mit Minispiel (Raptor-Snake); die Seite liest Adresse und Grund aus der Abfrage
       wc.loadURL(pageUrl('offline.html', '?u=' + encodeURIComponent(String(u)) + '&d=' + encodeURIComponent(desc + ' (' + code + ')')));
@@ -654,6 +659,62 @@ async function tileIcon(pageUrl) {
   }
   tileIconCache.set(pageUrl, out);
   return out;
+}
+
+// Programm-Links (steam://, discord://, zoommtg:// ...): wie Chrome nachfragen und das Programm starten.
+// Nie fuer Adressen, die der Browser selbst versteht oder die gefaehrlich sind.
+const EXT_SKIP = new Set(['http', 'https', 'about', 'blob', 'data', 'file', 'javascript', 'view-source', 'devtools', 'chrome', 'chrome-error', 'chrome-extension',
+  'filesystem', 'ws', 'wss', 'ftp', 'raphtor-addon', 'vbscript', 'mhtml', 'ms-msdt', 'search-ms', 'search', 'ms-search', 'ie', 'shell', 'jar', 'ms-officecmd', 'ms-appinstaller']);
+// Frage im Design des Browsers (statt Windows-Dialog); gleiche Rueckgabe wie dialog.showMessageBox: { response, checkboxChecked }
+const askWins = new Map();
+function themedBox(parent, o) {
+  return new Promise((resolve) => {
+    let w, done = false;
+    const cancelId = typeof o.cancelId === 'number' ? o.cancelId : Math.max(0, (o.buttons || ['OK']).length - 1);
+    const fin = (r) => { if (done) return; done = true; try { if (w && !w.isDestroyed()) { askWins.delete(w.webContents.id); w.destroy(); } } catch (e) { /* egal */ } resolve(r); };
+    try {
+      const par = parent && !parent.isDestroyed() ? parent : undefined;
+      w = new BrowserWindow({ parent: par, modal: !!par, width: 440, height: 210, show: false, title: o.title || 'Raphtor', icon: ICON, backgroundColor: '#1b1830', useContentSize: true,
+        resizable: false, minimizable: false, maximizable: false, fullscreenable: false, autoHideMenuBar: true,
+        webPreferences: { preload: path.join(__dirname, 'preload-ask.js'), contextIsolation: true, sandbox: true } });
+      w.removeMenu();
+      askWins.set(w.webContents.id, { fin, cancelId });
+      w.once('ready-to-show', () => { try { w.show(); } catch (e) { /* egal */ } });
+      w.on('closed', () => { askWins.delete(w.webContents.id); fin({ response: cancelId, checkboxChecked: false }); });
+      w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      w.webContents.on('will-navigate', (e) => e.preventDefault());
+      w.loadFile(path.join(__dirname, 'settings', 'ask.html'), { query: { o: (JSON.stringify({ title: o.title, message: o.message, detail: o.detail, buttons: o.buttons, defaultId: o.defaultId, cancelId, checkboxLabel: o.checkboxLabel, checkboxChecked: o.checkboxChecked })) } });
+    } catch (e) { dialog.showMessageBox(parent && !parent.isDestroyed() ? parent : undefined, o).then(resolve, () => resolve({ response: cancelId, checkboxChecked: false })); }
+  });
+}
+ipcMain.on('ask:done', (e, i, checked) => { const a = askWins.get(e.sender.id); if (a) a.fin({ response: i, checkboxChecked: !!checked }); });
+ipcMain.on('ask:size', (e, h) => { try { const w = BrowserWindow.fromWebContents(e.sender); if (w && h > 40) w.setContentSize(440, Math.min(Math.max(Math.ceil(h), 150), 420)); } catch (er) { /* egal */ } });
+const extPending = new Set();
+function extScheme(u) { const m = /^([a-z][a-z0-9+.-]*):/i.exec(String(u || '').trim()); return m ? m[1].toLowerCase() : ''; }
+function isExternalUrl(u) { const s = extScheme(u); return !!s && s.length > 1 && !EXT_SKIP.has(s); }
+async function openExternalApp(u, fromUrl) {
+  try {
+    const s = extScheme(u); if (!isExternalUrl(u) || String(u).length > 2000) return false;
+    const host = hostOf(fromUrl || '') || 'Diese Seite';
+    const key = host + '|' + s;
+    if (extPending.has(key)) return false;
+    const saved = ((settings.extApps || {})[host] || {})[s];
+    if (saved === 'block') return false;
+    if (saved !== 'allow') {
+      extPending.add(key);
+      let r;
+      try {
+        r = await themedBox(win, { title: 'Programm öffnen', message: `${host} möchte ein Programm öffnen („${s}“).`,
+          detail: String(u).length > 160 ? String(u).slice(0, 160) + ' …' : String(u), buttons: ['Programm öffnen', 'Abbrechen'], defaultId: 1, cancelId: 1,
+          checkboxLabel: 'Für diese Seite merken', checkboxChecked: false });
+      } finally { extPending.delete(key); }
+      const ok = r.response === 0;
+      if (r.checkboxChecked && !IS_PRIVATE) { settings.extApps = settings.extApps || {}; settings.extApps[host] = { ...(settings.extApps[host] || {}), [s]: ok ? 'allow' : 'block' }; saveSettings(); }
+      if (!ok) return false;
+    }
+    await shell.openExternal(String(u));
+    return true;
+  } catch (e) { return false; }
 }
 
 function createTab(url, activate = true, opts = {}) {
@@ -1337,8 +1398,8 @@ function askPermissions(host, kinds) {
   const key = host + '|' + kinds.join(',');
   if (permPending.has(key)) return permPending.get(key);
   const what = kinds.map((k) => PERM_LABELS[k]).join(' und ');
-  const pr = dialog.showMessageBox(win && !win.isDestroyed() ? win : undefined, {
-    type: 'question', title: 'Berechtigung', message: `${host} möchte auf ${what} zugreifen.`,
+  const pr = themedBox(win, {
+    title: 'Berechtigung', message: `${host} möchte auf ${what} zugreifen.`,
     buttons: ['Erlauben', 'Blockieren'], defaultId: 1, cancelId: 1,
     checkboxLabel: 'Entscheidung für diese Seite merken', checkboxChecked: !IS_PRIVATE,
   }).then((r) => {

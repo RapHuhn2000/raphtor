@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta name="color-scheme" content="dark">
+<meta charset="utf-8">
+<title>Raphtor</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  html, body { margin: 0; }
+  body { padding: 22px 24px 20px; background: #1b1830; color: #f2f2f8; font: 14px "Segoe UI", system-ui, sans-serif; box-sizing: border-box; overflow: hidden; }
+  h1 { margin: 0 0 8px; font-size: 16px; font-weight: 600; line-height: 1.35; word-break: break-word; }
+  p { margin: 0 0 10px; color: #b9b3d6; line-height: 1.5; word-break: break-all; font-size: 13px; max-height: 84px; overflow: hidden; }
+  p:empty { display: none; }
+  label { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: #d8d3f0; font-size: 13px; cursor: pointer; user-select: none; }
+  label:empty, label[hidden] { display: none; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: #7c5cff; margin: 0; }
+  .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  button { height: 36px; padding: 0 16px; border: 0; border-radius: 10px; background: rgba(255,255,255,.1); color: #fff; font-size: 13px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.17); }
+  button.primary { background: #7c5cff; } button.primary:hover { background: #8d70ff; }
+  button:focus-visible { outline: 2px solid #b6a4ff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+  <h1 id="m"></h1>
+  <p id="d"></p>
+  <label id="cl" hidden><input type="checkbox" id="ck"><span id="ct"></span></label>
+  <div class="row" id="r"></div>
+<script>
+  var o = {};
+  try { o = JSON.parse(new URLSearchParams(location.search).get('o') || '{}'); } catch (e) { o = {}; }
+  document.title = o.title || 'Raphtor';
+  document.getElementById('m').textContent = o.message || '';
+  document.getElementById('d').textContent = o.detail || '';
+  if (o.checkboxLabel) { document.getElementById('cl').hidden = false; document.getElementById('ct').textContent = o.checkboxLabel; document.getElementById('ck').checked = !!o.checkboxChecked; }
+  var btns = o.buttons && o.buttons.length ? o.buttons : ['OK'], cancel = typeof o.cancelId === 'number' ? o.cancelId : btns.length - 1, def = typeof o.defaultId === 'number' ? o.defaultId : 0;
+  function fin(i) { askApi.done(i, document.getElementById('ck').checked); }
+  btns.forEach(function (t, i) {
+    var b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (i === def) b.className = 'primary';
+    b.addEventListener('click', function () { fin(i); }); document.getElementById('r').appendChild(b); if (i === def) setTimeout(function () { b.focus(); }, 30);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fin(cancel); });
+  askApi.size(document.body.scrollHeight);
+</script>
+</body>
+</html>
