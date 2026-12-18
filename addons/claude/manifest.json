@@ -2,11 +2,10 @@
   "id": "claude",
   "type": "page",
   "name": "Claude-Verbindung",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "RapHuhn2000",
-  "description": "Lass Claude für dich im Browser klicken und tippen, zum Beispiel in Home Assistant. Standardmäßig aus. Deine Passwörter bleiben immer gesperrt. Anleitung: Knopf „i“.",
+  "description": "Lass Claude für dich im Browser klicken und tippen, zum Beispiel in Home Assistant. Standardmäßig aus. Deine Passwörter bleiben immer gesperrt. Anleitung steht im Add-on.",
   "page": "index.html",
-  "help": "help.json",
   "category": "KI & Automatisierung",
   "permissions": [
     "claude",

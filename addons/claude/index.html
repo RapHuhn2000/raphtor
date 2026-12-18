@@ -2,43 +2,61 @@
 <html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Claude-Verbindung</title><link rel="stylesheet" href="style.css"></head>
 <body><div class="wrap">
   <header class="row"><h1>Claude-Verbindung</h1><span id="chip" class="chip"></span><span class="sp"></span><button id="toggle" class="primary" type="button">Einschalten</button></header>
-  <p class="muted">Hier bestimmst du, wo und was Claude in deinem Browser tun darf. Zuerst die Anleitung lesen, dann von oben nach unten durchgehen. Deine Passwörter bleiben immer gesperrt.</p>
   <p id="priv" class="warn" hidden>Im privaten Fenster ist die Verbindung nicht möglich.</p>
 
-  <details class="card" id="guide"><summary><h2>Anleitung</h2></summary><div id="guidebody" class="help"></div></details>
+  <section class="card steps">
+    <h2>In 3 Schritten startklar</h2>
 
-  <section class="card"><h2>Erlaubte Seiten</h2>
-    <div class="row"><input id="host" placeholder="z. B. homeassistant.local" autocomplete="off"><button id="addhost" type="button">Freigeben</button></div>
-    <div id="hosts"></div><p id="nohost" class="muted">Noch keine Seite freigegeben. Claude kann dann nichts bedienen.</p>
-    <p id="hmsg" class="warn"></p>
+    <div class="step" id="s1"><span class="num">1</span><div class="body">
+      <b>Verbindung einschalten</b>
+      <p id="t1" class="muted"></p>
+    </div></div>
+
+    <div class="step" id="s2"><span class="num">2</span><div class="body">
+      <b>Erlauben, wo Claude arbeiten darf</b>
+      <p class="muted">Nur Seiten aus dieser Liste kann Claude bedienen.</p>
+      <div id="hosts" class="chips"></div>
+      <div class="row"><input id="host" placeholder="z. B. homeassistant.local" autocomplete="off"><button id="addhost" type="button">Erlauben</button></div>
+      <p id="hmsg" class="warn"></p>
+    </div></div>
+
+    <div class="step" id="s3"><span class="num">3</span><div class="body">
+      <b>Claude Code verbinden</b>
+      <p class="muted">Einmalig: Befehl kopieren, in ein Terminal einfügen (Strg+V), Enter drücken.<br><b>Danach eine NEUE Claude-Sitzung starten</b>, in der alten erscheint die Verbindung nicht.</p>
+      <div class="row"><button id="copycmd" class="primary" type="button">Befehl kopieren</button><span id="cmsg" class="muted"></span></div>
+      <p id="t3" class="muted"></p>
+    </div></div>
   </section>
 
-  <section class="card"><h2>Was Claude darf</h2>
-    <p class="muted">Lesen von freigegebenen Seiten ist immer möglich. Alles andere kannst du einzeln sperren. Gesperrte Funktionen sieht Claude gar nicht.</p>
-    <label class="chk"><input type="checkbox" data-k="tabs"><span><b>Tabs öffnen, laden und schließen</b><small>Adressen aufrufen und Tabs schließen</small></span></label>
-    <label class="chk"><input type="checkbox" data-k="input"><span><b>Klicken und Tippen</b><small>Klicken, Ziehen, Tasten, Text und Formulare (Passwortfelder bleiben immer gesperrt)</small></span></label>
-    <label class="chk"><input type="checkbox" data-k="shots"><span><b>Bildschirmfotos</b><small>Claude sieht die Seite als Bild</small></span></label>
-    <label class="chk"><input type="checkbox" data-k="upload"><span><b>Dateien hochladen</b><small>Dateien von deinem Computer in ein Upload-Feld legen (nie aus dem Raphtor-Ordner)</small></span></label>
-    <label class="chk"><input type="checkbox" data-k="js"><span><b>Skripte auf der Seite ausführen</b><small>Mächtigste Funktion: Claude kann alles sehen, was auf der Seite steht</small></span></label>
-    <label class="chk"><input type="checkbox" data-k="dev"><span><b>Konsole und Netzwerk lesen</b><small>Fehlermeldungen und Seitenaufrufe ansehen (ohne Cookies und Kopfzeilen)</small></span></label>
-  </section>
+  <details class="card"><summary>Ausführliche Anleitung</summary><div id="guidebody" class="help"></div></details>
 
-  <section class="card"><h2>Verbindung</h2>
+  <details class="card"><summary>Was Claude darf</summary>
+    <p class="muted">Lesen ist immer möglich. Alles andere kannst du einzeln sperren. Gesperrtes sieht Claude gar nicht.</p>
+    <label class="chk"><input type="checkbox" data-k="tabs"><span><b>Tabs öffnen, laden, schließen</b></span></label>
+    <label class="chk"><input type="checkbox" data-k="input"><span><b>Klicken und Tippen</b><small>auch Formulare. Passwortfelder bleiben immer gesperrt.</small></span></label>
+    <label class="chk"><input type="checkbox" data-k="shots"><span><b>Bildschirmfotos</b></span></label>
+    <label class="chk"><input type="checkbox" data-k="upload"><span><b>Dateien hochladen</b><small>nie aus dem Raphtor-Ordner</small></span></label>
+    <label class="chk"><input type="checkbox" data-k="js"><span><b>Skripte auf der Seite ausführen</b><small>mächtigste Funktion, Claude sieht damit alles auf der Seite</small></span></label>
+    <label class="chk"><input type="checkbox" data-k="dev"><span><b>Konsole und Netzwerk lesen</b></span></label>
+  </details>
+
+  <details class="card"><summary>Verbindung: Adresse, Schlüssel, Port</summary>
     <div class="kv"><small>Adresse</small><code id="url">(aus)</code></div>
-    <div class="kv"><small>Schlüssel</small><code id="tok">••••••••</code><button id="show" type="button">Anzeigen</button></div>
-    <div class="row"><button id="copycmd" class="primary" type="button">Befehl für Claude Code kopieren</button><button id="newtok" type="button">Neuen Schlüssel erzeugen</button></div>
-    <div class="row"><label class="muted" for="port">Port</label><input id="port" type="number" min="1024" max="65535" class="num"><button id="saveport" type="button">Übernehmen</button><button id="resetport" type="button">Standard</button></div>
-    <p class="muted">Nach einer Änderung des Ports oder Schlüssels musst du den Befehl für Claude Code neu ausführen (vorher: claude mcp remove raphtor).</p>
-    <p id="cmsg" class="muted"></p>
-  </section>
+    <div class="kv"><small>Schlüssel</small><code id="tok">••••••••</code><button id="show" type="button">Anzeigen</button><button id="newtok" type="button">Neu erzeugen</button></div>
+    <div class="kv"><small>Port</small><input id="port" type="number" min="1024" max="65535" class="numin"><button id="saveport" type="button">Übernehmen</button><button id="resetport" type="button">Standard</button></div>
+    <p class="muted">Nach neuem Schlüssel oder Port: erst <code>claude mcp remove raphtor</code>, dann Schritt 3 wiederholen.</p>
+  </details>
 
-  <section class="card"><h2>Regeln für Claude</h2>
-    <p class="muted">Diese Grundregeln bekommt Claude immer mit. Sie sind eine Anweisung an Claude und keine technische Sperre.</p>
+  <details class="card"><summary>Regeln für Claude</summary>
+    <p class="muted">Diese Grundregeln bekommt Claude immer mit. Sie sind eine Bitte an Claude, keine technische Sperre.</p>
     <pre id="base" class="base"></pre>
-    <p class="muted">Eigene Zusatzregeln (optional), zum Beispiel „Frag mich vor jeder Änderung an Automatisierungen.“</p>
+    <p class="muted">Eigene Zusatzregeln, zum Beispiel „Frag mich vor jeder Änderung.“</p>
     <textarea id="rules" rows="3" maxlength="1000" placeholder="Deine Regeln …"></textarea>
-    <div class="row"><button id="saverules" type="button">Regeln speichern</button><span id="rmsg" class="muted"></span></div>
-  </section>
+    <div class="row"><button id="saverules" type="button">Speichern</button><span id="rmsg" class="muted"></span></div>
+  </details>
 
-  <section class="card"><div class="row"><h2>Protokoll</h2><span class="sp"></span><button id="clearlog" type="button">Protokoll leeren</button></div><div id="log"></div><p id="nolog" class="muted">Noch nichts passiert.</p></section>
+  <details class="card"><summary>Protokoll <span id="logcount" class="muted"></span></summary>
+    <div class="row"><span class="sp"></span><button id="clearlog" type="button">Leeren</button></div>
+    <div id="log"></div><p id="nolog" class="muted">Noch nichts passiert.</p>
+  </details>
 </div><script src="app.js"></script></body></html>

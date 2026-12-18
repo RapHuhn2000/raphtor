@@ -11,19 +11,19 @@
     },
     {
       "h": "Schritt 1: Einschalten",
-      "p": "Oben rechts auf dieser Seite steht ein Knopf „Einschalten“. Klick darauf. Fertig. Der Punkt oben wird grün und zeigt „Läuft“."
+      "p": "Oben rechts auf dieser Seite steht ein Knopf „Einschalten“. Klick darauf. Fertig. Oben steht dann „Läuft“."
     },
     {
       "h": "Schritt 2: Seite erlauben",
-      "p": "Schau auf das Feld „Erlaubte Seiten“. Schreib dort den Namen deiner Seite hinein, zum Beispiel:\nhomeassistant.local\nDann klick auf „Freigeben“.\n\nNur Seiten in dieser Liste kann Claude bedienen. Alle anderen Seiten bleiben für Claude gesperrt."
+      "p": "Schau auf Schritt 2. Schreib dort den Namen deiner Seite hinein, zum Beispiel:\nhomeassistant.local\nDann klick auf „Freigeben“.\n\nNur Seiten in dieser Liste kann Claude bedienen. Alle anderen Seiten bleiben für Claude gesperrt."
     },
     {
       "h": "Schritt 3: Claude damit verbinden",
-      "p": "Das machst du nur ein einziges Mal.\n\n1. Klick weiter unten auf „Befehl für Claude Code kopieren“.\n2. Öffne ein Terminal. Tipp: Drück die Windows-Taste, schreib „PowerShell“ und drück Enter.\n3. Klick in das Fenster und drück Strg und V (das fügt den kopierten Befehl ein).\n4. Drück Enter.\n\nDer Befehl sieht so aus. Du musst ihn nicht selbst abtippen, er steht fertig in der Zwischenablage:",
+      "p": "Das machst du nur ein einziges Mal.\n\n1. Klick bei Schritt 3 auf „Befehl kopieren“.\n2. Öffne ein Terminal. Tipp: Drück die Windows-Taste, schreib „PowerShell“ und drück Enter.\n3. Klick in das Fenster und drück Strg und V (das fügt den kopierten Befehl ein).\n4. Drück Enter.\n\nDer Befehl sieht so aus. Du musst ihn nicht selbst abtippen, er steht fertig in der Zwischenablage:",
       "code": "claude mcp add --transport http raphtor http://127.0.0.1:47615/mcp --header \"Authorization: Bearer DEIN-SCHLÜSSEL\""
     },
     {
-      "p": "Starte danach Claude Code einmal neu. Zum Prüfen tippst du das hier ein. Es muss „Connected“ (verbunden) dastehen:",
+      "p": "WICHTIG: Starte danach eine NEUE Claude-Sitzung. In einer Sitzung, die schon lief, erscheint die Verbindung nicht. Zum Prüfen tippst du das hier ein. Es muss „Connected“ (verbunden) dastehen:",
       "code": "claude mcp list"
     },
     {
@@ -36,15 +36,15 @@
     },
     {
       "h": "Woran sehe ich, dass Claude arbeitet?",
-      "p": "• Auf der Seite erscheint kurz ein Schild: „Claude bedient diese Seite“.\n• Unten auf dieser Seite steht im „Protokoll“, was Claude gemacht hat.\n• Zum sofortigen Stoppen klickst du oben auf „Ausschalten“."
+      "p": "• Auf der Seite erscheint kurz ein Schild: „Claude bedient diese Seite“.\n• Im Bereich „Protokoll“ steht, was Claude gemacht hat.\n• Zum sofortigen Stoppen klickst du oben auf „Ausschalten“."
     },
     {
       "h": "Ist das sicher?",
-      "p": "Ja, wenn du ein paar Dinge beachtest:\n• Deine gespeicherten Passwörter kann Claude NIE sehen. Der Passwortmanager ist komplett gesperrt.\n• Claude darf nur auf Seiten arbeiten, die du erlaubt hast.\n• Du kannst unter „Was Claude darf“ einzelne Dinge abschalten, zum Beispiel das Hochladen von Dateien.\n• Erlaube nur Seiten, denen du vertraust. Claude sieht alles, was auf einer erlaubten Seite steht.\n• Gib den Schlüssel niemandem weiter. Er ist wie ein Passwort für diese Verbindung.\n• Sag Claude bei wichtigen Dingen dazu: „Frag mich vorher.“ Er soll sowieso nachfragen, bevor er etwas installiert oder löscht. Das ist aber nur eine Bitte an Claude und keine harte Sperre."
+      "p": "Ja, wenn du ein paar Dinge beachtest:\n• Deine gespeicherten Passwörter kann Claude NIE sehen. Der Passwortmanager ist komplett gesperrt.\n• Claude darf nur auf Seiten arbeiten, die du erlaubt hast.\n• Du kannst im Bereich „Was Claude darf“ einzelne Dinge abschalten, zum Beispiel das Hochladen von Dateien.\n• Erlaube nur Seiten, denen du vertraust. Claude sieht alles, was auf einer erlaubten Seite steht.\n• Gib den Schlüssel niemandem weiter. Er ist wie ein Passwort für diese Verbindung.\n• Sag Claude bei wichtigen Dingen dazu: „Frag mich vorher.“ Er soll sowieso nachfragen, bevor er etwas installiert oder löscht. Das ist aber nur eine Bitte an Claude und keine harte Sperre."
     },
     {
       "h": "Es klappt nicht. Was jetzt?",
-      "p": "• Claude findet die Verbindung nicht: Ist das Add-on eingeschaltet und Raphtor offen? Starte danach Claude Code neu.\n• Claude sagt, die Seite ist nicht erlaubt: Steht sie unter „Erlaubte Seiten“? Schreib nur den Namen, ohne „http://“.\n• Nach „Neuen Schlüssel erzeugen“ oder einer Port-Änderung geht nichts mehr: Das ist normal. Gib erst „claude mcp remove raphtor“ ein und mach dann Schritt 3 noch einmal.\n• Claude klickt daneben: Sag ihm, er soll ein Bildschirmfoto machen und es noch einmal versuchen."
+      "p": "• Claude findet die Verbindung nicht: Ist das Add-on eingeschaltet und Raphtor offen? Starte danach Claude Code neu.\n• Claude sagt, die Seite ist nicht erlaubt: Steht sie in der Liste bei Schritt 2? Schreib nur den Namen, ohne „http://“.\n• Nach „Neu erzeugen“ (Bereich „Verbindung“) oder einer Port-Änderung geht nichts mehr: Das ist normal. Gib erst „claude mcp remove raphtor“ ein und mach dann Schritt 3 noch einmal.\n• Claude klickt daneben: Sag ihm, er soll ein Bildschirmfoto machen und es noch einmal versuchen."
     },
     {
       "h": "Gut zu wissen",

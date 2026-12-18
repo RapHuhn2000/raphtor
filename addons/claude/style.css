@@ -23,3 +23,10 @@ summary { cursor: pointer; list-style: none; } summary::-webkit-details-marker {
 .chk input { flex: none; min-width: 0; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--raphtor-accent, #7c5cff); } .chk span { display: flex; flex-direction: column; gap: 2px; } .chk small { color: #8c88a8; }
 .num { flex: none; min-width: 0; width: 110px; } textarea { width: 100%; resize: vertical; margin: 6px 0; }
 .card .row + .row, .card .row + p { margin-top: 10px; }
+
+.steps .step { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid rgba(255,255,255,.08); } .steps h2 + .step { border-top: 0; }
+.num { flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,.1); font-weight: 600; }
+.step.done .num { background: rgba(61,209,111,.25); color: #7de3a3; } .step .body { flex: 1; min-width: 0; } .step .body p { margin: 4px 0 8px; line-height: 1.45; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 8px; } .chipx { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 12px; border-radius: 20px; background: rgba(124,92,255,.18); border: 1px solid rgba(124,92,255,.35); } .chipx button { padding: 0 7px; border: 0; background: transparent; font-size: 16px; line-height: 1.2; }
+details.card summary h2 { margin: 0; } details.card > summary { font-size: 14px; font-weight: 600; color: #cfc8f5; } details.card[open] > summary { margin-bottom: 10px; }
+.numin { flex: none; min-width: 0; width: 110px; }
