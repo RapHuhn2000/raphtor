@@ -4,6 +4,14 @@ if (W.top === W && !W.__raphtorShot) {
   W.__raphtorShot = true;
   var COLORS = ['#ff3b3b', '#ffd23b', '#3bd16f', '#3b8bff', '#ffffff', '#111111'];
   var S = null; // laufende Sitzung
+  var DEFAULT_KEYS = [{ alt: true, shift: true, code: 'KeyS' }, { code: 'PrintScreen' }];
+  var keys = DEFAULT_KEYS;
+  var MODS = { ControlLeft: 1, ControlRight: 1, ShiftLeft: 1, ShiftRight: 1, AltLeft: 1, AltRight: 1, MetaLeft: 1, MetaRight: 1 };
+  var codeName = function (c) { return c.replace(/^Key/, '').replace(/^Digit/, '').replace('PrintScreen', 'Druck').replace('Arrow', 'Pfeil '); };
+  var label = function (k) { return (k.ctrl ? 'Strg+' : '') + (k.alt ? 'Alt+' : '') + (k.shift ? 'Umschalt+' : '') + codeName(k.code); };
+  var matches = function (e) { return keys.some(function (k) { return e.code === k.code && !!k.ctrl === e.ctrlKey && !!k.alt === e.altKey && !!k.shift === e.shiftKey && !e.metaKey; }); };
+  var loadKeys = function () { try { raphtor.storage.get('hotkey').then(function (v) { keys = v && typeof v.code === 'string' ? [{ ctrl: !!v.ctrl, alt: !!v.alt, shift: !!v.shift, code: v.code }] : DEFAULT_KEYS; }).catch(function () {}); } catch (e) {} };
+  loadKeys(); W.addEventListener('focus', loadKeys); // Aenderungen aus der Einstellungsseite uebernehmen
 
   var rect = function (a, b) { return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) }; };
 
@@ -39,12 +47,13 @@ if (W.top === W && !W.__raphtorShot) {
       + '.bar button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;font:13px "Segoe UI",system-ui,sans-serif;color:#ececf4}.bar button:hover{background:rgba(255,255,255,.12)}.bar button.on{background:#7c5cff}'
       + '.bar .go{background:#7c5cff;font-weight:600}.sep{width:1px;height:20px;background:rgba(255,255,255,.18);margin:0 4px}'
       + '.cols{display:flex;gap:6px;align-items:center}.col{display:block;flex:none;width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent}.col.on{border-color:#fff}'
-      + '.hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:8px 16px;border-radius:10px;background:rgba(24,22,36,.92);color:#fff;font:14px "Segoe UI",system-ui,sans-serif;pointer-events:none}'
+      + '.hint{position:fixed;left:50%;top:18px;transform:translateX(-50%);padding:6px 8px 6px 16px;border-radius:10px;background:rgba(24,22,36,.92);color:#fff;font:14px "Segoe UI",system-ui,sans-serif;white-space:nowrap}.gear{all:unset;cursor:pointer;padding:3px 8px;border-radius:7px;font-size:15px}.gear:hover{background:rgba(255,255,255,.15)}.cfg{position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;width:330px;padding:16px;border-radius:14px;background:#1b1830;border:1px solid rgba(255,255,255,.18);box-shadow:0 8px 30px rgba(0,0,0,.6);color:#ececf4;font:14px "Segoe UI",system-ui,sans-serif}.cfg .cur{margin:12px 0 6px;padding:10px;border-radius:9px;background:rgba(255,255,255,.08);text-align:center;font:600 17px Consolas,monospace}.cfg .note{min-height:34px;color:#b9b3d6;font-size:12.5px}.cfg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}.cb{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;background:rgba(255,255,255,.1);font-size:13px}.cb:hover{background:rgba(255,255,255,.2)}'
       + '.msg{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);padding:9px 18px;border-radius:10px;background:#1b1830;color:#fff;font:600 14px "Segoe UI",system-ui,sans-serif;display:none}'
       + 'input{position:fixed;display:none;font:bold 20px "Segoe UI",sans-serif;background:rgba(0,0,0,.35);border:1px dashed #fff;outline:0;padding:0 2px;min-width:120px}</style>'
-      + '<canvas></canvas><div class="hint">Bereich aufziehen · Esc bricht ab</div><div class="msg"></div><input>'
+      + '<canvas></canvas><div class="hint"><span class="ht">Bereich aufziehen · Esc bricht ab</span> <button class="gear" title="Tastenkombination ändern">⚙</button></div><div class="cfg"><b>Tastenkombination ändern</b><div class="cur"></div><div class="note"></div><div class="row"><button class="cb" data-c="reset">Standard</button><button class="cb" data-c="close">Schließen</button></div></div><div class="msg"></div><input>'
       + '<div class="bar"><button data-t="pen">Stift</button><button data-t="arrow">Pfeil</button><button data-t="rect">Rahmen</button><button data-t="text">Text</button><span class="sep"></span><span class="cols"></span><span class="sep"></span>'
       + '<button data-a="undo">Zurück</button><button data-a="save">Speichern</button><button class="go" data-a="copy">Kopieren</button><button data-a="close">✕</button></div>';
+    var cfg = sh.querySelector('.cfg'), cur = sh.querySelector('.cur'), note = sh.querySelector('.note'), rec = false;
     var cv = sh.querySelector('canvas'), ctx = cv.getContext('2d'), bar = sh.querySelector('.bar'), hint = sh.querySelector('.hint'), msg = sh.querySelector('.msg'), inp = sh.querySelector('input'), colsEl = sh.querySelector('.cols');
     cv.width = vw; cv.height = vh;
     var st = { sel: null, tool: 'rect', color: COLORS[0], anns: [], cur: null, drag: null, state: 'pick' };
@@ -81,7 +90,18 @@ if (W.top === W && !W.__raphtorShot) {
       }, 'image/png');
     }
     function commitText() { var v = inp.value.trim(); if (v && inp._at) { st.anns.push({ t: 'text', a: inp._at, text: v, color: st.color }); } inp.style.display = 'none'; inp.value = ''; inp._at = null; render(); }
+    function showCfg() { rec = true; cfg.style.display = 'block'; cur.textContent = keys.map(label).join('  /  '); note.textContent = 'Drück jetzt die neue Kombination (mit Strg, Alt oder Umschalt). Esc bricht ab.'; }
+    function endCfg() { rec = false; cfg.style.display = 'none'; }
     function onKey(e) {
+      if (rec) {
+        e.preventDefault(); e.stopPropagation();
+        if (e.key === 'Escape') { endCfg(); return; }
+        if (MODS[e.code]) return;
+        var fkey = /^F\d+$/.test(e.code) || e.code === 'PrintScreen';
+        if (!fkey && !(e.ctrlKey || e.altKey || e.shiftKey)) { note.textContent = 'Bitte mit Strg, Alt oder Umschalt kombinieren, sonst kannst du nicht mehr normal tippen.'; return; }
+        var nk = { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, code: e.code };
+        keys = [nk]; cur.textContent = label(nk); note.textContent = 'Gespeichert. Gilt ab sofort auf allen Seiten.'; raphtor.storage.set('hotkey', nk).catch(function () {}); rec = false; return;
+      }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (inp.style.display === 'block') { inp.style.display = 'none'; inp.value = ''; inp._at = null; } else close(); return; }
       if (inp.style.display === 'block') { if (e.key === 'Enter') { e.preventDefault(); commitText(); } e.stopPropagation(); return; }
       if (st.state !== 'edit') return;
@@ -90,6 +110,8 @@ if (W.top === W && !W.__raphtorShot) {
       else if (e.ctrlKey && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopPropagation(); st.anns.pop(); render(); }
     }
     var stop = function (e) { e.preventDefault(); e.stopPropagation(); };
+    sh.querySelector('.gear').addEventListener('click', function (e) { e.stopPropagation(); showCfg(); });
+    cfg.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; if (b.dataset.c === 'reset') { keys = DEFAULT_KEYS; raphtor.storage.remove('hotkey').catch(function () {}); cur.textContent = keys.map(label).join('  /  '); note.textContent = 'Standard wiederhergestellt.'; rec = true; } else endCfg(); });
     W.addEventListener('keydown', onKey, true); W.addEventListener('wheel', stop, { capture: true, passive: false });
 
     var pt = function (e) { return { x: Math.max(0, Math.min(vw, e.clientX)), y: Math.max(0, Math.min(vh, e.clientY)) }; };
@@ -98,7 +120,7 @@ if (W.top === W && !W.__raphtorShot) {
     cv.addEventListener('pointerdown', function (e) {
       if (e.button !== 0) return; e.preventDefault(); var p = pt(e);
       if (inp.style.display === 'block') commitText();
-      if (st.state === 'pick' || (st.state === 'edit' && !inSel(p))) { st.state = 'pick'; st.anns = []; bar.style.display = 'none'; hint.style.display = 'none'; st.drag = { a: p }; st.sel = { x: p.x, y: p.y, w: 0, h: 0 }; cv.setPointerCapture(e.pointerId); return; }
+      if (st.state === 'pick' || (st.state === 'edit' && !inSel(p))) { st.state = 'pick'; st.anns = []; bar.style.display = 'none'; hint.style.display = 'none'; endCfg(); st.drag = { a: p }; st.sel = { x: p.x, y: p.y, w: 0, h: 0 }; cv.setPointerCapture(e.pointerId); return; }
       if (st.tool === 'text') { inp._at = p; inp.style.left = p.x + 'px'; inp.style.top = p.y + 'px'; inp.style.color = st.color; inp.style.display = 'block'; setTimeout(function () { inp.focus(); }, 0); return; }
       st.cur = st.tool === 'pen' ? { t: 'pen', pts: [p], color: st.color } : { t: st.tool, a: p, b: p, color: st.color }; cv.setPointerCapture(e.pointerId);
     });
@@ -122,6 +144,6 @@ if (W.top === W && !W.__raphtorShot) {
 
   W.addEventListener('keydown', function (e) {
     if (S) return;
-    if ((e.altKey && e.shiftKey && e.code === 'KeyS') || e.code === 'PrintScreen') { e.preventDefault(); e.stopPropagation(); start(); }
+    if (matches(e)) { e.preventDefault(); e.stopPropagation(); start(); }
   }, true);
 }

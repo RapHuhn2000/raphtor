@@ -6,6 +6,11 @@
   "author": "RapHuhn2000",
   "description": "Messwert-Kacheln für Bastler: Werte aus einem seriellen Gerät (ESP32, Arduino) oder einer Adresse im Heimnetz (JSON), mit Verlaufslinie, Grenzwerten und Benachrichtigung bei Alarm.",
   "page": "index.html",
-  "permissions": ["serial", "lan", "notifications"],
-  "minVersion": "0.3.34"
+  "permissions": [
+    "serial",
+    "lan",
+    "notifications"
+  ],
+  "minVersion": "0.3.34",
+  "category": "Geräte & Netzwerk"
 }

@@ -6,6 +6,9 @@
   "author": "RapHuhn2000",
   "description": "Konsole für COM-Ports und Mikrocontroller (ESP32, Arduino …): Verbinden, Ausgabe mit Zeitstempel und Filter, Senden, Hex-Ansicht, Live-Plotter, DTR/RTS und Reset. Als Textdatei speichern.",
   "page": "index.html",
-  "permissions": ["serial"],
-  "minVersion": "0.3.33"
+  "permissions": [
+    "serial"
+  ],
+  "minVersion": "0.3.33",
+  "category": "Geräte & Netzwerk"
 }

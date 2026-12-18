@@ -6,7 +6,12 @@
   "author": "RapHuhn2000",
   "description": "Zwei Spiele für die Pause: Raptor Run (springen, ducken, Highscore) und Fabrik Koop (gemeinsam eine Fabrik bauen, Mehrspieler per Raumcode über den PeerJS-Server).",
   "page": "index.html",
-  "permissions": ["network"],
-  "hosts": ["0.peerjs.com"],
-  "minVersion": "0.3.34"
+  "permissions": [
+    "network"
+  ],
+  "hosts": [
+    "0.peerjs.com"
+  ],
+  "minVersion": "0.3.34",
+  "category": "Spiele & Spaß"
 }

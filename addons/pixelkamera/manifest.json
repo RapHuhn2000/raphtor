@@ -6,5 +6,6 @@
   "author": "RapHuhn2000",
   "description": "Deine Webcam als ASCII-Kunst, Pixel-Mosaik, Wärmebild, Comic oder Kanten-Look. Mit Schnappschuss als Bild. Das Video bleibt auf deinem Rechner, der Browser fragt vorher nach der Kamera.",
   "page": "index.html",
-  "minVersion": "0.3.27"
+  "minVersion": "0.3.27",
+  "category": "Spiele & Spaß"
 }
