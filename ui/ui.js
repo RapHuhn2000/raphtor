@@ -164,11 +164,14 @@ function closeAnimated(el, id) {
   setTimeout(() => window.api.closeTab(id), 130);
 }
 
+var customVars = false;
 function render(s) {
   if (dragging) { pendingState = s; return; }
   state = s;
   document.documentElement.style.setProperty('--accent', s.accent || '#7c5cff');
   document.documentElement.dataset.design = s.design || 'violet';
+  if (s.design === 'custom' && s.customDesign && s.customDesign.vars) { for (var dk in s.customDesign.vars) document.documentElement.style.setProperty(dk, s.customDesign.vars[dk]); customVars = true; }
+  else if (customVars) { ['--c-deep', '--c-tab', '--c-tabhover', '--c-panel', '--c-hover', '--c-input', '--c-menu', '--c-line', '--c-hover2', '--c-hover3', '--c-sel'].forEach(function (k) { document.documentElement.style.removeProperty(k); }); customVars = false; }
   document.documentElement.dataset.anim = s.animations === false ? 'off' : 'on';
   document.body.classList.toggle('private', !!s.isPrivate);
   document.body.classList.toggle('bar-on', !!s.showBar);

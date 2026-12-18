@@ -1,0 +1,15 @@
+{
+  "id": "designstudio",
+  "type": "page",
+  "name": "Design-Studio",
+  "version": "1.1.0",
+  "author": "RapHuhn2000",
+  "description": "Baue dir dein eigenes Raphtor-Design: Farben einstellen, aus einem Bild erzeugen lassen, kleine Animationen für die Startseite wählen, speichern und teilen.",
+  "page": "index.html",
+  "category": "Komfort",
+  "permissions": [
+    "design",
+    "clipboard"
+  ],
+  "minVersion": "0.3.38"
+}

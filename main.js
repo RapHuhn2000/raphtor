@@ -51,7 +51,7 @@ app.commandLine.appendSwitch('accept-lang', ACCEPT_LANG);
 // ------------------------------------------------------------------ Einstellungen
 const DEFAULTS = {
   blockProvider: 'adguard', piholeIp: '', blockEnabled: true, searchUrl: 'https://www.google.com/search?q=%s',
-  accent: '#7c5cff', startBg: 'violet', design: 'violet', animations: true, clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
+  accent: '#7c5cff', startBg: 'violet', design: 'violet', customDesign: null, animations: true, clearCookiesOnExit: false, keepCookieHosts: [], warnUnsafe: true, sleepMinutes: 20,
   restoreSession: true, startHome: false, newtabAddon: '', bgTabs: true, updateUrl: 'https://raw.githubusercontent.com/RapHuhn2000/raphtor/main/version.json', showBookmarksBar: false, neverSave: [], addonScripts: [], addonPerms: {}, addonAutoUpdate: true,
   spellcheck: true, spellLangs: ['de', 'en-US'], downloadDir: '', askDownload: false,
   warnPhish: true, searchSuggest: true, darkHint: true, darkOwn: [], darkAsked: [], perms: {}, devices: {}, blockOffHosts: [], filterLists: true, stripTracking: true, pmSync: false, hiddenEls: {}, autoUpdate: true, translateTo: 'de',
@@ -68,7 +68,31 @@ const DESIGNS = {
   kupfer: { name: 'Kupferlampe – Terrakotta und Glanz', accent: '#e9855a', deep: '#1e120b' },
   pflaume: { name: 'Pflaume und Honig – Abendstimmung', accent: '#ffc857', deep: '#17101e' },
 };
-const designDeep = () => (DESIGNS[settings.design] || DESIGNS.violet).deep;
+// Eigenes Design (vom Add-On "Design-Studio" gesetzt): nur geprueft gespeicherte Farben und eine feste Liste von Animationen
+const HEX6 = /^#[0-9a-f]{6}$/i;
+const DESIGN_VARS = ['--c-deep', '--c-tab', '--c-tabhover', '--c-panel', '--c-hover', '--c-input', '--c-menu', '--c-line', '--c-hover2', '--c-hover3', '--c-sel'];
+const FX_TYPES = ['none', 'glow', 'flicker', 'drift', 'snow', 'stars', 'embers', 'rain', 'fireflies', 'aurora', 'bubbles', 'petals', 'comets', 'sparkle', 'waves', 'grid'];
+const IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+const IMG_MOTIONS = ['none', 'zoom', 'pan'];
+function cleanCustom(o) {
+  if (!o || typeof o !== 'object' || !o.vars || typeof o.vars !== 'object') return null;
+  const vars = {};
+  for (const k of DESIGN_VARS) { const v = o.vars[k]; if (typeof v !== 'string' || !HEX6.test(v)) return null; vars[k] = v.toLowerCase(); }
+  if (typeof o.accent !== 'string' || !HEX6.test(o.accent)) return null;
+  const bg = Array.isArray(o.bg) && o.bg.length === 2 && o.bg.every((c) => typeof c === 'string' && HEX6.test(c)) ? o.bg.map((c) => c.toLowerCase()) : [vars['--c-panel'], vars['--c-deep']];
+  const f = o.fx && typeof o.fx === 'object' ? o.fx : {};
+  const fx = { type: FX_TYPES.includes(f.type) ? f.type : 'glow', color: typeof f.color === 'string' && HEX6.test(f.color) ? f.color.toLowerCase() : o.accent.toLowerCase(),
+    speed: Number.isFinite(f.speed) ? Math.max(0.3, Math.min(3, f.speed)) : 1, amount: Number.isFinite(f.amount) ? Math.max(0, Math.min(1, f.amount)) : 0.5 };
+  let img = null;
+  if (o.img && typeof o.img === 'object' && typeof o.img.data === 'string' && o.img.data.length <= 3000000 && IMG_RE.test(o.img.data)) {
+    img = { data: o.img.data, blur: Number.isFinite(o.img.blur) ? Math.max(0, Math.min(40, o.img.blur)) : 0, dim: Number.isFinite(o.img.dim) ? Math.max(0, Math.min(0.85, o.img.dim)) : 0.3, motion: IMG_MOTIONS.includes(o.img.motion) ? o.img.motion : 'none',
+      x: Number.isFinite(o.img.x) ? Math.max(0, Math.min(100, o.img.x)) : 50, y: Number.isFinite(o.img.y) ? Math.max(0, Math.min(100, o.img.y)) : 50, zoom: Number.isFinite(o.img.zoom) ? Math.max(1, Math.min(3, o.img.zoom)) : 1.12 };
+  }
+  return { img, name: String(o.name || 'Eigenes Design').replace(/[<>"]/g, '').slice(0, 40), accent: o.accent.toLowerCase(), vars, bg, fx };
+}
+const designOf = (id) => (id === 'custom' && settings.customDesign ? { name: settings.customDesign.name, accent: settings.customDesign.accent, deep: settings.customDesign.vars['--c-deep'] } : DESIGNS[id]);
+const themeOf = (id) => (id === 'custom' && settings.customDesign ? settings.customDesign.bg : THEMES[id]);
+const designDeep = () => (designOf(settings.design) || DESIGNS.violet).deep;
 // Klick auf das Logo der Startseite oeffnet diese Adresse (in den Einstellungen aus- und umschaltbar)
 const LOGO_URL_DEFAULT = 'https://hub.raphuhn2000.de/';
 const isHttpUrl = (u) => typeof u === 'string' && /^https?:\/\/[^\s]+$/i.test(u) && u.length <= 300;
@@ -77,6 +101,8 @@ let settings = { ...DEFAULTS };
 function loadSettings() {
   const saved = store.read('settings.json', IS_PRIVATE ? store.read('settings.json', null, BASE_DIR) : null);
   settings = { ...DEFAULTS, ...(saved || {}) };
+  settings.customDesign = settings.customDesign ? cleanCustom(settings.customDesign) : null;
+  if (!settings.customDesign) { if (settings.design === 'custom') settings.design = 'violet'; if (settings.startBg === 'custom') settings.startBg = 'violet'; }
   if (saved && !saved.blockProvider && saved.piholeIp) settings.blockProvider = 'custom';
   if (!blocker.PROVIDERS[settings.blockProvider]) settings.blockProvider = 'adguard';
   settings.searchUrl = DEFAULTS.searchUrl; // immer Google
@@ -185,7 +211,7 @@ function doPush() {
   const a = activeTab();
   ui.webContents.send('state', {
     active: activeId, blockedTotal: blocker.state.total, pageBlocked: a ? a.pageBlocked || 0 : 0, pageStripped: a ? a.pageStripped || 0 : 0, piholeOnline: blocker.state.online, providerLabel: blocker.label(),
-    blockEnabled: settings.blockEnabled, isPrivate: IS_PRIVATE, profile: PROFILE, accent: settings.accent, design: settings.design, animations: settings.animations !== false,
+    blockEnabled: settings.blockEnabled, isPrivate: IS_PRIVATE, profile: PROFILE, accent: settings.accent, design: settings.design, customDesign: settings.design === 'custom' && settings.customDesign ? { vars: settings.customDesign.vars } : null, animations: settings.animations !== false,
     showBar: settings.showBookmarksBar, bookmarks: settings.showBookmarksBar ? bookmarks : [],
     bookmarked: !!(a && bookmarks.some((b) => b.url === a.url)), findOpen, find: a ? a.find || null : null, darkOffer: a && a.darkOffer ? a.darkOffer.label : null,
     dlActive: downloads.some((d) => d.state === 'progressing'),
@@ -2012,6 +2038,7 @@ function showShieldMenu() {
 
 // ------------------------------------------------------------------ IPC
 const prefsApi = { get: () => ({}), save: () => false };
+function applyWindowBg() { const deep = IS_PRIVATE ? '#1d1030' : designDeep(); for (const w of BaseWindow.getAllWindows()) { try { w.setBackgroundColor(deep); w.setTitleBarOverlay({ color: deep, symbolColor: '#e8e8ee', height: 40 }); } catch (e) { /* Fenster schon zu */ } } }
 function setupIpc() {
   ipcMain.on('ui-ready', () => push());
   ipcMain.on('new-tab', () => createTab());
@@ -2078,8 +2105,8 @@ function setupIpc() {
   // Symbol fuer eine Kachel im Start-Add-On: wie auf der eingebauten Startseite, sonst das beim Besuch gemerkte
   ipcMain.handle('addon-theme', (e) => {
     if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
-    const d = DESIGNS[settings.design] || DESIGNS.violet;
-    return { bg: THEMES[settings.design] || THEMES.violet, accent: d.accent, deep: d.deep, design: settings.design, anim: settings.animations !== false, logoUrl: logoTarget(), showLogo: settings.logoShow !== false };
+    const d = designOf(settings.design) || DESIGNS.violet;
+    return { bg: themeOf(settings.design) || THEMES.violet, accent: d.accent, deep: d.deep, design: settings.design, fx: settings.design === 'custom' && settings.customDesign ? settings.customDesign.fx : null, anim: settings.animations !== false, logoUrl: logoTarget(), showLogo: settings.logoShow !== false };
   });
   ipcMain.handle('addon-icon', async (e, url) => {
     if (!e.senderFrame || !e.senderFrame.url.startsWith(addons.SCHEME + ':')) return null;
@@ -2127,6 +2154,20 @@ function setupIpc() {
       case 'history.list': if (!has('history')) throw new Error('Recht fehlt'); return history.slice(0, Math.min(2000, Number(a[0]) || 200)).map((h) => ({ title: h.title, url: h.url, t: h.t }));
       case 'tabs.list': if (!has('tabs')) throw new Error('Recht fehlt'); return tabs.map((t) => ({ id: t.id, title: t.title, url: t.url, active: t === activeTab() }));
       case 'tabs.activate': { if (!has('tabs')) throw new Error('Recht fehlt'); const t = tabs.find((x) => x.id === Number(a[0])); if (!t) return false; activateTab(t.id); return true; }
+      case 'design.get': {
+        if (!has('design') || mf.type !== 'page') throw new Error('Recht fehlt');
+        return { design: settings.design, custom: settings.customDesign, builtin: Object.fromEntries(Object.entries(DESIGNS).map(([k, v]) => [k, { name: v.name, accent: v.accent, deep: v.deep }])), vars: DESIGN_VARS, fx: FX_TYPES };
+      }
+      case 'design.apply': {
+        if (!has('design') || mf.type !== 'page') throw new Error('Recht fehlt');
+        const c = cleanCustom(a[0]); if (!c) throw new Error('Ungueltiges Design');
+        settings.customDesign = c; prefsApi.save({ design: 'custom', startBg: 'custom', accent: c.accent }); applyWindowBg(); push(); return true;
+      }
+      case 'design.clear': {
+        if (!has('design') || mf.type !== 'page') throw new Error('Recht fehlt');
+        const id = String(a[0] || 'violet'); if (!DESIGNS[id]) throw new Error('Unbekannt');
+        prefsApi.save({ design: id, startBg: id, accent: DESIGNS[id].accent }); applyWindowBg(); push(); return true;
+      }
       case 'claude.status': case 'claude.set': case 'claude.newToken': case 'claude.connect': {
         if (!has('claude') || mf.type !== 'page') throw new Error('Recht fehlt');
         if (method === 'claude.status') return claudeBridge.status();
@@ -2274,7 +2315,7 @@ function setupIpc() {
       case 'update:check': checkUpdate(true); return true;
       case 'update:download': startUpdateDownload(); return true;
       case 'update:install': return installUpdate();
-      case 'theme': return { bg: THEMES[settings.startBg] || THEMES.violet, accent: settings.accent, design: settings.startBg, anim: settings.animations !== false, logoUrl: logoTarget(), logo: settings.logoShow !== false };
+      case 'theme': return { bg: themeOf(settings.startBg) || THEMES.violet, accent: settings.accent, design: settings.startBg, fx: settings.startBg === 'custom' && settings.customDesign ? settings.customDesign.fx : null, img: settings.startBg === 'custom' && settings.customDesign ? settings.customDesign.img : null, anim: settings.animations !== false, logoUrl: logoTarget(), logo: settings.logoShow !== false };
       default: throw new Error('Unbekannt');
     }
   });
@@ -2282,7 +2323,7 @@ function setupIpc() {
   // Einstellungen (Einstellungs-Tab und Profil-Fenster)
   const getPrefs = () => ({
     blockProvider: settings.blockProvider, piholeIp: settings.piholeIp, blockEnabled: settings.blockEnabled, accent: settings.accent,
-    startBg: settings.startBg, themes: Object.keys(THEMES), design: settings.design, designs: DESIGNS, animations: settings.animations !== false, logoLink: settings.logoLink !== false, logoShow: settings.logoShow !== false, logoUrl: isHttpUrl(settings.logoUrl) ? settings.logoUrl : LOGO_URL_DEFAULT, clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
+    startBg: settings.startBg, themes: Object.keys(THEMES).concat(settings.customDesign ? ['custom'] : []), design: settings.design, designs: settings.customDesign ? { ...DESIGNS, custom: { name: 'Eigenes: ' + settings.customDesign.name, accent: settings.customDesign.accent, deep: settings.customDesign.vars['--c-deep'] } } : DESIGNS, animations: settings.animations !== false, logoLink: settings.logoLink !== false, logoShow: settings.logoShow !== false, logoUrl: isHttpUrl(settings.logoUrl) ? settings.logoUrl : LOGO_URL_DEFAULT, clearCookiesOnExit: settings.clearCookiesOnExit, warnUnsafe: settings.warnUnsafe,
     sleepMinutes: settings.sleepMinutes, restoreSession: settings.restoreSession, startHome: settings.startHome, bgTabs: settings.bgTabs !== false, updateUrl: settings.updateUrl, version: app.getVersion(),
     spellcheck: settings.spellcheck, spellLangs: settings.spellLangs, downloadDir: settings.downloadDir, askDownload: settings.askDownload,
     warnPhish: settings.warnPhish, searchSuggest: settings.searchSuggest !== false, autoUpdate: settings.autoUpdate, addonAutoUpdate: settings.addonAutoUpdate !== false, translateTo: trLang(), trLangs: TR_LANGS, blockOffHosts: settings.blockOffHosts || [], filterLists: settings.filterLists !== false, stripTracking: settings.stripTracking !== false,
@@ -2293,12 +2334,8 @@ function setupIpc() {
     if (typeof s.piholeIp === 'string' && net.isIPv4(s.piholeIp.trim())) settings.piholeIp = s.piholeIp.trim();
     if (typeof s.blockEnabled === 'boolean') settings.blockEnabled = s.blockEnabled;
     if (typeof s.accent === 'string' && /^#[0-9a-f]{6}$/i.test(s.accent)) settings.accent = s.accent;
-    if (THEMES[s.startBg]) settings.startBg = s.startBg;
-    if (DESIGNS[s.design] && s.design !== settings.design) {
-      settings.design = s.design;
-      const dn = DESIGNS[s.design], deep = IS_PRIVATE ? '#1d1030' : dn.deep;
-      for (const w of BaseWindow.getAllWindows()) { try { w.setBackgroundColor(deep); w.setTitleBarOverlay({ color: deep, symbolColor: '#e8e8ee', height: 40 }); } catch (e) { /* Fenster schon zu */ } }
-    }
+    if (themeOf(s.startBg)) settings.startBg = s.startBg;
+    if (designOf(s.design) && s.design !== settings.design) { settings.design = s.design; applyWindowBg(); }
     if (typeof s.animations === 'boolean') settings.animations = s.animations;
     if (typeof s.logoLink === 'boolean') settings.logoLink = s.logoLink;
     if (typeof s.logoShow === 'boolean') { settings.logoShow = s.logoShow; reloadStartTabs(); }

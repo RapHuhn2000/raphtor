@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Design-Studio</title><link rel="stylesheet" href="style.css"></head>
+<body><div class="wrap">
+  <header class="row"><h1>Design-Studio</h1><span id="active" class="chip"></span><span class="sp"></span><button id="reset" type="button">Zurück zum Standard-Design</button></header>
+  <p class="muted">Bau dir dein eigenes Aussehen für Raphtor. Wähle links eine Vorlage, ändere die Farben, probier es in der Vorschau aus und klick auf „Anwenden“.</p>
+
+  <div class="grid">
+    <aside class="left">
+      <section class="card"><h2>Vorlagen</h2><div id="presets" class="list"></div></section>
+      <section class="card"><h2>Meine Designs</h2><div id="mine" class="list"></div><p id="nomine" class="muted">Noch keine gespeichert.</p></section>
+    </aside>
+
+    <main>
+      
+
+      <section class="card">
+        <h2>Schnell zum Ziel</h2>
+        <div class="row"><label>Grundfarbe <input type="color" id="base" value="#2a1a4a"></label><label>Akzentfarbe <input type="color" id="acc" value="#7c5cff"></label><label>Helligkeit <input type="range" id="lum" min="0" max="10" value="5"></label><button id="gen" type="button">Farben erzeugen</button></div>
+        <div class="row"><label class="filebtn">Aus Bild erzeugen <input type="file" id="img" accept="image/*" hidden></label><span class="muted">Das Bild bleibt auf deinem Computer. Es wird nur nach den Hauptfarben durchsucht.</span></div>
+        <div id="swatch" class="swatch"></div>
+      </section>
+
+      <section class="card">
+        <h2>Farben im Einzelnen</h2>
+        <div class="row"><label class="grow">Name <input id="name" maxlength="40" placeholder="Mein Design"></label></div>
+        <div id="cols" class="cols"></div>
+      </section>
+
+      <section class="card">
+        <h2>Hintergrundbild der Startseite</h2>
+        <div class="row"><label class="filebtn">Bild wählen <input type="file" id="bgfile" accept="image/*" hidden></label><button id="bgrm" type="button">Bild entfernen</button><span id="bgname" class="muted">Kein Bild</span></div>
+        <div class="row"><label>Zoom <input type="range" id="bgzoom" min="100" max="300" value="112"></label><span class="muted">Bild im Vorschaufenster mit der Maus verschieben</span></div>
+        <div class="row"><label>Unschärfe <input type="range" id="bgblur" min="0" max="40" value="8"></label><label>Abdunkeln <input type="range" id="bgdim" min="0" max="85" value="35"></label><label>Bewegung <select id="bgmot"><option value="none">Keine</option><option value="zoom">Langsam heranzoomen</option><option value="pan">Langsam hin und her</option></select></label></div>
+        <p class="muted">Das Bild wird verkleinert und nur in deinem Raphtor gespeichert. Die Bewegung nutzt das Tempo aus der Animation darunter.</p>
+      </section>
+
+      <section class="card">
+        <h2>Animation auf der Startseite</h2>
+        <div class="row"><label>Art <select id="fxtype"></select></label><label>Farbe <input type="color" id="fxcol" value="#7c5cff"></label></div>
+        <div class="row"><label>Tempo <input type="range" id="fxspd" min="3" max="30" value="10"></label><label>Menge <input type="range" id="fxamt" min="0" max="10" value="5"></label></div>
+        <p class="muted">Die Animationen sind leise und laufen nur auf der Startseite. Wenn du Animationen in den Einstellungen ausschaltest, stehen sie still.</p>
+      </section>
+
+      <section class="card">
+        <h2>Speichern und teilen</h2>
+        <div class="row"><button id="save" type="button">In „Meine Designs“ speichern</button><button id="copy" type="button">Design als Text kopieren</button></div>
+        <p class="muted">Zum Teilen: Text kopieren und einem Freund schicken. Der fügt ihn hier ein:</p>
+        <textarea id="imp" rows="3" placeholder="Design-Text hier einfügen …"></textarea>
+        <div class="row"><button id="doimp" type="button">Einfügen und laden</button></div>
+      </section>
+    </main>
+    <aside class="right"><section class="card" id="pvcard">
+        <h2>Vorschau</h2>
+        <div id="mock" class="mock">
+          <div class="m-strip"><span class="m-tab on">Startseite</span><span class="m-tab">Mail</span><span class="m-tab">Karte</span></div>
+          <div class="m-bar"><span class="m-btn"></span><span class="m-btn"></span><span class="m-url">Suchen oder Adresse eingeben</span><span class="m-menu"></span></div>
+          <div class="m-page"><div class="m-img"><div></div></div><i class="m-wv"></i><i class="m-grid"></i><canvas id="pv"></canvas><div class="m-clock">12:34</div><div class="m-search"></div><div class="m-tiles"><i></i><i></i><i></i><i></i></div></div>
+        </div>
+        <div class="row act"><label class="chk"><input type="checkbox" id="live"> Live in Raphtor zeigen</label><span class="sp"></span><button id="apply" class="primary" type="button">Anwenden</button></div>
+        <p id="msg" class="muted"></p>
+      </section></aside>
+  </div>
+</div><script src="presets.js"></script><script src="color.js"></script><script src="studio.js"></script></body></html>

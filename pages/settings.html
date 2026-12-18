@@ -142,6 +142,7 @@
     designs = s.designs || {};
     Object.keys(designs).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = designs[k].name; $('design').appendChild(o); });
     $('design').value = s.design || 'violet'; $('anim').checked = s.animations !== false; $('logoshow').checked = s.logoShow !== false; $('logolink').checked = s.logoLink !== false; $('logourl').value = s.logoUrl;
+    if (s.themes.indexOf('custom') >= 0 && !$('bg').querySelector('option[value=custom]')) { var oc = document.createElement('option'); oc.value = 'custom'; oc.textContent = 'Eigenes Design'; $('bg').appendChild(oc); }
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
     $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('bgtabs').value = s.bgTabs ? '1' : '0'; $('addonupd').value = s.addonAutoUpdate === false ? '0' : '1'; $('upd').value = s.updateUrl;
     $('ver').textContent = 'Installierte Version: ' + s.version; sync();
