@@ -1747,6 +1747,42 @@ async function bookmarkTransfer(name, how) {
 
 // ------------------------------------------------------------------ Passwortmanager
 let pmWin = null;
+// Symbole der Seiten fuer den Passwortmanager: nur im Arbeitsspeicher, solange das Fenster offen ist; nur oeffentliche Domains, nie Heimnetz-Adressen oder IPs
+const PM_ICONS = new Map(), PM_Q = [];
+let pmIconWorkers = 0;
+const pmPublicHost = (h) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h) && !/^[0-9.]+$/.test(h) && !/\.(local|lan|home|internal|intranet|localdomain|localhost|box|fritz\.box|test|invalid|example)$/.test(h) && h.length <= 120;
+const pmSiteHost = (s) => String(s || '').toLowerCase().trim().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/^[^@]*@/, '').replace(/:\d+$/, '');
+async function pmGetImg(url, depth = 0) {
+  const { net } = require('electron');
+  let u; try { u = new URL(url); } catch (e) { return null; }
+  if (u.protocol !== 'https:' || !pmPublicHost(u.hostname) || depth > 3) return null;
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4500);
+  try {
+    const r = await net.fetch(u.href, { redirect: 'manual', signal: ac.signal, headers: { Accept: 'image/*,text/html;q=0.5' } });
+    if (r.status >= 300 && r.status < 400) { const loc = r.headers.get('location'); return loc ? await pmGetImg(new URL(loc, u).href, depth + 1) : null; }
+    if (r.status !== 200) return null;
+    const ct = String(r.headers.get('content-type') || '').toLowerCase().split(';')[0].trim();
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length === 0 || buf.length > 90 * 1024) return null;
+    if (/^image\/(png|x-icon|vnd\.microsoft\.icon|jpeg|gif|webp)$/.test(ct)) return 'data:' + ct + ';base64,' + buf.toString('base64');
+    if (ct === 'text/html' && depth === 0) {
+      const html = buf.toString('utf8', 0, 90 * 1024), m = /<link[^>]+rel=["'][^"']*icon[^"']*["'][^>]*>/i.exec(html), h = m && /href=["']([^"']+)["']/i.exec(m[0]);
+      if (h) return await pmGetImg(new URL(h[1], u).href, 1);
+    }
+    return null;
+  } catch (e) { return null; } finally { clearTimeout(t); }
+}
+async function pmFindIcon(host) {
+  const known = faviconFor('https://' + host);
+  if (known) { const d = await pmGetImg(known); if (d) return d; }
+  return (await pmGetImg('https://' + host + '/favicon.ico')) || (await pmGetImg('https://' + host + '/'));
+}
+function pmPumpIcons() {
+  while (pmIconWorkers < 5 && PM_Q.length) {
+    const host = PM_Q.shift(); pmIconWorkers++;
+    pmFindIcon(host).then((d) => { PM_ICONS.set(host, d || ''); if (d && pmWin && !pmWin.isDestroyed()) pmWin.webContents.send('pm:icon', host, d); }).catch(() => PM_ICONS.set(host, '')).finally(() => { pmIconWorkers--; pmPumpIcons(); });
+  }
+}
 let pmTimer = null;
 let pending = null;     // wartendes "Passwort speichern"
 let pwPrompting = false;
@@ -1765,7 +1801,7 @@ function openPasswordManager() {
   pmWin.loadFile(path.join(__dirname, 'password', 'pm.html'));
   pmWin.webContents.on('will-navigate', (e) => e.preventDefault());
   pmWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  pmWin.on('closed', () => { pmWin = null; });
+  pmWin.on('closed', () => { pmWin = null; PM_ICONS.clear(); });
 }
 // ---- Leiste am Bild-in-Bild-Fenster (Windows): das Fenster des Browsers wird mit einem kleinen Hilfsprogramm gefunden
 const PIP_PS = `$ErrorActionPreference = 'Stop'
@@ -1887,6 +1923,11 @@ function setupVaultIpc() {
   ipcMain.handle('pm:lock', guard(() => vault.lock()));
   ipcMain.handle('pm:list', guard(() => vault.list()));
   ipcMain.handle('pm:audit', guard(() => vault.audit()));
+  ipcMain.handle('pm:icons', guard((sites) => {
+    const out = {}; if (!Array.isArray(sites) || !vault.isUnlocked()) return out;
+    for (const s of sites.slice(0, 400)) { const h = pmSiteHost(s); if (!pmPublicHost(h) || (out[h] !== undefined)) continue; if (PM_ICONS.has(h)) { if (PM_ICONS.get(h)) out[h] = PM_ICONS.get(h); } else if (!PM_Q.includes(h)) PM_Q.push(h); }
+    pmPumpIcons(); return out;
+  }));
   ipcMain.handle('pm:reveal', guard((id) => vault.reveal(String(id))));
   ipcMain.handle('pm:save', guard((en) => vault.save(en || {})));
   ipcMain.handle('pm:import', guard((rows) => vault.importMany(rows)));

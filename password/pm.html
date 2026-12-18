@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Passwortmanager</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #16161c; color: #ececf4; font: 14px "Segoe UI", system-ui, sans-serif; user-select: none; }
@@ -19,9 +19,12 @@
   .row { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
   .msg { min-height: 18px; margin-top: 10px; font-size: 12.5px; color: #ffb454; }
   .bar { height: 5px; border-radius: 3px; background: #2a2a34; margin-top: 8px; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: #e5484d; transition: .2s; }
-  #top { display: flex; gap: 8px; margin-bottom: 14px; } #top input { flex: 1; }
+  #top { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } #top input { flex: 1 1 100%; min-width: 0; order: -1; height: 38px; font-size: 14px; } #top button { white-space: nowrap; }
   .item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; margin-bottom: 6px; border-radius: 12px; background: rgba(255,255,255,.05); }
   .item .t { flex: 1; min-width: 0; } .item .s { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .item .u { color: #a8a8b8; font-size: 12.5px; }
+  .item .ic { flex: none; width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #fff; overflow: hidden; } .item .ic img { width: 20px; height: 20px; object-fit: contain; image-rendering: auto; }
+  #top label.ick { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #a8a8b8; padding: 0 4px; white-space: nowrap; } #top label.ick input { flex: none; width: auto; height: auto; min-width: 0; order: 0; }
+  .item .s .nt { margin-left: 8px; font-weight: 400; font-size: 11.5px; color: #8f90a6; }
   .item button { height: 30px; padding: 0 11px; font-size: 12.5px; }
   .item .warn { color: #ffb454; font-size: 12px; margin-top: 2px; }
   .empty { color: #8a8a9a; text-align: center; padding: 40px 0; }
@@ -62,7 +65,7 @@
 </div>
 
 <div class="screen" id="main">
-  <div id="top"><input id="q" placeholder="Suchen …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">Importieren</button><button id="xfer" title="Passwörter verschlüsselt exportieren oder eine verschlüsselte Datei einlesen">⇄ Export / Import</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="phone" title="Passwörter per WLAN mit der Handy-App abgleichen">📱 Handy</button><button id="lock">Sperren</button><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
+  <div id="top"><input id="q" placeholder="Suchen nach Adresse, Name oder Notiz …" autocomplete="off"><button class="primary" id="add">+ Neu</button><button id="xfer" title="Passwörter verschlüsselt exportieren oder eine verschlüsselte Datei einlesen">⇄ Export / Import</button><button id="sec" title="Master-Passwort ändern und Hinweis bearbeiten">🔑 Master-Passwort</button><button id="phone" title="Passwörter per WLAN mit der Handy-App abgleichen">📱 Handy</button><button id="lock">Sperren</button><label class="ick" title="Holt das kleine Symbol jeder Seite direkt von der Seite (nur öffentliche Domains, nie Heimnetz-Adressen). Die Symbole bleiben nur im Arbeitsspeicher."><input type="checkbox" id="icq"> Seiten-Symbole</label><input type="file" id="impfile" accept=".csv,text/csv" style="display:none"></div>
   <div class="syncbanner" id="sbanner"><span>📱 <b>Neu:</b> Deine Passwörter lassen sich per WLAN mit der Raphtor-Handy-App abgleichen.</span><button class="primary" id="sbopen">Anleitung ansehen</button><button id="sbx" title="Ausblenden">✕</button></div>
   <div class="msg" id="impmsg" style="padding:0 4px"></div>
   <div id="list"></div>
@@ -106,9 +109,10 @@
   <label for="x0">Master-Passwort (zum Verschlüsseln bzw. Öffnen der Datei)</label><input type="password" id="x0" autocomplete="off">
   <div class="msg" id="xmsg"></div>
   <div class="row"><button class="primary" id="xexp">Verschlüsselt exportieren …</button><button id="ximp">Verschlüsselte Datei importieren …</button></div>
+  <div class="row"><button id="imp" title="Passwörter aus Chrome, Edge, Firefox u. a. (CSV-Datei) importieren">CSV aus Chrome &amp; Co. importieren …</button></div>
   <div class="note" style="margin-top:14px"><b>Für Chrome &amp; Co.:</b> Chrome kann nur Klartext-CSV lesen. Diese Variante ist <b>unverschlüsselt</b> – importiere sie sofort und lösche die Datei danach.</div>
   <div class="row"><button id="xcsv">Als CSV für Chrome exportieren …</button><span style="flex:1"></span><button id="xback">Zurück</button></div>
-  <div class="note" style="margin-top:14px"><b>Aus Chrome holen:</b> In Chrome <b>chrome://password-manager/settings</b> öffnen → „Passwörter exportieren“ → die CSV hier über <b>Importieren</b> einlesen. (Chrome verschlüsselt seine Passwörter für andere Programme; ein direktes Auslesen ist daher nicht möglich.)</div>
+  <div class="note" style="margin-top:14px"><b>Aus Chrome holen:</b> In Chrome <b>chrome://password-manager/settings</b> öffnen → „Passwörter exportieren“ → die CSV hier über <b>CSV aus Chrome &amp; Co. importieren</b> einlesen. (Chrome verschlüsselt seine Passwörter für andere Programme; ein direktes Auslesen ist daher nicht möglich.)</div>
 </div>
 
 <div class="screen" id="edit">
@@ -204,18 +208,33 @@ function start() {
 var flags = {};
 function refresh() {
   return Promise.all([pm.list(), pm.audit()]).then(function (r) {
-    items = r[0]; flags = {}; r[1].forEach(function (a) { flags[a.id] = a; }); show('main'); render(); pm.syncStatus().then(renderSync).catch(function () {});
+    items = r[0]; flags = {}; r[1].forEach(function (a) { flags[a.id] = a; }); show('main'); render(); loadIcons(); pm.syncStatus().then(renderSync).catch(function () {});
   });
 }
 pm.onRefresh(function () { if ($('main').classList.contains('on') || $('unlock').classList.contains('on') || $('setup').classList.contains('on')) refresh().catch(function () {}); });
+var icons = {}, iconsOn = localStorage.getItem('pmicons') !== '0';
+function siteHost(s) { return String(s || '').toLowerCase().trim().replace(/^[a-z]+:\/\//, '').replace(/[/?#].*$/, '').replace(/^[^@]*@/, '').replace(/:\d+$/, ''); }
+function paintIcon(ic, site) {
+  var h = ic.dataset.host; ic.textContent = '';
+  if (iconsOn && icons[h]) { var im = document.createElement('img'); im.src = icons[h]; im.alt = ''; ic.style.background = 'rgba(255,255,255,.08)'; ic.appendChild(im); return; }
+  var n = 0, k = String(h || site || '?'); for (var j = 0; j < k.length; j++) n = (n * 31 + k.charCodeAt(j)) % 360;
+  ic.style.background = 'hsl(' + n + ',40%,36%)'; ic.textContent = (String(site || '?').replace(/^[a-z]+:\/\//i, '').replace(/^\[/, '').charAt(0) || '?').toUpperCase();
+}
+function loadIcons() {
+  if (!iconsOn) return;
+  pm.icons(items.map(function (i) { return i.site; })).then(function (m) { Object.keys(m || {}).forEach(function (h) { icons[h] = m[h]; }); document.querySelectorAll('#list .ic').forEach(function (e) { if (icons[e.dataset.host]) paintIcon(e, ''); }); }).catch(function () {});
+}
+pm.onIcon(function (h, d) { icons[h] = d; document.querySelectorAll('#list .ic').forEach(function (e) { if (e.dataset.host === h) paintIcon(e, h); }); });
+document.addEventListener('DOMContentLoaded', function () { var c = $('icq'); if (c) { c.checked = iconsOn; c.addEventListener('change', function () { iconsOn = c.checked; localStorage.setItem('pmicons', iconsOn ? '1' : '0'); if (iconsOn) loadIcons(); render(); }); } });
 function render() {
   var q = $('q').value.toLowerCase(), box = $('list'); box.textContent = '';
-  var f = items.filter(function (i) { return (i.site + ' ' + i.user).toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.site.localeCompare(b.site); });
+  var f = items.filter(function (i) { return (i.site + ' ' + i.user + ' ' + (i.notes || '')).toLowerCase().indexOf(q) >= 0; }).sort(function (a, b) { return a.site.localeCompare(b.site); });
   if (!f.length) { var d = document.createElement('div'); d.className = 'empty'; d.textContent = items.length ? 'Nichts gefunden.' : 'Noch keine Passwörter. Mit „+ Neu" anlegen.'; box.appendChild(d); return; }
   f.forEach(function (i) {
     var r = document.createElement('div'); r.className = 'item';
     var t = document.createElement('div'); t.className = 't';
     var s = document.createElement('div'); s.className = 's'; s.textContent = i.site || '(ohne Namen)';
+    var nt1 = String(i.notes || '').split(/\r?\n/)[0].trim(); if (nt1) { var ns = document.createElement('span'); ns.className = 'nt'; ns.textContent = nt1.length > 60 ? nt1.slice(0, 60) + '…' : nt1; ns.title = String(i.notes).slice(0, 300); s.appendChild(ns); }
     var u = document.createElement('div'); u.className = 'u'; u.textContent = i.user;
     var fl = flags[i.id];
     if (fl && (fl.weak || fl.dup)) {
@@ -229,7 +248,8 @@ function render() {
     cu.addEventListener('click', function () { navigator.clipboard.writeText(i.user); });
     var ed = document.createElement('button'); ed.textContent = 'Bearbeiten';
     ed.addEventListener('click', function () { openEdit(i); });
-    r.append(t, cu, cp, ed); box.appendChild(r);
+    var ic = document.createElement('div'); ic.className = 'ic'; var hh = siteHost(i.site); ic.dataset.host = hh; paintIcon(ic, i.site);
+    r.append(ic, t, cu, cp, ed); box.appendChild(r);
   });
 }
 $('q').addEventListener('input', render);
@@ -258,7 +278,7 @@ function csvToEntries(txt) {
   if (cs < 0 || cp < 0) return null;
   return rows.slice(1).map(function (r) { return { site: r[cs] || '', user: cu >= 0 ? r[cu] || '' : '', pass: r[cp] || '', notes: cn >= 0 ? r[cn] || '' : '' }; });
 }
-$('imp').addEventListener('click', function () { $('impmsg').textContent = ''; $('impfile').value = ''; $('impfile').click(); });
+$('imp').addEventListener('click', function () { show('main'); $('impmsg').textContent = ''; $('impfile').value = ''; $('impfile').click(); });
 $('impfile').addEventListener('change', function () {
   var file = $('impfile').files[0]; if (!file) return;
   var rd = new FileReader();

@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('pm', {
   lock: () => call('lock'),
   list: () => call('list'),
   audit: () => call('audit'),
+  icons: (sites) => call('icons', Array.isArray(sites) ? sites.map(String).slice(0, 400) : []),
+  onIcon: (cb) => ipcRenderer.on('pm:icon', (_e, h, d) => cb(String(h), String(d))),
   onRefresh: (cb) => ipcRenderer.on('pm:refresh', () => cb()),
   reveal: (id) => call('reveal', id),
   copy: (id) => call('copy', id),
