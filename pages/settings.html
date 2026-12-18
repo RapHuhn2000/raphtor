@@ -1,20 +1,45 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta name="color-scheme" content="dark"><style>html{background:#16161c}</style><meta charset="utf-8"><title>Einstellungen</title><link rel="stylesheet" href="common.css">
 <style>
-  .card { background: rgba(255,255,255,.04); border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
-  .card h3 { margin: 0 0 12px; font-size: 15px; color: #e4dfff; font-weight: 600; }
-  label.l { display: block; margin: 12px 0 5px; font-size: 12px; color: #a8a8bc; }
-  select, input[type=text], input[type=number] { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: #22222c; color: #fff; font: inherit; outline: 0; }
-  select:focus, input:focus { border-color: #7c5cff; }
+  :root { --acc: #7c5cff; --deep: #101014; }
+  body { background: radial-gradient(1100px 620px at 50% -10%, color-mix(in srgb, var(--acc) 30%, transparent), transparent 62%), var(--deep); background-attachment: fixed; }
+  .wrap { max-width: 780px; }
+  header.top { padding: 6px 2px 12px; } header.top h1 { margin: 0; font-size: 34px; letter-spacing: .2px; } .lead { margin: 4px 0 0; color: #a8a8bc; font-size: 14.5px; }
+  .card { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 20px 24px 18px; margin-bottom: 16px; backdrop-filter: blur(8px); }
+  .card h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 1.3px; text-transform: uppercase; color: var(--acc); filter: brightness(1.35); font-weight: 700; }
+  label.l { display: block; margin: 14px 0 6px; font-size: 12.5px; color: #a8a8bc; }
+  select, input[type=text], input[type=number] { width: 100%; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.07); color: #fff; font: inherit; outline: 0; }
+  select option { background: #22222c; }
+  select:focus, input:focus { border-color: var(--acc); }
   input[type=color] { width: 56px; height: 36px; border: 0; background: none; padding: 0; cursor: pointer; }
-  .chk { display: flex; align-items: center; gap: 10px; margin-top: 12px; } .chk input { width: 17px; height: 17px; accent-color: #7c5cff; }
-  .hint { font-size: 12px; color: #8a8a9e; margin-top: 6px; line-height: 1.45; }
+  .chk { display: flex; align-items: center; gap: 16px; margin-top: 0; padding: 13px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  h3 + .chk { border-top: 0; }
+  .chk label { flex: 1; cursor: pointer; line-height: 1.45; }
+  .chk input { order: 2; flex: none; appearance: none; -webkit-appearance: none; width: 46px; height: 28px; margin: 0; border-radius: 14px; background: rgba(255,255,255,.2); position: relative; cursor: pointer; transition: background .2s; }
+  .chk input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .chk input:checked { background: var(--acc); } .chk input:checked::after { transform: translateX(18px); }
+  .hint { font-size: 12.5px; color: #8f8fa6; margin-top: 6px; line-height: 1.5; }
   .two { display: flex; gap: 16px; align-items: flex-end; } .two > div { flex: 1; }
   .actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; } #msg { color: #7de3a3; font-size: 13px; } #msg.err { color: #ffb454; }
-  footer { text-align: center; margin-top: 34px; font-size: 11px; color: rgba(255,255,255,.22); }
+  button.primary { background: var(--acc); }
+  .savebar { position: sticky; bottom: 0; margin: 18px -24px 0; padding: 14px 24px; background: linear-gradient(to top, var(--deep) 60%, transparent); z-index: 5; }
+  .savebar button.primary { height: 40px; padding: 0 28px; font-weight: 600; border-radius: 12px; }
+  #designgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 12px; margin: 12px 0 4px; }
+  .des { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; height: auto; border-radius: 14px; border: 2px solid transparent; background: #0d0d14; overflow: hidden; text-align: left; }
+  .des:hover { background: #0d0d14; transform: translateY(-2px); }
+  .des .sw2 { height: 64px; flex: none; }
+  .des .nm { padding: 9px 11px 10px; font-size: 13px; font-weight: 600; line-height: 1.25; color: #fff; }
+  .des .nm small { display: block; margin-top: 2px; font-weight: 400; font-size: 11.5px; color: #c9c4dc; }
+  .des .dot { position: absolute; right: 9px; top: 9px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); }
+  .des.sel { border-color: #fff; }
+  .des.sel::after { content: "\2713"; position: absolute; left: 9px; top: 7px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111; font-size: 14px; font-weight: 700; display: grid; place-items: center; }
+  @keyframes rein { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  header.top, .card { animation: rein .32s ease-out both; }
+  @media (prefers-reduced-motion: reduce) { header.top, .card { animation: none; } .chk input, .chk input::after { transition: none; } }
+  footer { text-align: center; margin-top: 30px; font-size: 11px; color: rgba(255,255,255,.22); }
 </style></head>
 <body><div class="wrap">
-  <h1>Einstellungen</h1>
+  <header class="top"><h1>Einstellungen</h1><p class="lead">Alles, was Raphtor kann, an einem Ort.</p></header>
 
   <div class="card">
     <h3>Werbeblocker</h3>
@@ -31,8 +56,8 @@
 
   <div class="card">
     <h3>Aussehen</h3>
-    <label class="l" for="design">Design</label>
-    <select id="design"></select>
+    <label class="l" for="design" style="margin-top:2px">Design</label>
+    <select id="design" style="display:none"></select><div id="designgrid"></div>
     <div class="hint">Ein Design färbt Tabs, Leisten, Menüs und die Startseite ein und setzt Akzentfarbe und Startseiten-Hintergrund passend. Beides kannst du danach noch einzeln ändern.</div>
     <div class="chk"><input type="checkbox" id="anim"><label for="anim">Kleine Animationen (Tabs, Menüs, Startseite, Lampenschein). Wird automatisch ausgelassen, wenn Windows „Animationen" abgeschaltet hat.</label></div>
     <div class="chk"><input type="checkbox" id="logoshow"><label for="logoshow">Raptor-Logo auf der Startseite anzeigen</label></div>
@@ -129,7 +154,7 @@
     <div class="actions"><button type="button" id="bkcreate">Sicherung erstellen …</button><button type="button" id="bkrestore">Sicherung einspielen …</button><span id="bkmsg" class="hint"></span></div>
   </div>
 
-  <div class="actions"><button class="primary" id="save" type="button">Speichern</button><span id="msg"></span></div>
+  <div class="actions savebar"><button class="primary" id="save" type="button">Speichern</button><span id="msg"></span></div>
   <footer>Raphtor · RapHuhn2000</footer>
 </div>
 <script>
@@ -141,7 +166,7 @@
     $('prov').value = s.blockProvider; $('ip').value = s.piholeIp; $('on').checked = s.blockEnabled; $('accent').value = s.accent;
     designs = s.designs || {};
     Object.keys(designs).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = designs[k].name; $('design').appendChild(o); });
-    $('design').value = s.design || 'violet'; $('anim').checked = s.animations !== false; $('logoshow').checked = s.logoShow !== false; $('logolink').checked = s.logoLink !== false; $('logourl').value = s.logoUrl;
+    $('design').value = s.design || 'violet'; grid(); tint(); $('anim').checked = s.animations !== false; $('logoshow').checked = s.logoShow !== false; $('logolink').checked = s.logoLink !== false; $('logourl').value = s.logoUrl;
     if (s.themes.indexOf('custom') >= 0 && !$('bg').querySelector('option[value=custom]')) { var oc = document.createElement('option'); oc.value = 'custom'; oc.textContent = 'Eigenes Design'; $('bg').appendChild(oc); }
     $('bg').value = s.startBg; $('cookies').checked = s.clearCookiesOnExit; $('warn').checked = s.warnUnsafe;
     $('restore').value = !s.restoreSession ? '0' : s.startHome ? '2' : '1'; $('sleep').value = s.sleepMinutes; $('bgtabs').value = s.bgTabs ? '1' : '0'; $('addonupd').value = s.addonAutoUpdate === false ? '0' : '1'; $('upd').value = s.updateUrl;
@@ -163,10 +188,30 @@
     });
   });
   var defDir = '', offHosts = [], designs = {};
+  function tint() {
+    var d = designs[$('design').value], r = document.documentElement.style;
+    r.setProperty('--acc', ($('accent').value || (d && d.accent) || '#7c5cff'));
+    r.setProperty('--deep', (d && d.deep) || '#101014');
+  }
+  function grid() {
+    var g = $('designgrid'); g.textContent = '';
+    Object.keys(designs).forEach(function (k) {
+      var d = designs[k], parts = String(d.name).split(' \u2013 ');
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'des' + (k === $('design').value ? ' sel' : '');
+      var sw = document.createElement('div'); sw.className = 'sw2'; sw.style.background = 'radial-gradient(160px 90px at 30% 0%, ' + d.accent + '66, ' + (d.deep || '#101014') + ')';
+      var dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = d.accent;
+      var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = parts[0].replace(' (bisher)', '');
+      if (parts[1]) { var sm = document.createElement('small'); sm.textContent = parts[1]; nm.appendChild(sm); }
+      b.append(sw, dot, nm);
+      b.addEventListener('click', function () { $('design').value = k; $('design').dispatchEvent(new Event('change')); });
+      g.appendChild(b);
+    });
+  }
   $('design').addEventListener('change', function () {
     var d = designs[$('design').value]; if (!d) return;
-    $('accent').value = d.accent; $('bg').value = $('design').value;
+    $('accent').value = d.accent; $('bg').value = $('design').value; grid(); tint();
   });
+  $('accent').addEventListener('input', tint);
   function renderOff() {
     var box = $('offlist'); box.textContent = '';
     if (!offHosts.length) { var e = document.createElement('div'); e.className = 'hint'; e.textContent = 'Keine – der Werbeblocker gilt überall.'; box.appendChild(e); return; }

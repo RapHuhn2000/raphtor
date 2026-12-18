@@ -1,19 +1,15 @@
 (function () {
   'use strict';
   var grid = document.getElementById('grid'); if (!grid || !window.raphtor) return;
-  var home = document.createElement('section'); home.id = 'home'; home.innerHTML = "<div id=\"hbar\" hidden><span id=\"arrhint\">Ziehe einen Kasten in eine Zone (ganz links, links, rechts, ganz rechts, oben, unten) oder frei irgendwohin.</span><button id=\"arrange\" type=\"button\">✓ Fertig</button><button id=\"hreset\" type=\"button\">Zurücksetzen</button></div><div id=\"board\">\n        <section class=\"card\" id=\"c-ha\"><h2>Zuhause</h2><div id=\"ha\" class=\"tiles ha\"></div><p id=\"hamsg\" class=\"muted\"></p></section>\n    <section class=\"card\" id=\"c-weather\"><h2>Wetter</h2><div id=\"weather\"></div></section>\n    <section class=\"card\" id=\"c-events\"><h2>Nächste Termine</h2><div id=\"events\"></div></section>\n    <section class=\"card\" id=\"c-servers\"><h2>Geräte im Heimnetz</h2><div id=\"servers\"></div></section>\n  </div>";
+  var home = document.createElement('section'); home.id = 'home'; home.innerHTML = "<div id=\"hbar\" hidden><span id=\"arrhint\">Ziehe die Kästen auf das Schachbrett: Sie rasten im Feld ein und bleiben dort. Über deinen Kacheln ist kein Platz.</span><button id=\"arrange\" type=\"button\">✓ Fertig</button><button id=\"hreset\" type=\"button\">Zurücksetzen</button></div><div id=\"board\">\n        <section class=\"card\" id=\"c-ha\"><h2>Zuhause</h2><div id=\"ha\" class=\"tiles ha\"></div><p id=\"hamsg\" class=\"muted\"></p></section>\n    <section class=\"card\" id=\"c-weather\"><h2>Wetter</h2><div id=\"weather\"></div></section>\n    <section class=\"card\" id=\"c-events\"><h2>Nächste Termine</h2><div id=\"events\"></div></section>\n    <section class=\"card\" id=\"c-servers\"><h2>Geräte im Heimnetz</h2><div id=\"servers\"></div></section>\n    <section class=\"card\" id=\"c-pihole\"><h2>Pi-hole</h2><div id=\"pihole\" class=\"tiles ph\"></div><p id=\"phmsg\" class=\"muted\"></p></section>\n  </div>";
   grid.parentNode.insertBefore(home, grid);
-  // Andockstellen: oben, links, rechts, unten (die Kacheln stehen in der Mitte)
-  var DOCKS = {}, par = grid.parentNode, mid = document.createElement('div'), center = document.createElement('div');
-  mid.id = 'mid'; center.id = 'center';
-  [['top', 'Oben'], ['edgel', 'Ganz links'], ['left', 'Links neben den Kacheln'], ['right', 'Rechts neben den Kacheln'], ['edger', 'Ganz rechts'], ['bottom', 'Unten']].forEach(function (d) { var e = document.createElement('div'); e.className = 'dock ' + d[0]; e.dataset.label = d[1]; e.dataset.dock = d[0]; DOCKS[d[0]] = e; });
-  var sideL = document.createElement('div'), sideR = document.createElement('div'); sideL.id = 'side-l'; sideR.id = 'side-r';
-  par.insertBefore(DOCKS.top, grid); par.insertBefore(mid, grid); center.appendChild(grid); sideL.appendChild(DOCKS.edgel); sideL.appendChild(DOCKS.left); sideR.appendChild(DOCKS.right); sideR.appendChild(DOCKS.edger); mid.appendChild(sideL); mid.appendChild(center); mid.appendChild(sideR); par.insertBefore(DOCKS.bottom, mid.nextSibling);
-  ['ha', 'weather', 'events', 'servers'].forEach(function (k) { DOCKS.bottom.appendChild(document.getElementById('c-' + k)); });
+  // Schachbrett: freie Ebene ueber der Seite, die Kaesten stehen auf Feldern (Spalte von der Mitte aus, Reihe von oben)
+  var layer = document.createElement('div'); layer.id = 'free'; document.body.appendChild(layer);
+  ['ha', 'weather', 'events', 'servers', 'pihole'].forEach(function (k) { var c = document.getElementById('c-' + k); if (c) { c.dataset.k = k; layer.appendChild(c); } });
   var oldBoard = document.getElementById('board'); if (oldBoard) oldBoard.remove();
-  var holder = document.createElement('div'); holder.innerHTML = "<dialog id=\"dlg\" class=\"homedlg\"><div class=\"dlg-in\">\n    <div class=\"hrow\"><h1>Zuhause einrichten</h1><span class=\"hsp\"></span><button id=\"hclose\" type=\"button\">Fertig</button></div>\n    <p class=\"muted\">Klapp die Teile auf, die du nutzen willst. Alles wird sofort gespeichert und nur auf diesem Computer abgelegt.</p>\n\n    <details id=\"s-ha\"><summary>🏠 Home Assistant</summary>\n      <div class=\"box\">\n        <p class=\"muted\">So verbindest du Home Assistant: 1) Öffne Home Assistant, klick unten links auf deinen Namen. 2) Reiter „Sicherheit“, ganz unten „Langlebige Zugriffstoken“, „Token erstellen“. 3) Das Token hier einfügen. Als Adresse nimmst du im Heimnetz zum Beispiel http://homeassistant.local:8123 oder die IP-Adresse. Für unterwegs trägst du deine Nabu-Casa-Adresse ein (https://…ui.nabu.casa, steht in Home Assistant unter Einstellungen, Home Assistant Cloud). Das Token ist dasselbe.</p>\n        <label>Adresse <input id=\"hurl\" placeholder=\"http://homeassistant.local:8123 oder https://xxxx.ui.nabu.casa\" autocomplete=\"off\"></label>\n        <label>Token <input id=\"htok\" type=\"password\" placeholder=\"langes Zugriffstoken\" autocomplete=\"off\"></label>\n        <div class=\"hrow\"><button id=\"htest\" type=\"button\" class=\"primary\">Verbindung testen</button><span id=\"hres\" class=\"muted\"></span></div>\n        <h3>Geräte auf der Startseite</h3>\n        <div class=\"hrow\"><button id=\"hload\" type=\"button\">Geräte aus Home Assistant laden</button><input id=\"hfilter\" placeholder=\"filtern …\" autocomplete=\"off\"><span id=\"hcount\" class=\"muted\"></span></div>\n        <div id=\"hlist\" class=\"pick\"></div>\n        <p class=\"muted sm\">Es gibt Lichter, Schalter, Szenen, Skripte, Rollläden, Ventilatoren und Sensoren. Schlösser und Alarmanlagen sind bewusst nicht dabei.</p>\n        <div class=\"hrow\"><label class=\"grow\">Oder Entity-ID eintippen <input id=\"hman\" placeholder=\"light.wohnzimmer\" autocomplete=\"off\"></label><button id=\"hadd\" type=\"button\">Hinzufügen</button></div>\n        <div id=\"hchosen\" class=\"chips\"></div>\n      </div>\n    </details>\n\n    <details id=\"s-weather\"><summary>🌤 Wetter</summary>\n      <div class=\"box\">\n        <div class=\"hrow\"><label class=\"grow\">Ort <input id=\"wq\" placeholder=\"z. B. Dresden\" autocomplete=\"off\"></label><button id=\"wsearch\" type=\"button\" class=\"primary\">Suchen</button></div>\n        <div id=\"wres\" class=\"pick\"></div><p id=\"wcur\" class=\"muted\"></p>\n        <p class=\"muted sm\">Das Wetter kommt von open-meteo.com. Dorthin geht nur der Ortsname bzw. die Koordinaten.</p>\n      </div>\n    </details>\n\n    <details id=\"s-events\"><summary>📅 Termine</summary>\n      <div class=\"box\">\n        <div class=\"hrow\"><label class=\"grow\">Titel <input id=\"et\" maxlength=\"60\" placeholder=\"Zahnarzt\" autocomplete=\"off\"></label><label>Wann <input id=\"ed\" type=\"datetime-local\"></label><button id=\"eadd\" type=\"button\" class=\"primary\">Hinzufügen</button></div>\n        <div id=\"elist\" class=\"chips\"></div>\n        <h3>Kalender aus Home Assistant</h3>\n        <div class=\"hrow\"><button id=\"cload\" type=\"button\">Kalender laden</button></div><div id=\"clist\" class=\"pick\"></div>\n        <p class=\"muted sm\">Wiederkehrende Termine am besten über einen Home-Assistant-Kalender eintragen, der rechnet sie richtig aus.</p>\n      </div>\n    </details>\n\n    <details id=\"s-servers\"><summary>🖥 Geräte im Heimnetz</summary>\n      <div class=\"box\">\n        <p class=\"muted\">Zeigt, ob ein Gerät oder Dienst gerade antwortet (grün) oder nicht (rot), samt Antwortzeit. Geprüft wird eine Webadresse, zum Beispiel dein Router, Pi-hole, NAS oder Server.</p>\n        <div class=\"hrow\"><label class=\"grow\">Name <input id=\"sn\" maxlength=\"30\" placeholder=\"Pi-hole\" autocomplete=\"off\"></label><label class=\"grow\">Adresse <input id=\"su\" placeholder=\"http://192.168.1.2\" autocomplete=\"off\"></label><button id=\"sadd\" type=\"button\" class=\"primary\">Hinzufügen</button></div>\n        <div id=\"slist\" class=\"chips\"></div>\n      </div>\n    </details>\n\n    \n    <details id=\"s-show\"><summary>👁 Was angezeigt wird</summary>\n      <div class=\"box\">\n        <label class=\"chk\"><input type=\"checkbox\" data-show=\"ha\"> Zuhause</label>\n        <label class=\"chk\"><input type=\"checkbox\" data-show=\"weather\"> Wetter</label><label class=\"chk\"><input type=\"checkbox\" data-show=\"events\"> Termine</label><label class=\"chk\"><input type=\"checkbox\" data-show=\"servers\"> Geräte im Heimnetz</label>\n      </div>\n    </details>\n  </div></dialog>"; document.body.appendChild(holder.firstChild);
+  var holder = document.createElement('div'); holder.innerHTML = "<dialog id=\"dlg\" class=\"homedlg\"><div class=\"dlg-in\">\n    <div class=\"hrow\"><h1>Zuhause einrichten</h1><span class=\"hsp\"></span><button id=\"hclose\" type=\"button\">Fertig</button></div>\n    <p class=\"muted\">Klapp die Teile auf, die du nutzen willst. Alles wird sofort gespeichert und nur auf diesem Computer abgelegt.</p>\n\n    <details id=\"s-ha\"><summary>🏠 Home Assistant</summary>\n      <div class=\"box\">\n        <p class=\"muted\">So verbindest du Home Assistant: 1) Öffne Home Assistant, klick unten links auf deinen Namen. 2) Reiter „Sicherheit“, ganz unten „Langlebige Zugriffstoken“, „Token erstellen“. 3) Das Token hier einfügen. Als Adresse nimmst du im Heimnetz zum Beispiel http://homeassistant.local:8123 oder die IP-Adresse. Für unterwegs trägst du deine Nabu-Casa-Adresse ein (https://…ui.nabu.casa, steht in Home Assistant unter Einstellungen, Home Assistant Cloud). Das Token ist dasselbe.</p>\n        <label>Adresse <input id=\"hurl\" placeholder=\"http://homeassistant.local:8123 oder https://xxxx.ui.nabu.casa\" autocomplete=\"off\"></label>\n        <label>Token <input id=\"htok\" type=\"password\" placeholder=\"langes Zugriffstoken\" autocomplete=\"off\"></label>\n        <div class=\"hrow\"><button id=\"htest\" type=\"button\" class=\"primary\">Verbindung testen</button><span id=\"hres\" class=\"muted\"></span></div>\n        <h3>Geräte auf der Startseite</h3>\n        <div class=\"hrow\"><button id=\"hload\" type=\"button\">Geräte aus Home Assistant laden</button><input id=\"hfilter\" placeholder=\"filtern …\" autocomplete=\"off\"><span id=\"hcount\" class=\"muted\"></span></div>\n        <div id=\"hlist\" class=\"pick\"></div>\n        <p class=\"muted sm\">Es gibt Lichter, Schalter, Szenen, Skripte, Rollläden, Ventilatoren und Sensoren. Schlösser und Alarmanlagen sind bewusst nicht dabei.</p>\n        <div class=\"hrow\"><label class=\"grow\">Oder Entity-ID eintippen <input id=\"hman\" placeholder=\"light.wohnzimmer\" autocomplete=\"off\"></label><button id=\"hadd\" type=\"button\">Hinzufügen</button></div>\n        <div id=\"hchosen\" class=\"chips\"></div>\n      </div>\n    </details>\n\n    <details id=\"s-weather\"><summary>🌤 Wetter</summary>\n      <div class=\"box\">\n        <div class=\"hrow\"><label class=\"grow\">Ort <input id=\"wq\" placeholder=\"z. B. Dresden\" autocomplete=\"off\"></label><button id=\"wsearch\" type=\"button\" class=\"primary\">Suchen</button></div>\n        <div id=\"wres\" class=\"pick\"></div><p id=\"wcur\" class=\"muted\"></p>\n        <p class=\"muted sm\">Das Wetter kommt von open-meteo.com. Dorthin geht nur der Ortsname bzw. die Koordinaten.</p>\n      </div>\n    </details>\n\n    <details id=\"s-events\"><summary>📅 Termine</summary>\n      <div class=\"box\">\n        <div class=\"hrow\"><label class=\"grow\">Titel <input id=\"et\" maxlength=\"60\" placeholder=\"Zahnarzt\" autocomplete=\"off\"></label><label>Wann <input id=\"ed\" type=\"datetime-local\"></label><button id=\"eadd\" type=\"button\" class=\"primary\">Hinzufügen</button></div>\n        <div id=\"elist\" class=\"chips\"></div>\n        <h3>Kalender aus Home Assistant</h3>\n        <div class=\"hrow\"><button id=\"cload\" type=\"button\">Kalender laden</button></div><div id=\"clist\" class=\"pick\"></div>\n        <p class=\"muted sm\">Wiederkehrende Termine am besten über einen Home-Assistant-Kalender eintragen, der rechnet sie richtig aus.</p>\n      </div>\n    </details>\n\n    <details id=\"s-servers\"><summary>🖥 Geräte im Heimnetz</summary>\n      <div class=\"box\">\n        <p class=\"muted\">Zeigt, ob ein Gerät oder Dienst gerade antwortet (grün) oder nicht (rot), samt Antwortzeit. Geprüft wird eine Webadresse, zum Beispiel dein Router, Pi-hole, NAS oder Server.</p>\n        <div class=\"hrow\"><label class=\"grow\">Name <input id=\"sn\" maxlength=\"30\" placeholder=\"Pi-hole\" autocomplete=\"off\"></label><label class=\"grow\">Adresse <input id=\"su\" placeholder=\"http://192.168.1.2\" autocomplete=\"off\"></label><button id=\"sadd\" type=\"button\" class=\"primary\">Hinzufügen</button></div>\n        <div id=\"slist\" class=\"chips\"></div>\n      </div>\n    </details>\n\n    \n    <details id=\"s-pihole\"><summary>🛡 Pi-hole</summary>\n      <div class=\"box\">\n        <p class=\"muted\">Zeigt Werte deines Pi-holes als Kacheln auf der Startseite. Du legst selbst fest, welche Kacheln es gibt, wie sie heißen und aussehen. Das Passwort wird nur auf diesem Computer in diesem Add-on gespeichert und nur an deinen Pi-hole im Heimnetz geschickt.</p>\n        <label>Adresse <input id=\"phurl\" placeholder=\"http://192.168.1.2 oder http://pi.hole\" autocomplete=\"off\"></label>\n        <label>Passwort (leer lassen, wenn keins gesetzt ist) <input id=\"phpw\" type=\"password\" autocomplete=\"off\"></label>\n        <div class=\"hrow\"><button id=\"phtest\" type=\"button\" class=\"primary\">Verbindung testen</button><button id=\"phstd\" type=\"button\">Standard-Kacheln hinzufügen</button><span id=\"phres\" class=\"muted\"></span></div>\n        <h3>Kachel erstellen oder ändern</h3>\n        <div class=\"hrow\"><label class=\"grow\">Name <input id=\"phn\" maxlength=\"24\" placeholder=\"Geblockt\" autocomplete=\"off\"></label><label>Symbol <input id=\"phi\" maxlength=\"4\" placeholder=\"🛑\" style=\"width:64px\" autocomplete=\"off\"></label><label>Farbe <input id=\"phc\" type=\"color\" value=\"#7c5cff\"></label></div>\n        <label>Was soll die Kachel zeigen? <select id=\"phs\"><option value=\"total\">Anfragen heute</option><option value=\"blocked\">Geblockte Anfragen</option><option value=\"pct\">Anteil geblockt (%)</option><option value=\"listed\">Domains auf der Blockliste</option><option value=\"clients\">Aktive Geräte</option><option value=\"toggle\">Blocker pausieren / aktivieren (Schalter)</option><option value=\"custom\">Eigener Wert aus der Pi-hole-Schnittstelle …</option></select></label>\n        <div id=\"phcust\" hidden>\n          <div class=\"hrow\"><label class=\"grow\">Pfad <input id=\"phpath\" placeholder=\"/api/stats/summary\" autocomplete=\"off\"></label><label class=\"grow\">Wert darin <input id=\"phj\" placeholder=\"queries.unique_domains\" autocomplete=\"off\"></label><label>Einheit <input id=\"phu\" maxlength=\"8\" style=\"width:70px\" autocomplete=\"off\"></label></div>\n          <p class=\"muted sm\">Für Fortgeschrittene: Es wird nur gelesen (GET). Mit dem Punkt gehst du in die Antwort hinein, zum Beispiel queries.total beim Pfad /api/stats/summary (Pi-hole 6).</p>\n        </div>\n        <div class=\"hrow\"><button id=\"phsave\" type=\"button\" class=\"primary\">Kachel hinzufügen</button><button id=\"phnew\" type=\"button\">Neu</button></div>\n        <div id=\"phlist\"></div>\n      </div>\n    </details>\n\n    <details id=\"s-show\"><summary>👁 Was angezeigt wird</summary>\n      <div class=\"box\">\n        <label class=\"chk\"><input type=\"checkbox\" data-show=\"ha\"> Zuhause</label>\n        <label class=\"chk\"><input type=\"checkbox\" data-show=\"weather\"> Wetter</label><label class=\"chk\"><input type=\"checkbox\" data-show=\"events\"> Termine</label><label class=\"chk\"><input type=\"checkbox\" data-show=\"servers\"> Geräte im Heimnetz</label><label class=\"chk\"><input type=\"checkbox\" data-show=\"pihole\"> Pi-hole</label>\n      </div>\n    </details>\n  </div></dialog>"; document.body.appendChild(holder.firstChild);
   var $ = function (id) { return document.getElementById(id); };
-  var DEF = { ha: { url: '', token: '' }, items: [], cals: [], weather: null, servers: [], events: [], order: ['ha', 'weather', 'events', 'servers'], dock: {}, off: {}, show: { ha: true, weather: true, events: true, servers: true } };
+  var DEF = { ha: { url: '', token: '' }, items: [], cals: [], weather: null, servers: [], events: [], pos: {}, pihole: { url: '', pw: '', tiles: [] }, show: { ha: true, weather: true, events: true, servers: true, pihole: true } };
   var cfg = JSON.parse(JSON.stringify(DEF)), states = null, saveT = 0;
   var DOM_ICON = { light: '💡', switch: '🔌', scene: '🎬', script: '▶️', input_boolean: '🔘', cover: '🪟', fan: '🌀', automation: '⚙️', button: '🔔', input_button: '🔔', sensor: '📊', binary_sensor: '◉', climate: '🌡️', calendar: '📅' };
   var ACT = { light: 'homeassistant/toggle', switch: 'homeassistant/toggle', input_boolean: 'homeassistant/toggle', fan: 'homeassistant/toggle', automation: 'homeassistant/toggle', cover: 'cover/toggle', scene: 'scene/turn_on', script: 'script/turn_on', button: 'button/press', input_button: 'input_button/press' };
@@ -22,10 +18,10 @@
   var el = function (tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 
   var lastStored = '';
-  async function load() { try { var c = await raphtor.storage.get('home'); lastStored = JSON.stringify(c); if (c) { cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), c); cfg.ha = Object.assign({}, DEF.ha, c.ha || {}); cfg.show = Object.assign({}, DEF.show, c.show || {}); } } catch (e) { /* Standard */ } }
+  async function load() { try { var c = await raphtor.storage.get('home'); lastStored = JSON.stringify(c); if (c) { cfg = Object.assign(JSON.parse(JSON.stringify(DEF)), c); cfg.ha = Object.assign({}, DEF.ha, c.ha || {}); cfg.show = Object.assign({}, DEF.show, c.show || {}); cfg.pihole = Object.assign({}, DEF.pihole, c.pihole || {}); if (!Array.isArray(cfg.pihole.tiles)) cfg.pihole.tiles = []; if (!cfg.pos || typeof cfg.pos !== 'object') cfg.pos = {}; } } catch (e) { /* Standard */ } }
   function save() { clearTimeout(saveT); saveT = setTimeout(function () { lastStored = JSON.stringify(cfg); raphtor.storage.set('home', cfg).catch(function () {}); }, 200); }
   // Aenderungen von aussen (z. B. durch die Claude-Verbindung) uebernehmen, solange nichts bearbeitet wird
-  async function syncCfg() { try { if ($('dlg').open || arranging() || document.hidden) return; var c = await raphtor.storage.get('home'); if (c && JSON.stringify(c) !== lastStored) { await load(); applyOrder(); applyShow(); } } catch (e) { /* naechstes Mal */ } }
+  async function syncCfg() { try { if ($('dlg').open || arranging() || document.hidden) return; var c = await raphtor.storage.get('home'); if (c && JSON.stringify(c) !== lastStored) { await load(); applyShow(); } } catch (e) { /* naechstes Mal */ } }
 
   // ---------- Home Assistant
   function base() { var u = (cfg.ha.url || '').trim().replace(/\/+$/, ''); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'http://' + u; return u; }
@@ -112,6 +108,75 @@
     cfg.servers.forEach(function (s, i) { var t = Date.now(), x = srvDots[i]; if (!x) return; raphtor.lan.fetch(normUrl(s.url)).then(function () { x.dot.className = 'dot ok'; x.ms.textContent = (Date.now() - t) + ' ms'; }, function (e) { x.dot.className = 'dot no'; x.ms.textContent = /Heimnetz/.test(clean(e)) ? 'nur Heimnetz' : 'keine Antwort'; }); });
   }
 
+  // ---------- Pi-hole: eigene Kacheln (nur Lesen, ausser dem Blocker-Schalter)
+  var PHS = { total: ['Anfragen heute', '📨'], blocked: ['Geblockt', '🛑'], pct: ['Anteil geblockt', '📊'], listed: ['Blockliste', '📋'], clients: ['Aktive Geräte', '💻'], toggle: ['Blocker', '🛡'], custom: ['Eigener Wert', '🔧'] };
+  var PH = { sid: '', ver: 0, blocking: null, stats: null }, phTiles = {}, phNf = new Intl.NumberFormat('de-DE');
+  function phBase() { var u = String(cfg.pihole.url || '').trim().replace(/\/+$/, '').replace(/\/admin$/i, ''); if (!u) return ''; if (!/^https?:\/\//i.test(u)) u = 'http://' + u; return u; }
+  async function phReq(path, o) {
+    o = o || {}; var h = {}; if (PH.ver === 6 && PH.sid) h.sid = PH.sid; if (o.json) h['Content-Type'] = 'application/json';
+    var r = await raphtor.lan.fetch(phBase() + path, { method: o.method || 'GET', headers: h, body: o.json ? JSON.stringify(o.json) : undefined });
+    var j = null; try { j = JSON.parse(r.text); } catch (e) { /* kein JSON */ } return { status: r.status, json: j };
+  }
+  async function phLogin() {
+    PH.ver = 0; PH.sid = '';
+    var r = await phReq('/api/auth', { method: 'POST', json: { password: cfg.pihole.pw || '' } });
+    if (r.json && r.json.session) { PH.ver = 6; if (!r.json.session.valid) throw new Error('Das Pi-hole-Passwort stimmt nicht.'); PH.sid = r.json.session.sid || ''; return; }
+    if (r.status === 401 || r.status === 403) { PH.ver = 6; throw new Error('Das Pi-hole-Passwort stimmt nicht.'); }
+    PH.ver = 5; var t = await phReq('/admin/api.php?summaryRaw'); if (!t.json || t.json.dns_queries_today === undefined) throw new Error('Das ist kein Pi-hole oder die Adresse stimmt nicht.');
+  }
+  async function phStats() {
+    if (!PH.ver) await phLogin();
+    if (PH.ver === 6) {
+      var s = await phReq('/api/stats/summary'); if (s.status === 401) { await phLogin(); s = await phReq('/api/stats/summary'); }
+      if (!s.json || !s.json.queries) throw new Error('Unerwartete Antwort vom Pi-hole.');
+      var b = await phReq('/api/dns/blocking'), q = s.json.queries;
+      return { total: q.total, blocked: q.blocked, pct: q.percent_blocked, listed: (s.json.gravity || {}).domains_being_blocked, clients: (s.json.clients || {}).active, blocking: !!(b.json && b.json.blocking === 'enabled') };
+    }
+    var a = await phReq('/admin/api.php?summaryRaw'); if (!a.json) throw new Error('Keine Antwort vom Pi-hole.');
+    return { total: a.json.dns_queries_today, blocked: a.json.ads_blocked_today, pct: a.json.ads_percentage_today, listed: a.json.domains_being_blocked, clients: a.json.unique_clients, blocking: a.json.status === 'enabled' };
+  }
+  function phErr(e) {
+    var m = clean(e); if (/Heimnetz/.test(m)) return 'Diese Adresse liegt nicht im Heimnetz. Erlaubt sind nur Geräte wie 192.168.x.x oder pi.hole.';
+    if (/nicht gefunden/.test(m)) return 'Die Pi-hole-Adresse wurde nicht gefunden.'; if (/fetch failed|Zeitüberschreitung|timeout|aborted/i.test(m)) return 'Keine Verbindung zum Pi-hole. (Bei https mit eigenem Zertifikat bitte http:// nutzen.)'; return m;
+  }
+  function phFmt(v, unit) { if (v == null || v === '') return '–'; if (typeof v === 'number') v = (Math.abs(v) >= 100 ? phNf.format(Math.round(v)) : phNf.format(Math.round(v * 10) / 10)); else if (typeof v === 'object') return '–'; return String(v).slice(0, 24) + (unit ? ' ' + unit : ''); }
+  function jget(o, path) { String(path || '').split('.').filter(Boolean).forEach(function (k) { o = o == null ? undefined : o[k]; }); return o; }
+  function renderPihole() {
+    var box = $('pihole'); box.textContent = ''; phTiles = {};
+    var shown = cfg.show.pihole !== false && cfg.pihole.tiles.length > 0 && !!phBase(); $('c-pihole').hidden = !shown; if (!shown) return;
+    cfg.pihole.tiles.forEach(function (t) {
+      var b = el('button', 'htile'); b.type = 'button'; b.dataset.k = t.id; b.title = t.name; if (t.color) b.style.setProperty('--tc', t.color);
+      b.appendChild(el('span', 'ic', t.icon || (PHS[t.src] || ['', '•'])[1])); b.appendChild(el('span', 'nm', t.name)); var st = el('span', 'st', '…'); b.appendChild(st);
+      if (t.src !== 'toggle') b.classList.add('sensor');
+      b.addEventListener('click', async function () {
+        if (arranging() || t.src !== 'toggle') return; b.classList.add('bad');
+        try { if (PH.ver === 6) await phReq('/api/dns/blocking', { method: 'POST', json: PH.blocking ? { blocking: false, timer: 300 } : { blocking: true } }); else await phReq(PH.blocking ? '/admin/api.php?disable=300&auth=' + encodeURIComponent(cfg.pihole.pw || '') : '/admin/api.php?enable&auth=' + encodeURIComponent(cfg.pihole.pw || '')); setTimeout(refreshPihole, 500); } catch (e) { $('phmsg').textContent = phErr(e); b.classList.remove('bad'); }
+      });
+      box.appendChild(b); phTiles[t.id] = { b: b, st: st };
+    });
+    refreshPihole();
+  }
+  var phBusy = false;
+  async function refreshPihole() {
+    if (phBusy || document.hidden || !phBase() || !cfg.pihole.tiles.length) return; phBusy = true; var msg = '';
+    try {
+      var need = cfg.pihole.tiles.some(function (t) { return t.src !== 'custom'; }); PH.stats = null;
+      if (need) { try { PH.stats = await phStats(); PH.blocking = PH.stats.blocking; } catch (e) { msg = phErr(e); PH.ver = 0; } }
+      await Promise.all(cfg.pihole.tiles.map(async function (t) {
+        var x = phTiles[t.id]; if (!x) return; var v = null;
+        if (t.src === 'custom') {
+          try { if (!PH.ver && !PH.stats) { try { await phLogin(); } catch (e) { /* ohne Anmeldung versuchen */ } } var rr = await phReq(String(t.path || '/')); if (rr.status === 401 && PH.ver === 6) { await phLogin(); rr = await phReq(String(t.path || '/')); } if (rr.status >= 400) throw new Error('Fehler ' + rr.status); v = phFmt(jget(rr.json, t.jpath), t.unit); x.b.classList.remove('bad'); } catch (e) { v = '?'; x.b.classList.add('bad'); msg = msg || ('„' + t.name + '“: ' + phErr(e)); }
+          x.st.textContent = v; return;
+        }
+        if (!PH.stats) { x.st.textContent = '?'; x.b.classList.add('bad'); return; }
+        x.b.classList.remove('bad');
+        if (t.src === 'toggle') { x.st.textContent = PH.stats.blocking ? 'aktiv' : 'pausiert'; x.b.classList.toggle('on', PH.stats.blocking); }
+        else x.st.textContent = t.src === 'pct' ? (Math.round((PH.stats.pct || 0) * 10) / 10).toString().replace('.', ',') + ' %' : phFmt(PH.stats[t.src]);
+      }));
+    } catch (e) { msg = phErr(e); }
+    $('phmsg').textContent = msg; phBusy = false;
+  }
+
   // ---------- Einrichten
   function openSetup(id) { $('dlg').showModal(); document.querySelectorAll('#dlg details').forEach(function (d) { d.open = d.id === id; }); }
   function chip(text, onDel) { var c = el('span', 'chip'); c.appendChild(el('span', '', text)); var b = el('button', '', '×'); b.type = 'button'; b.title = 'Entfernen'; b.addEventListener('click', onDel); c.appendChild(b); return c; }
@@ -123,16 +188,33 @@
     var el2 = $('elist'); el2.textContent = ''; cfg.events.forEach(function (e, i) { el2.appendChild(chip(new Date(e.ts).toLocaleString('de-DE', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + e.title, function () { cfg.events.splice(i, 1); save(); renderSetup(); renderEvents(); })); });
     var sl = $('slist'); sl.textContent = ''; cfg.servers.forEach(function (s, i) { sl.appendChild(chip(s.name + ' (' + s.url + ')', function () { cfg.servers.splice(i, 1); save(); renderSetup(); renderServers(); })); });
     
+    $('phurl').value = cfg.pihole.url; $('phpw').value = cfg.pihole.pw;
+    var pl = $('phlist'); pl.textContent = ''; cfg.pihole.tiles.forEach(function (t, i) { var row = el('div', 'phrow'); row.appendChild(el('span', 'ic', t.icon || (PHS[t.src] || ['', '•'])[1])); row.appendChild(el('span', 'grow', t.name + ' · ' + (PHS[t.src] || ['?'])[0])); var e1 = el('button', '', 'Ändern'); e1.type = 'button'; e1.addEventListener('click', function () { phEdit(i); }); var e2 = el('button', '', '×'); e2.type = 'button'; e2.title = 'Entfernen'; e2.addEventListener('click', function () { cfg.pihole.tiles.splice(i, 1); save(); renderSetup(); renderPihole(); layout(); }); row.append(e1, e2); pl.appendChild(row); });
     document.querySelectorAll('input[data-show]').forEach(function (c) { c.checked = cfg.show[c.dataset.show] !== false; });
   }
+  var phEditing = -1;
+  function phEdit(i) { var t = i >= 0 ? cfg.pihole.tiles[i] : null; phEditing = i; $('phn').value = t ? t.name : ''; $('phi').value = t ? (t.icon || '') : ''; $('phc').value = t && t.color ? t.color : '#7c5cff'; $('phs').value = t ? t.src : 'total'; $('phpath').value = t ? (t.path || '') : ''; $('phj').value = t ? (t.jpath || '') : ''; $('phu').value = t ? (t.unit || '') : ''; $('phcust').hidden = $('phs').value !== 'custom'; $('phsave').textContent = t ? 'Änderung speichern' : 'Kachel hinzufügen'; $('phn').focus(); }
   function pickList(box, items, isSel, onPick) { box.textContent = ''; items.forEach(function (x) { var r = el('div', 'it' + (isSel(x) ? ' sel' : '')); r.appendChild(el('span', '', x.label)); r.appendChild(el('span', 'id', x.id)); r.addEventListener('click', function () { onPick(x); r.classList.toggle('sel', isSel(x)); }); box.appendChild(r); }); }
   async function loadStates() { if (!states) states = await ha('/api/states'); return states; }
   function haPickItems() { var f = $('hfilter').value.trim().toLowerCase(); var list = (states || []).filter(function (s) { return PICKABLE.indexOf(s.entity_id.split('.')[0]) >= 0; }).map(function (s) { return { id: s.entity_id, label: (DOM_ICON[s.entity_id.split('.')[0]] || '') + ' ' + ((s.attributes && s.attributes.friendly_name) || s.entity_id) }; }).filter(function (x) { return !f || (x.label + x.id).toLowerCase().indexOf(f) >= 0; }); list.sort(function (a, b) { return a.label.localeCompare(b.label, 'de'); }); return list.slice(0, 300); }
   function toggleItem(x) { var i = cfg.items.findIndex(function (it) { return it.id === x.id; }); if (i >= 0) cfg.items.splice(i, 1); else if (cfg.items.length < 40) cfg.items.push({ id: x.id, name: x.label.replace(/^\S+\s/, '') }); save(); renderSetup(); renderHa(); }
 
   function bind() {
-    $('hset').addEventListener('click', function () { $('setdlg').close(); renderSetup(); $('dlg').showModal(); }); $('harr').addEventListener('click', function () { $('setdlg').close(); setArrange(true); }); $('hreset').addEventListener('click', function () { cfg.off = {}; cfg.dock = {}; cfg.order = KEYS.slice(); save(); applyOrder(); applyOffsets(); }); $('hclose').addEventListener('click', function () { $('dlg').close(); });
+    $('hset').addEventListener('click', function () { $('setdlg').close(); renderSetup(); $('dlg').showModal(); }); $('harr').addEventListener('click', function () { $('setdlg').close(); setArrange(true); }); $('hreset').addEventListener('click', function () { cfg.pos = {}; save(); layout(); }); $('hclose').addEventListener('click', function () { $('dlg').close(); });
     document.querySelectorAll('#wmenu input[data-w]').forEach(function (i) { i.addEventListener('change', function () { var k = i.dataset.w; if (i.checked) { cfg.show[k] = true; save(); if (!isSet(k)) { $('setdlg').close(); renderSetup(); openSetup(SEC[k]); return; } } else { cfg.show[k] = false; save(); } applyShow(); renderSetup(); }); });
+    $('phurl').addEventListener('input', function () { cfg.pihole.url = $('phurl').value; PH.ver = 0; save(); }); $('phpw').addEventListener('input', function () { cfg.pihole.pw = $('phpw').value; PH.ver = 0; save(); });
+    $('phtest').addEventListener('click', async function () { $('phres').textContent = 'Prüfe …'; PH.ver = 0; try { var st = await phStats(); $('phres').textContent = 'Verbunden: Pi-hole ' + PH.ver + ', ' + phNf.format(st.total || 0) + ' Anfragen heute.'; } catch (e) { $('phres').textContent = phErr(e); } });
+    $('phnew').addEventListener('click', function () { phEdit(-1); });
+    $('phs').addEventListener('change', function () { $('phcust').hidden = $('phs').value !== 'custom'; if ($('phs').value !== 'custom' && !$('phn').value) $('phn').value = PHS[$('phs').value][0]; });
+    $('phsave').addEventListener('click', function () {
+      var src = $('phs').value, name = $('phn').value.trim() || PHS[src][0], path = $('phpath').value.trim();
+      if (src === 'custom' && !/^\/[\w\-./?=&%:,]*$/.test(path)) { $('phres').textContent = 'Der Pfad muss mit / beginnen, zum Beispiel /api/stats/summary.'; return; }
+      var t = { id: phEditing >= 0 ? cfg.pihole.tiles[phEditing].id : 'p' + Date.now().toString(36), name: name.slice(0, 24), icon: $('phi').value.trim().slice(0, 4), color: $('phc').value, src: src };
+      if (src === 'custom') { t.path = path.slice(0, 200); t.jpath = $('phj').value.trim().slice(0, 120); t.unit = $('phu').value.trim().slice(0, 8); }
+      if (phEditing >= 0) cfg.pihole.tiles[phEditing] = t; else if (cfg.pihole.tiles.length < 24) cfg.pihole.tiles.push(t);
+      cfg.show.pihole = true; save(); phEdit(-1); renderSetup(); renderPihole(); layout(); $('phres').textContent = 'Gespeichert.';
+    });
+    $('phstd').addEventListener('click', function () { ['total', 'blocked', 'pct', 'toggle'].forEach(function (k) { if (!cfg.pihole.tiles.some(function (t) { return t.src === k; })) cfg.pihole.tiles.push({ id: 'p' + k, name: PHS[k][0], icon: '', color: '', src: k }); }); cfg.show.pihole = true; save(); renderSetup(); renderPihole(); layout(); });
     $('gear').addEventListener('click', syncMenu); $('dlg').addEventListener('close', applyShow);
     $('hurl').addEventListener('input', function () { cfg.ha.url = $('hurl').value; states = null; save(); }); $('htok').addEventListener('input', function () { cfg.ha.token = $('htok').value.trim(); states = null; save(); });
     $('htest').addEventListener('click', async function () { $('hres').textContent = 'Prüfe …'; try { var r = await ha('/api/'); $('hres').textContent = 'Verbunden: ' + ((r && r.message) || 'ok'); renderHa(); renderEvents(); } catch (e) { $('hres').textContent = clean(e); } });
@@ -171,47 +253,96 @@
     });
   }
   function reorder(arr, ids, key) { var m = {}; arr.forEach(function (x) { m[key(x)] = x; }); var out = []; ids.forEach(function (id) { if (m[id]) { out.push(m[id]); delete m[id]; } }); arr.forEach(function (x) { if (m[key(x)]) out.push(x); }); return out; }
-  var KEYS = ['ha', 'weather', 'events', 'servers'];
-  function orderList() { var seen = {}; return (cfg.order || []).concat(KEYS).filter(function (k) { return KEYS.indexOf(k) >= 0 && !seen[k] && (seen[k] = true); }); }
-  function dockOf(k) { var d = cfg.dock && cfg.dock[k]; return DOCKS[d] ? d : 'bottom'; }
-  function applyOrder() { orderList().forEach(function (k) { var c = $('c-' + k); if (c) { c.dataset.k = k; DOCKS[dockOf(k)].appendChild(c); } }); }
-  function dockAt(x, y) { for (var n in DOCKS) { var r = DOCKS[n].getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return n; } return ''; }
-  function dropInto(k, name, x, y) {
-    var ord = orderList().filter(function (z) { return z !== k; }), before = null;
-    Array.prototype.some.call(DOCKS[name].children, function (e) { if (e.dataset.k === k) return false; var r = e.getBoundingClientRect(); if (y < r.bottom && (name !== 'top' && name !== 'bottom' || x < (r.left + r.right) / 2)) { before = e.dataset.k; return true; } return false; });
-    cfg.dock = cfg.dock || {}; cfg.dock[k] = name; if (cfg.off) delete cfg.off[k];
-    if (before) ord.splice(ord.indexOf(before), 0, k); else { var last = null; ord.forEach(function (z) { if (dockOf(z) === name) last = z; }); if (last) ord.splice(ord.indexOf(last) + 1, 0, k); else ord.push(k); }
-    cfg.order = ord; save(); applyOrder(); applyOffsets();
-  }
-  var SEC = { ha: 's-ha', weather: 's-weather', events: 's-events', servers: 's-servers' };
-  function isSet(k) { return k === 'ha' ? cfg.items.length > 0 : k === 'weather' ? !!cfg.weather : k === 'events' ? (cfg.events.length > 0 || (cfg.cals || []).length > 0) : cfg.servers.length > 0; }
+  var KEYS = ['ha', 'weather', 'events', 'servers', 'pihole'];
+  var SEC = { ha: 's-ha', weather: 's-weather', events: 's-events', servers: 's-servers', pihole: 's-pihole' };
+  function isSet(k) { return k === 'ha' ? cfg.items.length > 0 : k === 'weather' ? !!cfg.weather : k === 'events' ? (cfg.events.length > 0 || (cfg.cals || []).length > 0) : k === 'pihole' ? (cfg.pihole.tiles.length > 0 && !!cfg.pihole.url) : cfg.servers.length > 0; }
   function syncMenu() { document.querySelectorAll('#wmenu input[data-w]').forEach(function (i) { var k = i.dataset.w, ok = isSet(k); i.checked = ok && cfg.show[k] !== false; i.parentNode.querySelector('em').textContent = ok ? '' : 'noch nicht eingerichtet'; }); }
-  function applyOffsets() { var w = document.documentElement.clientWidth || 1; ['ha', 'weather', 'events', 'servers'].forEach(function (k) { var c = $('c-' + k), o = cfg.off && cfg.off[k]; if (c) c.style.transform = o ? 'translate(' + Math.round(o[0] * w) + 'px,' + Math.round(o[1]) + 'px)' : ''; }); }
+  // ---------- Schachbrett
+  var CELL = 40, WIDTH = { ha: 14, weather: 11, events: 11, servers: 9, pihole: 12 }, hold = null;
+  var W = function () { return document.documentElement.clientWidth || 1; };
+  var pageRect = function (e) { var r = e.getBoundingClientRect(); return { l: r.left + scrollX, t: r.top + scrollY, r: r.right + scrollX, b: r.bottom + scrollY }; };
+  function union(list) { var u = null; list.forEach(function (e) { if (!e || e.hidden || !e.offsetParent && e.tagName !== 'BODY') return; var q = pageRect(e); if (q.r - q.l <= 0) return; u = u ? { l: Math.min(u.l, q.l), t: Math.min(u.t, q.t), r: Math.max(u.r, q.r), b: Math.max(u.b, q.b) } : q; }); return u; }
+  // Bereiche, auf denen kein Kasten stehen darf: Gruppen-Leiste, Uhr, Suche, Kacheln, Seitenpunkte
+  function blocks() {
+    var out = [], g = $('groups'), tiles = Array.prototype.slice.call(document.querySelectorAll('#grid .tile')), pg = $('pages');
+    [union(Array.prototype.slice.call(g.children).concat([$('gear')])), union([$('clock')]), union([$('search')]), union(tiles.concat(pg ? [pg] : []))].forEach(function (u) { if (u) out.push(u); });
+    return out;
+  }
+  var hit = function (a, b) { return a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t; };
+  function sizeOf(k) { var c = $('c-' + k), cw = WIDTH[k] || 10; return { cw: cw, w: cw * CELL - 8, rows: Math.max(1, Math.ceil(((c ? c.offsetHeight : 80) + 8) / CELL)) }; }
+  function rectAt(k, col, row, sz) { var l = W() / 2 + col * CELL; return { l: l, t: row * CELL, r: l + sz.w, b: row * CELL + sz.rows * CELL - 8 }; }
+  function clampCol(col, sz) { var max = Math.floor(W() / 2 / CELL) - sz.cw, min = -Math.floor(W() / 2 / CELL); return Math.max(min, Math.min(Math.max(min, max), col)); }
+  function placedRects(except) { var o = []; KEYS.forEach(function (k) { if (k === except) return; var c = $('c-' + k); if (!c || c.hidden || !c.offsetParent) return; var q = pageRect(c); o.push(q); }); return o; }
+  function isFree(k, col, row, sz) { var q = rectAt(k, col, row, sz), pad = 6, bq = { l: q.l - pad, t: q.t - pad, r: q.r + pad, b: q.b + pad }; return !blocks().concat(placedRects(k)).some(function (x) { return hit(bq, x); }); }
+  function nearestFree(k, col, row, sz) {
+    col = clampCol(col, sz); row = Math.max(0, row); if (isFree(k, col, row, sz)) return [col, row];
+    var cand = []; for (var dx = -30; dx <= 30; dx++) for (var dy = -30; dy <= 30; dy++) cand.push([dx, dy]);
+    cand.sort(function (p, q) { return (p[0] * p[0] + p[1] * p[1]) - (q[0] * q[0] + q[1] * q[1]); });
+    for (var i = 0; i < cand.length; i++) { var c2 = clampCol(col + cand[i][0], sz), r2 = row + cand[i][1]; if (r2 >= 0 && isFree(k, c2, r2, sz)) return [c2, r2]; }
+    return null;
+  }
+  // Kaesten ohne gespeicherten Platz stehen der Reihe nach unter den Kacheln
+  function layout() {
+    var vis = KEYS.filter(function (k) { var c = $('c-' + k); return c && !c.hidden; }), bl = blocks(), bottom = 0;
+    bl.forEach(function (u) { bottom = Math.max(bottom, u.b); });
+    var row0 = Math.ceil(bottom / CELL) + 1, cur = { col: 0, row: row0, rowH: 0 }, span = Math.floor(W() / CELL) - 2, free = vis.filter(function (k) { return !cfg.pos[k]; }), total = 0;
+    free.forEach(function (k) { total += sizeOf(k).cw + 1; });
+    cur.col = -Math.floor(Math.min(total, span) / 2);
+    var left = cur.col, maxBottom = 0;
+    vis.forEach(function (k) {
+      var c = $('c-' + k), sz = sizeOf(k), col, row;
+      c.style.width = sz.w + 'px';
+      if (cfg.pos[k]) { col = clampCol(cfg.pos[k][0], sz); row = Math.max(0, cfg.pos[k][1]); }
+      else { if (cur.col + sz.cw - left > span && cur.col > left) { cur.col = left; cur.row += cur.rowH + 1; cur.rowH = 0; } col = clampCol(cur.col, sz); row = cur.row; cur.col += sz.cw + 1; cur.rowH = Math.max(cur.rowH, sz.rows); }
+      c.style.left = Math.round(W() / 2 + col * CELL) + 'px'; c.style.top = row * CELL + 'px'; maxBottom = Math.max(maxBottom, row * CELL + sz.rows * CELL);
+    });
+    document.body.style.minHeight = Math.max(innerHeight, maxBottom + 90) + 'px';
+    drawBoard(bl);
+  }
+  function drawBoard(bl) {
+    if (!arranging()) { layer.style.height = '0'; Array.prototype.slice.call(layer.querySelectorAll('.blk')).forEach(function (e) { e.remove(); }); return; }
+    layer.style.height = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) + 'px';
+    layer.style.setProperty('--ox', Math.round((W() / 2) % (CELL * 2)) + 'px');
+    Array.prototype.slice.call(layer.querySelectorAll('.blk')).forEach(function (e) { e.remove(); });
+    (bl || blocks()).forEach(function (u) { var d = el('div', 'blk'); d.style.cssText = 'left:' + u.l + 'px;top:' + u.t + 'px;width:' + (u.r - u.l) + 'px;height:' + (u.b - u.t) + 'px'; layer.insertBefore(d, layer.firstChild); });
+  }
+  var layT = 0; function relayout() { cancelAnimationFrame(layT); layT = requestAnimationFrame(layout); }
   function setArrange(on) {
+    if (on) { // aktuelle Plaetze festschreiben, damit sich beim Speichern nichts mehr verschiebt
+      KEYS.forEach(function (k) { var c = $('c-' + k); if (!c || c.hidden || cfg.pos[k]) return; var q = pageRect(c), sz = sizeOf(k); cfg.pos[k] = [Math.round((q.l - W() / 2) / CELL), Math.round(q.t / CELL)]; });
+      save();
+    }
     document.body.classList.toggle('arrange', on); $('hbar').hidden = !on;
-    document.querySelectorAll('#ha .htile, .srv').forEach(function (t) { t.draggable = on; });
+    document.querySelectorAll('#ha .htile, .srv, #pihole .htile').forEach(function (t) { t.draggable = on; });
+    layout();
   }
   function initSort() {
     sortable($('ha'), '.htile', { done: function (ids) { cfg.items = reorder(cfg.items, ids, function (x) { return x.id; }); save(); renderHa(); setArrange(true); } });
     sortable($('servers'), '.srv', { vertical: true, done: function (ids) { cfg.servers = ids.map(function (i) { return cfg.servers[+i]; }).filter(Boolean).concat(cfg.servers.filter(function (s, i) { return ids.indexOf(String(i)) < 0; })); save(); renderServers(); setArrange(true); } });
-    // Kaesten frei verschieben: per Zeiger ziehen, Versatz (Bruchteil der Breite / Pixel) wird gemerkt
+    // Kaesten auf dem Schachbrett verschieben: der Kasten folgt der Maus, beim Loslassen rastet er im naechsten freien Feld ein
     document.addEventListener('pointerdown', function (e) {
       if (!arranging() || e.button !== 0 || e.target.closest('.htile, .srv, button, a, input')) return;
-      var c = e.target.closest('.card'); if (!c) return; e.preventDefault();
-      var k = c.dataset.k, o = (cfg.off && cfg.off[k]) || [0, 0], w = document.documentElement.clientWidth || 1, sx = e.clientX, sy = e.clientY;
-      c.setPointerCapture(e.pointerId); c.classList.add('drag'); c.style.zIndex = 5;
-      function mv(ev) { cfg.off = cfg.off || {}; cfg.off[k] = [o[0] + (ev.clientX - sx) / w, o[1] + (ev.clientY - sy)]; applyOffsets(); var h = dockAt(ev.clientX, ev.clientY); for (var n in DOCKS) DOCKS[n].classList.toggle('hot', n === h && n !== dockOf(k)); }
-      function up(ev) { c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); c.classList.remove('drag'); c.style.zIndex = ''; var h = ev && ev.type === 'pointerup' ? dockAt(ev.clientX, ev.clientY) : ''; for (var n in DOCKS) DOCKS[n].classList.remove('hot'); if (h && h !== dockOf(k)) dropInto(k, h, ev.clientX, ev.clientY); else save(); }
-      c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+      var c = e.target.closest('.card'); if (!c || !layer.contains(c)) return; e.preventDefault();
+      var k = c.dataset.k, sz = sizeOf(k), r0 = pageRect(c), sx = e.clientX, sy = e.clientY, ghost = el('div', 'snap'); layer.appendChild(ghost);
+      c.setPointerCapture(e.pointerId); c.classList.add('drag');
+      var tgt = null;
+      function calc(ev) { var l = r0.l + (ev.clientX - sx), t = r0.t + (ev.clientY - sy); c.style.left = l + 'px'; c.style.top = t + 'px'; var col = Math.round((l - W() / 2) / CELL), row = Math.round(t / CELL); col = clampCol(col, sz); row = Math.max(0, row); var ok = isFree(k, col, row, sz); tgt = [col, row]; var q = rectAt(k, col, row, sz); ghost.style.cssText = 'left:' + q.l + 'px;top:' + q.t + 'px;width:' + (q.r - q.l) + 'px;height:' + (q.b - q.t) + 'px'; ghost.classList.toggle('bad', !ok); }
+      function up(ev) {
+        c.removeEventListener('pointermove', calc); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up); c.classList.remove('drag'); ghost.remove();
+        if (ev.type === 'pointerup' && tgt) { var f = nearestFree(k, tgt[0], tgt[1], sz); if (f) { cfg.pos[k] = f; save(); } }
+        layout();
+      }
+      c.addEventListener('pointermove', calc); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     });
-    window.addEventListener('resize', applyOffsets);
+    window.addEventListener('resize', relayout);
+    if (window.ResizeObserver) { var ro = new ResizeObserver(relayout); KEYS.forEach(function (k) { var c = $('c-' + k); if (c) ro.observe(c); }); var g = $('grid'); if (g) ro.observe(g); }
     $('arrange').addEventListener('click', function () { setArrange(false); });
   }
-  function applyShow() { applyOffsets(); syncMenu(); renderHa(); renderWeather(); renderEvents(); renderServers(); }
+  function applyShow() { syncMenu(); renderHa(); renderWeather(); renderEvents(); renderServers(); renderPihole(); layout(); }
 
   (async function () {
-    await load(); bind(); initSort(); applyOrder(); applyShow();
-    setInterval(refreshHa, 15000); setInterval(syncCfg, 4000); setInterval(checkServers, 45000); setInterval(renderEvents, 300000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshHa(); checkServers(); } });
+    await load(); bind(); initSort(); applyShow(); window.__homeLayout = layout;
+    setInterval(refreshHa, 15000); setInterval(refreshPihole, 15000); setInterval(syncCfg, 4000); setInterval(checkServers, 45000); setInterval(renderEvents, 300000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshHa(); refreshPihole(); checkServers(); } });
   })();
 })();

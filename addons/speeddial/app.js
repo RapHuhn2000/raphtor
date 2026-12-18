@@ -38,7 +38,7 @@
     if (!groups.length) groups = [{ id: uid(), name: 'Start', tiles: [] }];
     var bgImage = String(o.bgImage || ''); if (!/^data:image\//i.test(bgImage)) bgImage = '';
     return { groups: groups, active: groups.some(function (g) { return g.id === d.active; }) ? d.active : groups[0].id,
-      opts: { v: 2, size: tileSize(o), cols: Math.max(0, Math.min(8, Number(o.cols) || 0)), bg: THEMES[o.bg] || o.bg === 'image' ? o.bg : 'violet', bgImage: bgImage, search: o.search !== false, clock: o.clock !== false } };
+      opts: { v: 2, size: tileSize(o), cols: Math.max(0, Math.min(12, Math.round(Number(o.cols)) || 0)), rows: Math.max(0, Math.min(10, Math.round(Number(o.rows)) || 0)), bg: THEMES[o.bg] || o.bg === 'image' ? o.bg : 'violet', bgImage: bgImage, search: o.search !== false, clock: o.clock !== false } };
   }
   function read() { try { var d = JSON.parse(localStorage.getItem(KEY)); return d ? clean(d) : null; } catch (e) { return null; } }
   function save() {
@@ -62,7 +62,9 @@
     document.body.style.backgroundImage = img ? 'url("' + o.bgImage + '")' : '';
     var g = $('grid');
     g.classList.toggle('small', o.size === 128);
-    g.style.gridTemplateColumns = o.cols ? 'repeat(' + o.cols + ', ' + o.size + 'px)' : '';
+    var gap = o.size === 128 ? 18 : 22;
+    g.style.gridTemplateColumns = o.cols ? 'repeat(' + o.cols + ', minmax(0, 1fr))' : '';
+    g.style.width = o.cols ? 'min(' + (o.cols * o.size + (o.cols - 1) * gap) + 'px, 96vw)' : '';
     $('search').hidden = !o.search; $('clock').hidden = !o.clock;
   }
 
@@ -125,7 +127,9 @@
   function render() {
     applyOpts(); renderGroups();
     var grid = $('grid'); grid.textContent = '';
-    group().tiles.forEach(function (t) {
+    var all = group().tiles, pp = perPage(), pages = pp ? Math.max(1, Math.ceil((all.length + 1) / pp)) : 1, pg = Math.max(0, Math.min(pages - 1, pageMap[group().id] || 0));
+    pageMap[group().id] = pg; pageStart = pp ? pg * pp : 0;
+    (pp ? all.slice(pageStart, pageStart + pp) : all).forEach(function (t) {
       var a = el('a', 'tile'); a.href = t.url; a.title = t.url;
       var th = el('div', 'thumb');
       if (t.image) th.style.backgroundImage = 'url("' + t.image.replace(/"/g, '%22') + '")';
@@ -141,11 +145,40 @@
       sortTile(a, t);
       grid.appendChild(a);
     });
-    var add = el('div', 'tile add');
-    add.append(el('div', 'thumb', '+'), el('div', 'name', 'Hinzufügen'));
-    add.addEventListener('click', function () { openTile(null); });
-    grid.appendChild(add);
+    if (!pp || all.length < pageStart + pp) {
+      var add = el('div', 'tile add');
+      add.append(el('div', 'thumb', '+'), el('div', 'name', 'Hinzufügen'));
+      add.addEventListener('click', function () { openTile(null); });
+      grid.appendChild(add);
+    }
+    renderPages(pages, pg);
   }
+  // Kacheln pro Seite (breit x hoch); bei "Automatisch" zaehlt die Breite des Fensters
+  var pageMap = {}, pageStart = 0;
+  function perPage() {
+    var o = data.opts; if (!o.rows) return 0; var c = o.cols;
+    if (!c) { var gap = o.size === 128 ? 18 : 22, w = Math.min(o.size === 128 ? 980 : 1500, innerWidth * 0.92); c = Math.max(1, Math.floor((w + gap) / (o.size + gap))); }
+    return c * o.rows;
+  }
+  function gotoPage(n) { pageMap[group().id] = n; render(); }
+  function renderPages(count, cur) {
+    var nav = $('pages'); if (!nav) { nav = el('nav'); nav.id = 'pages'; grid.after(nav); }
+    nav.textContent = ''; nav.hidden = count < 2; if (count < 2) return;
+    for (var i = 0; i < count; i++) (function (n) { var b = el('button', n === cur ? 'on' : ''); b.type = 'button'; b.title = 'Seite ' + (n + 1) + ' von ' + count; b.addEventListener('click', function () { gotoPage(n); }); nav.appendChild(b); })(i);
+  }
+  var wheelT = 0;
+  document.addEventListener('wheel', function (e) {
+    if (!$('pages') || $('pages').hidden || e.ctrlKey || document.querySelector('dialog[open]')) return;
+    if (!e.target.closest || !e.target.closest('#grid, #pages')) return;
+    var pgs = $('pages').children.length, cur = pageMap[group().id] || 0, n = cur + (e.deltaY > 0 ? 1 : -1);
+    if (n < 0 || n >= pgs || Date.now() - wheelT < 350) return; e.preventDefault(); wheelT = Date.now(); gotoPage(n);
+  }, { passive: false });
+  document.addEventListener('keydown', function (e) {
+    if (!$('pages') || $('pages').hidden || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target || {}).tagName || '')) return;
+    var pgs = $('pages').children.length, cur = pageMap[group().id] || 0;
+    if (e.key === 'ArrowRight' && cur < pgs - 1) gotoPage(cur + 1); else if (e.key === 'ArrowLeft' && cur > 0) gotoPage(cur - 1);
+  });
+  var rsT = 0; window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(function () { if (data && data.opts.rows && !data.opts.cols) render(); }, 200); });
 
   // Symbole der Seiten selbst holen und in der Kachel mitspeichern (so landen sie auch im Export). Gelingt es nicht, wird es nach 7 Tagen erneut versucht
   function normIcon(src) {
@@ -276,7 +309,8 @@
       a.style.transition = 'transform .24s ' + EASE; a.style.transform = '';
       var g = a.parentNode;
       var order = Array.prototype.filter.call(g.children, function (x) { return x.item; }).map(function (x) { return x.item; });
-      if (order.length === group().tiles.length) { group().tiles = order; save(); }
+      var allT = group().tiles, part = allT.slice(pageStart, pageStart + order.length);
+      if (order.length === part.length && part.every(function (x) { return order.indexOf(x) >= 0; })) { group().tiles = allT.slice(0, pageStart).concat(order, allT.slice(pageStart + order.length)); save(); }
       setTimeout(function () {
         block = false;
         if (drag) return;
@@ -352,7 +386,7 @@
     var image = $('ti').value.trim(); if (image && !/^(https?:|data:image\/)/i.test(image)) image = norm(image);
     var v = { title: $('tn').value.trim() || hostName(url), url: url, image: image };
     if (editing && editing.url !== url) { editing.icon = ''; editing.iconTry = 0; }
-    if (editing) Object.assign(editing, v); else group().tiles.push(Object.assign({ id: uid() }, v));
+    if (editing) Object.assign(editing, v); else { group().tiles.push(Object.assign({ id: uid() }, v)); pageMap[group().id] = 1e6; }
     editing = null; $('tiledlg').close(); commit();
   });
   $('groupform').addEventListener('submit', function (e) {
@@ -367,12 +401,14 @@
   // ---------------------------------------------------------------- Einstellungen
   $('gear').addEventListener('click', function () {
     var o = data.opts;
-    $('osize').value = o.size; $('ocols').value = o.cols; $('obg').value = o.bg; $('osearch').checked = o.search; $('oclock').checked = o.clock; $('obgfile').value = '';
+    $('osize').value = o.size; $('ocols').value = o.cols; $('orows').value = o.rows; $('obg').value = o.bg; $('osearch').checked = o.search; $('oclock').checked = o.clock; $('obgfile').value = '';
     openDialog('setdlg');
   });
   function setOpt(key, value) { data.opts[key] = value; save(); applyOpts(); }
   $('osize').addEventListener('change', function () { setOpt('size', Number(this.value)); });
-  $('ocols').addEventListener('change', function () { setOpt('cols', Number(this.value)); });
+  (function () { var oc = $('ocols'), or2 = $('orows'), i; oc.appendChild(new Option('Automatisch', 0)); for (i = 2; i <= 12; i++) oc.appendChild(new Option(String(i), i)); or2.appendChild(new Option('Alle auf einer Seite', 0)); for (i = 1; i <= 10; i++) or2.appendChild(new Option(String(i), i)); })();
+  $('ocols').addEventListener('change', function () { setOpt('cols', Number(this.value)); pageMap = {}; render(); });
+  $('orows').addEventListener('change', function () { setOpt('rows', Number(this.value)); pageMap = {}; render(); });
   $('obg').addEventListener('change', function () { setOpt('bg', this.value); if (this.value === 'image' && !data.opts.bgImage) $('obgfile').click(); });
   $('osearch').addEventListener('change', function () { setOpt('search', this.checked); });
   $('oclock').addEventListener('change', function () { setOpt('clock', this.checked); });

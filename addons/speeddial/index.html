@@ -42,8 +42,8 @@
     <h3>Speed Dial</h3>
     <label for="osize">Kachelgröße</label>
     <select id="osize"><option value="128">Klein (wie die Startseite)</option><option value="200">Mittel</option><option value="260">Groß</option></select>
-    <label for="ocols">Spalten</label>
-    <select id="ocols"><option value="0">Automatisch</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="8">8</option></select>
+    <label>Kacheln pro Seite</label>
+    <div class="two"><label for="ocols">breit</label><select id="ocols"></select><label for="orows">hoch</label><select id="orows"></select></div>
     <label for="obg">Hintergrund</label>
     <select id="obg"><option value="violet">Violett</option><option value="blue">Blau</option><option value="green">Grün</option><option value="sunset">Abendrot</option><option value="black">Schwarz</option><option value="image">Eigenes Bild</option></select>
     <input id="obgfile" type="file" accept="image/*">
@@ -55,6 +55,7 @@
       <label class="chk"><input type="checkbox" data-w="weather"> <span>🌤 Wetter</span><em></em></label>
       <label class="chk"><input type="checkbox" data-w="events"> <span>📅 Nächste Termine</span><em></em></label>
       <label class="chk"><input type="checkbox" data-w="servers"> <span>🖥 Geräte im Heimnetz</span><em></em></label>
+      <label class="chk"><input type="checkbox" data-w="pihole"> <span>🛡 Pi-hole</span><em></em></label>
     </div>
     <div class="row left"><button type="button" id="hset">🏠 Zuhause einrichten</button><button type="button" id="harr">✥ Kästen anordnen</button></div>
     <div class="row left"><button type="button" id="export">Exportieren</button><button type="button" id="importbtn">Importieren</button><input type="file" id="import" accept=".json,.html,.htm,.txt,application/json,text/html,text/plain" hidden></div>

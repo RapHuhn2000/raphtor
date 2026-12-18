@@ -371,7 +371,18 @@ if (isWeb) whenRoot(() => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   }
-  function scopeOf(el) { return el.form || document; }
+  function scopeOf(el) { if (el.form) return el.form; const n = el.getRootNode && el.getRootNode(); return n && n.querySelectorAll ? n : document; }
+  // Feld, in dem der Benutzername steht (auch wenn das Passwortfeld erst im naechsten Schritt kommt, wie bei Google, Microsoft oder Amazon)
+  const USER_HINT = /user|login|log-?in|e-?mail|mail|account|konto|benutzer|nutzer|anmeld|kennung|identifier|signin|sign-in|username|kundennummer|handle/i;
+  const NOT_USER = /search|suche|query|coupon|gutschein|newsletter|captcha|zip|plz|city|stadt|phone|telefon|first|last|vorname|nachname|name$/i;
+  function looksLikeUser(t) {
+    if (!(t instanceof HTMLInputElement) || !TEXTLIKE.includes(t.type) || t.readOnly || t.disabled || !visible(t)) return false;
+    const ac = (t.getAttribute('autocomplete') || '').toLowerCase();
+    if (/\b(username|email|webauthn)\b/.test(ac)) return true;
+    if (/\b(off|new-password|one-time-code|name|given-name|family-name|street-address|postal-code|tel)\b/.test(ac)) return false;
+    const hint = [t.name, t.id, t.placeholder, t.getAttribute('aria-label'), t.type === 'email' ? 'email' : ''].join(' ');
+    return USER_HINT.test(hint) && !NOT_USER.test([t.name, t.id].join(' ').replace(/user-?name|e-?mail/ig, ''));
+  }
   function passwordFieldFor(el) {
     if (el.type === 'password') return el;
     return [...scopeOf(el).querySelectorAll('input[type=password]')].find(visible) || null;
@@ -384,14 +395,18 @@ if (isWeb) whenRoot(() => {
 
   let bubble = null, bubbleField = null, bubbleSeq = 0;
   function hideBubble() { bubbleSeq++; if (bubble) { bubble.remove(); bubble = null; } bubbleField = null; }
-  const isLoginField = (t) => t instanceof HTMLInputElement && (t.type === 'password' || (TEXTLIKE.includes(t.type) && !!passwordFieldFor(t)));
+  const isLoginField = (t) => t instanceof HTMLInputElement && (t.type === 'password' || (TEXTLIKE.includes(t.type) && (!!passwordFieldFor(t) || looksLikeUser(t))));
+  const deepTarget = (e) => { try { const p = e.composedPath && e.composedPath(); return (p && p[0]) || e.target; } catch (x) { return e.target; } };
+  const deepActive = () => { let a = document.activeElement; while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement; return a; };
+  let pending = null; // Passwort fuer den zweiten Schritt (Benutzername zuerst, Passwort danach), nur kurz im Speicher
+  const dismissed = new WeakSet();
   async function showBubble(field) {
     const pw = passwordFieldFor(field);
-    if (!pw) return;
+    if (!pw && !looksLikeUser(field)) return;
     const seq = ++bubbleSeq;
     let r;
     try { r = await ipcRenderer.invoke('pw:query'); } catch (e) { return; }
-    if (seq !== bubbleSeq || document.activeElement !== field) return; // inzwischen woanders hingeklickt
+    if (seq !== bubbleSeq || deepActive() !== field) return; // inzwischen woanders hingeklickt
     if (!r || r.state === 'none') return;
     if (bubble) { bubble.remove(); bubble = null; }
     bubbleField = field;
@@ -415,25 +430,44 @@ if (isWeb) whenRoot(() => {
       hideBubble();
       const c = await ipcRenderer.invoke('pw:cred', it.id);
       if (!c) return;
-      const u = userFieldFor(pw);
-      if (u && c.user) setVal(u, c.user);
-      setVal(pw, c.pass);
+      dismissed.add(field);
+      if (pw) {
+        const u = pw === field ? userFieldFor(pw) : field;
+        if (u && c.user) setVal(u, c.user);
+        setVal(pw, c.pass); pending = null;
+      } else { // nur der Benutzername ist da: das Passwort folgt, sobald dessen Feld erscheint
+        if (c.user) setVal(field, c.user);
+        pending = { pass: c.pass, until: Date.now() + 120000 };
+      }
     }));
     sh.appendChild(box);
     document.documentElement.appendChild(hostEl);
     bubble = hostEl;
   }
   document.addEventListener('focusin', (e) => {
-    const t = e.target;
+    const t = deepTarget(e);
     if (!(t instanceof HTMLInputElement)) return;
-    if (t.type === 'password' || (TEXTLIKE.includes(t.type) && passwordFieldFor(t))) showBubble(t);
+    dismissed.delete(t); if (isLoginField(t)) showBubble(t);
   }, true);
+  // Klick in ein schon fokussiertes Feld oder Feld, das die Seite selbst fokussiert hat (Autofokus, Fenster): Angebot erneut zeigen
+  document.addEventListener('mousedown', (e) => { const t = deepTarget(e); if (t instanceof HTMLInputElement && isLoginField(t) && !bubble) { dismissed.delete(t); setTimeout(() => { if (deepActive() === t) showBubble(t); }, 30); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bubble) { const f = bubbleField; hideBubble(); if (f) dismissed.add(f); } }, true);
   // Nur schliessen, wenn der Fokus wirklich kein Anmeldefeld mehr hat (Seiten wie Proxmox wechseln den Fokus zwischen Feldern hin und her)
   document.addEventListener('focusout', () => setTimeout(() => { if (!isLoginField(document.activeElement)) hideBubble(); }, 250), true);
   const place = () => { if (!bubble || !bubbleField || !bubbleField.isConnected) return; const rc = bubbleField.getBoundingClientRect(); bubble.style.left = Math.max(4, rc.left) + 'px'; bubble.style.top = (rc.bottom + 4) + 'px'; };
   window.addEventListener('scroll', place, true);
   window.addEventListener('resize', place);
-  setInterval(() => { if (bubble && (!bubbleField || !bubbleField.isConnected)) hideBubble(); else place(); }, 400);
+  setInterval(() => {
+    if (bubble && (!bubbleField || !bubbleField.isConnected)) hideBubble(); else place();
+    const a = deepActive();
+    // Seite hat das Feld schon vor unserem Hinweis fokussiert (Autofokus) oder erst spaeter eingeblendet
+    if (!bubble && a instanceof HTMLInputElement && !dismissed.has(a) && isLoginField(a) && document.hasFocus()) showBubble(a);
+    if (pending) {
+      if (Date.now() > pending.until) pending = null;
+      else if (a instanceof HTMLInputElement && a.type === 'password' && !a.value) { setVal(a, pending.pass); pending = null; }
+      else { const p = [...document.querySelectorAll('input[type=password]')].find((x) => visible(x) && !x.value); if (p && !p.disabled && document.hasFocus()) { setVal(p, pending.pass); pending = null; } }
+    }
+  }, 400);
 
   let lastCapture = 0;
   function capture(root) {
