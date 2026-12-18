@@ -193,7 +193,7 @@
    "id": "pihole",
    "type": "page",
    "name": "Pi-hole-Armaturenbrett",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "RapHuhn2000",
    "description": "Statistik deines Pi-holes im Heimnetz: Anfragen, geblockte Domains, Verlauf der letzten 24 Stunden, Top-Listen und Blocker pausieren. Fragt nur die Adresse ab, die du eingibst (Pi-hole 5 und 6).",
    "category": "Geräte & Netzwerk",
@@ -204,7 +204,7 @@
    "files": [
     {
      "path": "app.js",
-     "sha256": "343e7333bd6d17c7c9344a745f2cb7493a8be080816e7e50291014705272b6df"
+     "sha256": "e71f9c613593739d407e18402f513a4803a7443d12075e8c51dce04589cb0a38"
     },
     {
      "path": "index.html",
@@ -212,7 +212,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "a9fa0ff7522eb7f2c8448e14602537e8b15b4d6a57afbf054308135b86356be6"
+     "sha256": "09d485d4e8b78b271ca2569056db6fd20e9f38945699f40b3256df80ed3a7a28"
     },
     {
      "path": "style.css",
@@ -467,7 +467,7 @@
    "id": "speeddial",
    "type": "newtab",
    "name": "Raphtor Speed Dial",
-   "version": "1.7.4",
+   "version": "1.7.5",
    "author": "RapHuhn2000",
    "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
    "category": "Startseiten",
@@ -501,7 +501,7 @@
     },
     {
      "path": "home.js",
-     "sha256": "0078a26cc41aff0ec358adfe46c73338cb263ce768bf67f68830bb1f44a20549"
+     "sha256": "0a51c2f5af5426d889382370aa1b07e8de0b499147a291611d99bb0f70765b54"
     },
     {
      "path": "index.html",
@@ -509,7 +509,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "8815124001c3f0bfb877b8d86d339c3e8593fbe2d1dd5de02906a20b35d23108"
+     "sha256": "493244536dde515e592d487f92b22e49def24d4b6c261413184859738c08dcb8"
     },
     {
      "path": "style.css",

@@ -2,7 +2,7 @@
   "id": "pihole",
   "type": "page",
   "name": "Pi-hole-Armaturenbrett",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "RapHuhn2000",
   "description": "Statistik deines Pi-holes im Heimnetz: Anfragen, geblockte Domains, Verlauf der letzten 24 Stunden, Top-Listen und Blocker pausieren. Fragt nur die Adresse ab, die du eingibst (Pi-hole 5 und 6).",
   "page": "index.html",

@@ -117,10 +117,15 @@
     var r = await raphtor.lan.fetch(phBase() + path, { method: o.method || 'GET', headers: h, body: o.json ? JSON.stringify(o.json) : undefined });
     var j = null; try { j = JSON.parse(r.text); } catch (e) { /* kein JSON */ } return { status: r.status, json: j };
   }
+  var phFail = 0, phFailMsg = '', phTooMany = function (r) { return r.status === 429 || !!(r.json && r.json.error && /seats|rate/i.test(String(r.json.error.key || r.json.error.message || ''))); };
   async function phLogin() {
     PH.ver = 0; PH.sid = '';
+    // gemerkte Sitzung (auch von anderen Tabs) weiterverwenden: der Pi-hole hat nur wenige Sitzungsplaetze
+    try { var c = await raphtor.storage.get('phsess'); if (c && c.sid && c.url === phBase() && Date.now() - c.t < 270000) { PH.ver = 6; PH.sid = c.sid; var v = await phReq('/api/auth'); if (v.json && v.json.session && v.json.session.valid) { raphtor.storage.set('phsess', { sid: c.sid, url: c.url, t: Date.now() }).catch(function () {}); return; } PH.ver = 0; PH.sid = ''; } } catch (e) { PH.ver = 0; PH.sid = ''; }
+    if (Date.now() - phFail < 60000 && phFailMsg) throw new Error(phFailMsg);
     var r = await phReq('/api/auth', { method: 'POST', json: { password: cfg.pihole.pw || '' } });
-    if (r.json && r.json.session) { PH.ver = 6; if (!r.json.session.valid) throw new Error('Das Pi-hole-Passwort stimmt nicht.'); PH.sid = r.json.session.sid || ''; return; }
+    if (phTooMany(r)) { phFail = Date.now(); phFailMsg = 'Der Pi-hole hat gerade alle Sitzungsplätze belegt oder zu viele Anmeldeversuche erhalten. Warte etwa 5 Minuten (alte Sitzungen laufen ab) oder starte den Pi-hole neu.'; throw new Error(phFailMsg); }
+    if (r.json && r.json.session) { PH.ver = 6; if (!r.json.session.valid) throw new Error('Das Pi-hole-Passwort stimmt nicht.'); PH.sid = r.json.session.sid || ''; phFail = 0; raphtor.storage.set('phsess', { sid: PH.sid, url: phBase(), t: Date.now() }).catch(function () {}); return; }
     if (r.status === 401 || r.status === 403) { PH.ver = 6; throw new Error('Das Pi-hole-Passwort stimmt nicht.'); }
     PH.ver = 5; var t = await phReq('/admin/api.php?summaryRaw'); if (!t.json || t.json.dns_queries_today === undefined) throw new Error('Das ist kein Pi-hole oder die Adresse stimmt nicht.');
   }

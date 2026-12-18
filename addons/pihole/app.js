@@ -18,12 +18,17 @@
     return { status: r.status, json: j, text: r.text };
   }
   // Pi-hole 6: Anmelden, die Sitzungs-ID kommt im Kopf mit. Pi-hole 5: Token in der Adresse.
+  var lastFail = 0, lastMsg = '';
   async function login() {
+    // gemerkte Sitzung weiterverwenden: der Pi-hole hat nur wenige Sitzungsplaetze, jede neue Anmeldung belegt einen
+    try { var c = await raphtor.storage.get('sess'); if (c && c.sid && c.url === cfg.url && Date.now() - c.t < 270000) { var v = await req0('/api/auth', { sid: c.sid }); if (v.json && v.json.session && v.json.session.valid) { ver = 6; sid = c.sid; raphtor.storage.set('sess', { sid: sid, url: cfg.url, t: Date.now() }).catch(function () {}); return; } } } catch (e) { /* neu anmelden */ }
+    if (Date.now() - lastFail < 60000 && lastMsg) throw new Error(lastMsg);
     var r = await req0('/api/auth', { method: 'POST', json: { password: cfg.pw || '' } });
+    if (tooMany(r)) { lastFail = Date.now(); lastMsg = 'Der Pi-hole hat gerade alle Sitzungsplätze belegt oder zu viele Anmeldeversuche erhalten. Warte etwa 5 Minuten (alte Sitzungen laufen ab) oder starte den Pi-hole neu.'; throw new Error(lastMsg); }
     if (r.json && r.json.session) {
       ver = 6;
       if (!r.json.session.valid) throw new Error('Das Passwort stimmt nicht.');
-      sid = r.json.session.sid || ''; return;
+      sid = r.json.session.sid || ''; lastFail = 0; raphtor.storage.set('sess', { sid: sid, url: cfg.url, t: Date.now() }).catch(function () {}); return;
     }
     if (r.status === 401 || r.status === 403) { ver = 6; throw new Error('Das Passwort stimmt nicht.'); }
     ver = 5; sid = '';
@@ -31,10 +36,11 @@
     if (!t.json || t.json.dns_queries_today === undefined) throw new Error('Das ist kein Pi-hole oder die Adresse stimmt nicht.');
   }
   async function req0(path, o) {
-    o = o || {}; var h = {}; if (o.json) h['Content-Type'] = 'application/json';
+    o = o || {}; var h = {}; if (o.json) h['Content-Type'] = 'application/json'; if (o.sid) h.sid = o.sid;
     var r = await raphtor.lan.fetch(cfg.url + path, { method: o.method || 'GET', headers: h, body: o.json ? JSON.stringify(o.json) : undefined });
     var j = null; try { j = JSON.parse(r.text); } catch (e) {} return { status: r.status, json: j };
   }
+  var tooMany = function (r) { return r.status === 429 || !!(r.json && r.json.error && /seats|rate/i.test(String(r.json.error.key || r.json.error.message || ''))); };
   var tok = function () { return encodeURIComponent(cfg.pw || ''); };
 
   async function load() {
