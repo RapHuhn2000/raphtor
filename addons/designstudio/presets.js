@@ -1,5 +1,8 @@
 // Vorlagen: Grundfarbe, Akzent, Helligkeit (0-10) und Animation. Die Oberflaechenfarben werden daraus berechnet.
 window.PRESETS = [
+  { name: 'Raphtor Standard (zum Anpassen)', base: '#2a1a4a', accent: '#7c5cff', lum: 5, fx: { type: 'glow', color: '#7c5cff', speed: 1, amount: 0.5 } },
+  { name: 'Schlicht (ohne Animation)', base: '#26242e', accent: '#7c5cff', lum: 4, fx: { type: 'none', color: '#7c5cff', speed: 1, amount: 0.5 } },
+  { name: 'Kaminfeuer', base: '#3a1a10', accent: '#ff9a3c', lum: 4, fx: { type: 'flicker', color: '#ff9a3c', speed: 1, amount: 0.5 } },
   { name: 'Mitternachtsblau', base: '#1d3a6e', accent: '#5aa2ff', lum: 5, fx: { type: 'stars', color: '#bcd7ff', speed: 1, amount: 0.5 } },
   { name: 'Cyberpunk Neon', base: '#35114f', accent: '#ff2fb3', lum: 5, fx: { type: 'rain', color: '#37e6ff', speed: 1.4, amount: 0.55 } },
   { name: 'Wüste', base: '#5a3b1c', accent: '#f0a34a', lum: 6, fx: { type: 'drift', color: '#f0a34a', speed: 0.8, amount: 0.5 } },

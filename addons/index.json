@@ -40,7 +40,7 @@
    "id": "designstudio",
    "type": "page",
    "name": "Design-Studio",
-   "version": "1.1.0",
+   "version": "1.2.0",
    "author": "RapHuhn2000",
    "description": "Baue dir dein eigenes Raphtor-Design: Farben einstellen, aus einem Bild erzeugen lassen, kleine Animationen für die Startseite wählen, speichern und teilen.",
    "category": "Komfort",
@@ -60,11 +60,11 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "1432ab207b7d17593124f650013508d964880c34532d8826d56fac92fcf2b9bc"
+     "sha256": "b60f49a69a0766c6c3cb65f5f1f4c3c4f201aca9247245b5f9cd88123e0db4b3"
     },
     {
      "path": "presets.js",
-     "sha256": "6643f50d8c3d180384f140fba91447986e61c2e3ad2436fe2a2dfb340bdcb496"
+     "sha256": "439864dbb33154f62efe38effda826c2b3b59acffc4da1e15e545f3649ccf174"
     },
     {
      "path": "studio.js",
@@ -467,7 +467,7 @@
    "id": "speeddial",
    "type": "newtab",
    "name": "Raphtor Speed Dial",
-   "version": "1.7.1",
+   "version": "1.7.3",
    "author": "RapHuhn2000",
    "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
    "category": "Startseiten",
@@ -497,11 +497,11 @@
     },
     {
      "path": "home.css",
-     "sha256": "d994ebf7f88fd6aa79a1f65ae3516b9597e71203b43d7d918241f7b627b4de19"
+     "sha256": "704119c626278d60d00d2957733cd4bf74ddf43b37f2ffe9d4e1b8b2d3dd38b3"
     },
     {
      "path": "home.js",
-     "sha256": "c83568fbc92c094887187ad5cafb8bfbbac7aa48918ae80e43ce05de8c8c3215"
+     "sha256": "4763cd77c8c65872fdf997bbae14db96bd83005b4b03a993098f4d3e81d74c64"
     },
     {
      "path": "index.html",
@@ -509,7 +509,7 @@
     },
     {
      "path": "manifest.json",
-     "sha256": "c4d5411b5e60c0276d5adefa23e52836cf2975767a41bfd3c23d6c63d55c2127"
+     "sha256": "1710dccc4e2b72372e875e86625258c328616f3b9138cdb74474365255f10550"
     },
     {
      "path": "style.css",
