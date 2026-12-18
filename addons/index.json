@@ -40,7 +40,7 @@
    "id": "designstudio",
    "type": "page",
    "name": "Design-Studio",
-   "version": "1.0.0",
+   "version": "1.1.0",
    "author": "RapHuhn2000",
    "description": "Baue dir dein eigenes Raphtor-Design: Farben einstellen, aus einem Bild erzeugen lassen, kleine Animationen für die Startseite wählen, speichern und teilen.",
    "category": "Komfort",
@@ -56,23 +56,23 @@
     },
     {
      "path": "index.html",
-     "sha256": "ca03576e9f19b299df9af5bcffc16bb3f49e06dd4cd5a56c4532cdcd0a84bcc6"
+     "sha256": "32392e0a1b0156fd7ba14208083fe9d4db2ffedbd346fecf892ee095d929e809"
     },
     {
      "path": "manifest.json",
-     "sha256": "71aebf1247a80cd409edc67327de511333d80f08c6adc46729c66f25ad197149"
+     "sha256": "1432ab207b7d17593124f650013508d964880c34532d8826d56fac92fcf2b9bc"
     },
     {
      "path": "presets.js",
-     "sha256": "dd49eddae17bfafdbdc2979d303750fd08d261ed161732d546731176171fb245"
+     "sha256": "6643f50d8c3d180384f140fba91447986e61c2e3ad2436fe2a2dfb340bdcb496"
     },
     {
      "path": "studio.js",
-     "sha256": "5cee783f2b285f1bd018fc6588cc46bd3d090a3c06536cff02fdccf5b7d2aa05"
+     "sha256": "8cec38851f1139e081377888077bef5bfe131d97b4ed94d42aa4bba198969dae"
     },
     {
      "path": "style.css",
-     "sha256": "35be9f682f3f09b31eb9e814fdaebe7dca72b625adbcab63343c482e114cde34"
+     "sha256": "0ad56cea8047c75e1217a0ce3aa194abbb0dd3ba6aa153e64095e63d63846505"
     }
    ]
   },
