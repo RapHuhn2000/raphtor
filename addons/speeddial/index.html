@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="fx.css">
 </head>
 <body>
+<div id="claudebox" hidden><button type="button" id="claudebtn" title="Verbindet Raphtor mit Claude und öffnet Claude">✨ Claude öffnen und verbinden</button><button type="button" id="claudecont" title="Letzte Claude-Sitzung fortsetzen">↻</button><span id="claudemsg" role="status"></span></div>
   <header>
     <nav id="groups"></nav>
     <button id="gear" type="button" title="Einstellungen">⚙</button>
@@ -58,6 +59,7 @@
       <label class="chk"><input type="checkbox" data-w="servers"> <span>🖥 Geräte im Heimnetz</span><em></em></label>
       <label class="chk"><input type="checkbox" data-w="pihole"> <span>🛡 Pi-hole</span><em></em></label>
     </div>
+    <label class="chk"><input type="checkbox" id="claudeon"> <span>✨ Knopf „Claude öffnen und verbinden“</span><em></em></label>
     <div class="row left"><button type="button" id="hset">🏠 Zuhause einrichten</button><button type="button" id="harr">✥ Kästen anordnen</button></div>
     <div class="row left"><button type="button" id="export">Exportieren</button><button type="button" id="importbtn">Importieren</button><input type="file" id="import" accept=".json,.html,.htm,.txt,application/json,text/html,text/plain" hidden></div>
     <p class="hint" style="margin:6px 0 0;font-size:12px;color:#9a96b8">Importieren versteht eigene Dateien, Speed-Dial-Listen anderer Erweiterungen (JSON) und Chrome-Lesezeichen (HTML oder JSON). Fremde Listen werden zu deinen Kacheln hinzugefügt.</p>

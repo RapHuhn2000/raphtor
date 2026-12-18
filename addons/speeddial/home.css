@@ -1,4 +1,11 @@
 /* Zuhause-Kaesten ueber den Kacheln (home.js). Alles unter #home / #dlg.homedlg, damit der Speed Dial unveraendert bleibt */
+#claudebox { position: fixed; z-index: 14; left: 16px; bottom: 18px; display: flex; gap: 8px; align-items: center; max-width: calc(100vw - 32px); }
+#claudebox[hidden] { display: none; }
+#claudebox button { height: 32px; padding: 0 14px; border: 1px solid rgba(255,255,255,.16); border-radius: 16px; background: rgba(0,0,0,.34); color: #e6e2fb; font: inherit; font-size: 12.5px; cursor: pointer; backdrop-filter: blur(6px); }
+#claudebox button:hover { background: rgba(255,255,255,.14); }
+#claudebox button:disabled { opacity: .55; cursor: default; }
+#claudebox #claudecont { padding: 0 10px; }
+#claudemsg { font-size: 12px; color: #cfcbe6; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
 #hbar { position: fixed; z-index: 15; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 22px; background: #1b1830; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 #hbar button { height: 30px; padding: 0 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: rgba(0,0,0,.28); color: #cfcbe6; font: inherit; font-size: 12.5px; cursor: pointer; }
 #hbar button:hover { background: rgba(255,255,255,.12); }

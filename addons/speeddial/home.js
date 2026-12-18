@@ -401,7 +401,23 @@
     if (window.ResizeObserver) { var ro = new ResizeObserver(relayout); KEYS.forEach(function (k) { var c = $('c-' + k); if (c) ro.observe(c); }); var g = $('grid'); if (g) ro.observe(g); }
     $('arrange').addEventListener('click', function () { setArrange(false); });
   }
-  function applyShow() { syncMenu(); renderHa(); renderWeather(); renderEvents(); renderServers(); renderPihole(); layout(); }
+  // ---------- Knopf: Claude öffnen und verbinden
+  function syncClaude() { var on = !!cfg.claudeBtn; $('claudebox').hidden = !on; $('claudeon').checked = on; $('claudeon').parentNode.querySelector('em').textContent = ''; }
+  async function claudeGo(mode) {
+    var m = $('claudemsg'); m.textContent = 'Einen Moment …'; $('claudebtn').disabled = true; $('claudecont').disabled = true;
+    try {
+      var r = await raphtor.claude.connect(mode);
+      m.textContent = r.ok ? (r.opened ? '✓ Verbunden. Claude öffnet sich.' : '✓ Verbunden. Öffne jetzt Claude Code.') : (r.message || 'Das hat nicht geklappt.');
+    } catch (e) {
+      // ältere Raphtor-Version oder Add-On „Claude-Verbindung“ fehlt: dessen Seite öffnen, dort ist derselbe Knopf
+      m.textContent = 'Die Claude-Verbindung wird geöffnet …'; setTimeout(function () { location.href = 'raphtor-addon://claude/'; }, 500);
+    }
+    $('claudebtn').disabled = false; $('claudecont').disabled = false; clearTimeout(claudeT); claudeT = setTimeout(function () { m.textContent = ''; }, 9000);
+  }
+  var claudeT = 0;
+  $('claudeon').addEventListener('change', function () { cfg.claudeBtn = $('claudeon').checked; save(); syncClaude(); });
+  $('claudebtn').addEventListener('click', function () { claudeGo('new'); }); $('claudecont').addEventListener('click', function () { claudeGo('continue'); });
+  function applyShow() { syncClaude(); syncMenu(); renderHa(); renderWeather(); renderEvents(); renderServers(); renderPihole(); layout(); }
 
   (async function () {
     await load(); bind(); initSort(); applyShow(); window.__homeLayout = layout;

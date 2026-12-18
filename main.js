@@ -2180,6 +2180,13 @@ function setupIpc() {
         prefsApi.save({ design: id, startBg: id, accent: DESIGNS[id].accent }); applyWindowBg(); push(); return true;
       }
       case 'claude.status': case 'claude.set': case 'claude.newToken': case 'claude.connect': {
+        // Die gewaehlte Startseite darf nur "verbinden" und den Status ohne Schluessel abfragen, wenn das Add-On Claude-Verbindung installiert und freigegeben ist
+        const cm = addons.manifest('claude');
+        if ((method === 'claude.connect' || method === 'claude.status') && mf.type === 'newtab' && settings.newtabAddon === id && e.senderFrame === e.sender.mainFrame && cm && cm.type === 'page' && addons.permsOf(cm).includes('claude') && grantedOf('claude').includes('claude')) {
+          if (method === 'claude.status') { const s0 = claudeBridge.status(); return { enabled: !!s0.enabled, running: !!s0.running }; }
+          const r0 = await claudeBridge.connect(); if (r0.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(a[0] === 'continue' ? 'claude://code/continue?session=last&source=desktop_action' : 'claude://code/new?source=desktop_action'); r0.opened = true; } catch (er) { r0.opened = false; } }
+          return { ok: !!r0.ok, message: r0.message || '', opened: !!r0.opened };
+        }
         if (!has('claude') || mf.type !== 'page') throw new Error('Recht fehlt');
         if (method === 'claude.status') return claudeBridge.status();
         if (method === 'claude.newToken') return claudeBridge.newToken();
