@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="dark"><title>Raptor – Einstellungen</title><link rel="stylesheet" href="options.css"></head>
+<body><div class="wrap">
+  <header class="row"><h1>Raptor-Maskottchen</h1><span class="sp"></span><span id="saved" class="muted"></span></header>
+  <p class="muted">Hier stellst du ein, wie oft dein Raptor kommt und was er alles macht. Änderungen gelten sofort auf allen Seiten.</p>
+
+  <div class="two">
+    <div>
+      <section class="card"><h2>Wie aktiv?</h2>
+        <div class="seg" id="level"><button data-v="ruhig" type="button">Ruhig</button><button data-v="normal" type="button">Normal</button><button data-v="aktiv" type="button">Aktiv</button><button data-v="wirbelwind" type="button">Wirbelwind</button></div>
+        <p class="muted small" id="levelnote"></p>
+      </section>
+      <section class="card"><h2>Was er macht</h2>
+        <label class="chk"><input type="checkbox" data-k="say"> Spazieren, Sprüche, Gähnen und Brüllen</label>
+        <label class="chk"><input type="checkbox" data-k="wave"> Winken</label>
+        <label class="chk"><input type="checkbox" data-k="dance"> Tanzen</label>
+        <label class="chk"><input type="checkbox" data-k="tip"> Tipps zu Tastenkürzeln und Funktionen</label>
+        <label class="chk"><input type="checkbox" data-k="time"> Sprüche zur Uhrzeit, zum Wochenende und zu Feiertagen</label>
+        <label class="chk"><input type="checkbox" data-k="peek"> Hervorschauen, sich hinter Bildern verstecken und weglaufen</label>
+        <label class="chk"><input type="checkbox" data-k="tabs"> Reagieren, wenn du Tabs schließt oder sehr viele offen hast</label>
+        <label class="chk"><input type="checkbox" data-k="idle"> Einschlafen, wenn du 4 Minuten nichts machst</label>
+        <label class="chk"><input type="checkbox" data-k="drag"> Mit der Maus hochheben und fallen lassen</label>
+        <label class="chk"><input type="checkbox" data-k="anger"> Wird sauer, wenn du ihn immer wieder hochhebst</label>
+      </section>
+      <section class="card"><h2>Reaktionen auf Seiten</h2>
+        <label class="chk"><input type="checkbox" data-k="write"> „Es sieht so aus, als würdest du einen Text schreiben …“ (nur die Länge zählt, gelesen wird nichts)</label>
+        <label class="chk"><input type="checkbox" data-k="login"> Wegschauen bei Passwortfeldern</label>
+        <label class="chk"><input type="checkbox" data-k="sites"> Kurze Sprüche auf bekannten Seiten (YouTube, GitHub, Wikipedia, Shops, Twitch, Reddit)</label>
+        <p class="muted small">Der Raptor liest keine Seiteninhalte und schickt nichts ins Internet.</p>
+      </section>
+    </div>
+    <div>
+      <section class="card"><h2>Aussehen</h2>
+        <div id="pv" class="pv"></div>
+        <div class="row"><label>Hut <select id="hat"></select></label><label>Größe <select id="size"><option value="s">Klein</option><option value="m">Mittel</option><option value="l">Groß</option></select></label></div>
+        <div class="row"><label class="grow">Name, mit dem er dich begrüßt <input id="name" maxlength="24" placeholder="(leer lassen für keinen)"></label></div>
+      </section>
+      <section class="card"><h2>Gleich ausprobieren</h2>
+        <p class="muted small">Der Raptor erscheint auf der Seite, die du danach ansiehst. Wechsle nach dem Klick zu einem anderen Tab.</p>
+        <div class="row" id="calls"><button data-c="call" type="button">Rufen</button><button data-c="wave" type="button">Winken</button><button data-c="dance" type="button">Tanzen</button><button data-c="tip" type="button">Tipp</button><button data-c="roar" type="button">Brüllen</button><button data-c="peek" type="button">Hervorschauen</button><button data-c="peektop" type="button">Von oben schauen</button><button data-c="hide" type="button">Verstecken</button><button data-c="hideseek" type="button">Verstecken und weglaufen</button><button data-c="sleep" type="button">Schlafen schicken</button><button data-c="wake" type="button">Wecken</button></div>
+      </section>
+      <section class="card"><h2>Seiten ohne Raptor</h2>
+        <textarea id="skip" rows="4" placeholder="eine Adresse pro Zeile, z. B. bank.de"></textarea>
+        <p class="muted small">Auf diesen Seiten (und ihren Unterseiten) lässt er sich nicht blicken.</p>
+      </section>
+      <section class="card"><h2>Tastenkürzel</h2><p class="muted small">Alt + R ruft den Raptor, Alt + Umschalt + R schickt ihn schlafen oder weckt ihn.</p><div class="row"><button id="reset" type="button">Alles auf Standard zurücksetzen</button></div></section>
+    </div>
+  </div>
+</div><script src="dino-shared.js"></script><script src="options.js"></script></body></html>

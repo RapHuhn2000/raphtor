@@ -267,11 +267,11 @@
    "id": "raptor",
    "type": "pagescript",
    "name": "Raptor-Maskottchen",
-   "version": "1.0.0",
+   "version": "2.0.0",
    "author": "RapHuhn2000",
-   "description": "Dein Raptor läuft ab und zu über den unteren Seitenrand, reagiert auf geschlossene Tabs und lässt sich anklicken. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen.",
+   "description": "Dein Raptor kommt vorbei, winkt, tanzt, gibt Tipps, trägt Hüte, schläft bei Ruhe ein und reagiert auf deine Tabs und Seiten. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen. Unter „Einstellen“ legst du fest, was er macht.",
    "category": "Spiele & Spaß",
-   "minVersion": "0.3.27",
+   "minVersion": "0.3.36",
    "permissions": [
     "tabs"
    ],
@@ -280,12 +280,28 @@
    ],
    "files": [
     {
+     "path": "dino-shared.js",
+     "sha256": "3d10ceb67da44ce2f088a64d71a3958c885534ede2a773dc91131176895ccc4b"
+    },
+    {
      "path": "manifest.json",
-     "sha256": "a57bb1055b7a5bacb9398656002c94674e53cba677b78bf9deaf4a2ad7ec9e7d"
+     "sha256": "2548733b724c6ac9d3b3bb6b30447caf2b5aff91d002fc01abd2bd2073a7bf69"
+    },
+    {
+     "path": "options.css",
+     "sha256": "a351ac5e38a7a2e2e6e26e0b4184b0e2934b5147de44d5567cffc64b4e431438"
+    },
+    {
+     "path": "options.html",
+     "sha256": "b82be7dd2349c98271716012f2ecf0bf6aacf20350fe27ead52ba2c1fc5e72df"
+    },
+    {
+     "path": "options.js",
+     "sha256": "bf82aa25c0ca3e766b4673e8e93f06e05b2216dc38700290a9c47d4678b0e2e1"
     },
     {
      "path": "raptor.js",
-     "sha256": "ae4cf1ad7d8a05c455319449061ff1acc2ab6ef9ebc8b6c86ec6b37ab81a9d6b"
+     "sha256": "53fd9170f65f23d3aec8eb7d7573f740b67bccd1d5984d859ab490869672b8e7"
     }
    ]
   },

@@ -2,9 +2,9 @@
   "id": "raptor",
   "type": "pagescript",
   "name": "Raptor-Maskottchen",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "RapHuhn2000",
-  "description": "Dein Raptor läuft ab und zu über den unteren Seitenrand, reagiert auf geschlossene Tabs und lässt sich anklicken. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen.",
+  "description": "Dein Raptor kommt vorbei, winkt, tanzt, gibt Tipps, trägt Hüte, schläft bei Ruhe ein und reagiert auf deine Tabs und Seiten. Alt+R ruft ihn, Alt+Shift+R schickt ihn schlafen. Unter „Einstellen“ legst du fest, was er macht.",
   "script": "raptor.js",
   "permissions": [
     "tabs"
@@ -12,6 +12,7 @@
   "matches": [
     "*"
   ],
-  "minVersion": "0.3.27",
-  "category": "Spiele & Spaß"
+  "minVersion": "0.3.36",
+  "category": "Spiele & Spaß",
+  "options": "options.html"
 }
