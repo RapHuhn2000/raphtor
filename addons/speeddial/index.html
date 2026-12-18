@@ -5,6 +5,7 @@
 <meta name="color-scheme" content="dark">
 <title>Startseite</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
   <header>
@@ -48,11 +49,20 @@
     <input id="obgfile" type="file" accept="image/*">
     <label class="chk"><input type="checkbox" id="osearch"> Suchfeld anzeigen</label>
     <label class="chk"><input type="checkbox" id="oclock"> Uhr anzeigen</label>
+    <label>Widgets auf der Startseite</label>
+    <div id="wmenu">
+      <label class="chk"><input type="checkbox" data-w="ha"> <span>🏠 Zuhause (Home Assistant)</span><em></em></label>
+      <label class="chk"><input type="checkbox" data-w="weather"> <span>🌤 Wetter</span><em></em></label>
+      <label class="chk"><input type="checkbox" data-w="events"> <span>📅 Nächste Termine</span><em></em></label>
+      <label class="chk"><input type="checkbox" data-w="servers"> <span>🖥 Geräte im Heimnetz</span><em></em></label>
+    </div>
+    <div class="row left"><button type="button" id="hset">🏠 Zuhause einrichten</button><button type="button" id="harr">✥ Kästen anordnen</button></div>
     <div class="row left"><button type="button" id="export">Exportieren</button><button type="button" id="importbtn">Importieren</button><input type="file" id="import" accept=".json" hidden></div>
     <div class="row"><button type="button" class="primary" data-close>Fertig</button></div>
   </dialog>
 
   <div id="toast" hidden></div>
   <script src="app.js"></script>
+  <script src="home.js"></script>
 </body>
 </html>

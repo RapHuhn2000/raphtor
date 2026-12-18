@@ -166,6 +166,30 @@
    ]
   },
   {
+   "id": "notizen",
+   "type": "pagescript",
+   "name": "Schnellnotizen und Merkliste",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Auf jeder Seite per Alt+N ein Notizfenster am Rand, mit mehreren Notizen und einer Merkliste „Später lesen“. Alt+Umschalt+N merkt die aktuelle Seite. Alles bleibt auf deinem Computer.",
+   "category": "Komfort",
+   "minVersion": "0.3.27",
+   "permissions": [],
+   "matches": [
+    "*"
+   ],
+   "files": [
+    {
+     "path": "manifest.json",
+     "sha256": "43872548220f7841c29782b05eba425e76ed7e7acdb9a2d7fa5ebc7c37df390e"
+    },
+    {
+     "path": "notes.js",
+     "sha256": "0ce9ece6c59a7d7f343abc8cdd1bfe780d9a498d9fb6140ea9375a348bbe102e"
+    }
+   ]
+  },
+  {
    "id": "pihole",
    "type": "page",
    "name": "Pi-hole-Armaturenbrett",
@@ -443,23 +467,39 @@
    "id": "speeddial",
    "type": "newtab",
    "name": "Raphtor Speed Dial",
-   "version": "1.4.0",
+   "version": "1.5.0",
    "author": "RapHuhn2000",
-   "description": "Neue Startseite mit kompakten Kacheln in Gruppen: eigene Bilder, Verschieben per Gedrückthalten, Hintergrund, Größe und Spalten einstellbar, Export und Import.",
+   "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
    "category": "Startseiten",
-   "minVersion": "0.3.27",
+   "minVersion": "0.3.36",
+   "permissions": [
+    "lan",
+    "network"
+   ],
+   "hosts": [
+    "api.open-meteo.com",
+    "geocoding-api.open-meteo.com"
+   ],
    "files": [
     {
      "path": "app.js",
      "sha256": "84d00c415f18d879816f512c09d993b4b4c16f4fd5910346a9a31d2a1c627647"
     },
     {
+     "path": "home.css",
+     "sha256": "213b47066b6101cb38ab5417b64f21b4a0bc0961a14169cea8848b812cbbc931"
+    },
+    {
+     "path": "home.js",
+     "sha256": "582299aade9a13d45d9a7cdd6935b28de6b728a7151cf4c7dae285ff9224beab"
+    },
+    {
      "path": "index.html",
-     "sha256": "6f1c13d3054951cc6f1e40e3314147a1dc7ca92e54512c4b31f62514eb0bd76f"
+     "sha256": "3287451a0dc4085f5cc1adbf6882bd4014fcde678f36621a1429331fc76001a2"
     },
     {
      "path": "manifest.json",
-     "sha256": "c72ea1d4e1e756bcbdac184ee04a037a251c5b3b618bdfebf3f8804801e9faf7"
+     "sha256": "8990937243fcb3192c3113e9fb5af5ba7346913ae0de97752f8071f6d2ad6caa"
     },
     {
      "path": "style.css",

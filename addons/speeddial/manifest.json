@@ -2,10 +2,18 @@
   "id": "speeddial",
   "type": "newtab",
   "name": "Raphtor Speed Dial",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "RapHuhn2000",
-  "description": "Neue Startseite mit kompakten Kacheln in Gruppen: eigene Bilder, Verschieben per Gedrückthalten, Hintergrund, Größe und Spalten einstellbar, Export und Import.",
+  "description": "Neue Startseite mit Kacheln in Gruppen (eigene Bilder, Verschieben, Hintergrund, Export/Import) und auf Wunsch Zuhause-Kästen darüber: Home-Assistant-Geräte schalten, Wetter, nächste Termine und Erreichbarkeit deiner Geräte im Heimnetz. Die Kästen lassen sich frei anordnen.",
   "page": "index.html",
-  "minVersion": "0.3.27",
-  "category": "Startseiten"
+  "minVersion": "0.3.36",
+  "category": "Startseiten",
+  "permissions": [
+    "lan",
+    "network"
+  ],
+  "hosts": [
+    "api.open-meteo.com",
+    "geocoding-api.open-meteo.com"
+  ]
 }

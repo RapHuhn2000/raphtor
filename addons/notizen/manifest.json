@@ -1,0 +1,15 @@
+{
+  "id": "notizen",
+  "type": "pagescript",
+  "name": "Schnellnotizen und Merkliste",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Auf jeder Seite per Alt+N ein Notizfenster am Rand, mit mehreren Notizen und einer Merkliste „Später lesen“. Alt+Umschalt+N merkt die aktuelle Seite. Alles bleibt auf deinem Computer.",
+  "script": "notes.js",
+  "permissions": [],
+  "matches": [
+    "*"
+  ],
+  "minVersion": "0.3.27",
+  "category": "Komfort"
+}

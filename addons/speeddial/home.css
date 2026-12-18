@@ -1,0 +1,42 @@
+/* Zuhause-Kaesten ueber den Kacheln (home.js). Alles unter #home / #dlg.homedlg, damit der Speed Dial unveraendert bleibt */
+#hbar { position: fixed; z-index: 15; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; padding: 8px 12px; border-radius: 22px; background: #1b1830; border: 1px solid rgba(255,255,255,.18); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#hbar button { height: 30px; padding: 0 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 15px; background: rgba(0,0,0,.28); color: #cfcbe6; font: inherit; font-size: 12.5px; cursor: pointer; }
+#hbar button:hover { background: rgba(255,255,255,.12); }
+#arrhint { color: #e1def2; font-size: 12.5px; max-width: 360px; } #arrange { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+.dock .card { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.09); border-radius: 16px; padding: 14px 16px; backdrop-filter: blur(6px); }
+.dock .card h2 { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #c7c2e6; }
+.dock .muted, .homedlg .muted { color: #9a96b8; } .dock .sm, .homedlg .sm { font-size: 12.5px; }
+.dock .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 9px; }
+.dock .htile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 80px; padding: 9px 5px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); text-align: center; color: #f2f2f8; font: inherit; font-size: 12.5px; line-height: 1.2; cursor: pointer; overflow: hidden; height: auto; }
+.dock .htile:hover { background: rgba(255,255,255,.14); } .dock .ic { font-size: 25px; line-height: 1; } .dock .st { opacity: .7; font-size: 11.5px; }
+.dock .htile.on { background: color-mix(in srgb, var(--accent) 45%, transparent); border-color: var(--accent); } .dock .htile.bad { opacity: .45; } .dock .htile.sensor { cursor: default; }
+.dock .wnow { display: flex; align-items: center; gap: 14px; } .dock .wnow .big { font-size: 44px; } .dock .wnow .t { font-size: 32px; font-weight: 300; }
+.dock .wdays { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; } .dock .wd { text-align: center; padding: 7px 4px; border-radius: 10px; background: rgba(255,255,255,.06); font-size: 12.5px; } .dock .wd b { display: block; font-size: 18px; }
+.dock .ev { display: flex; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .dock .ev:last-child { border: 0; } .dock .ev .w { width: 92px; flex: none; color: #c7c2e6; font-size: 13px; } .dock .ev .ti { flex: 1; }
+.dock .srv { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,.07); } .dock .srv:last-child { border: 0; } .dock .dot { width: 11px; height: 11px; border-radius: 50%; background: #666; flex: none; } .dock .dot.ok { background: #3ddc84; box-shadow: 0 0 8px #3ddc84aa; } .dock .dot.no { background: #ff5a5a; } .dock .srv .n { flex: 1; } .dock .srv .ms { color: #9a96b8; font-size: 12.5px; }
+.dock .hint { color: #9a96b8; font-size: 13.5px; }
+body.arrange .dock .htile, body.arrange .dock .srv { cursor: grab; outline: 2px dashed rgba(255,255,255,.35); outline-offset: -3px; } body.arrange .dock .card { outline: 2px dashed rgba(255,255,255,.3); outline-offset: 3px; cursor: grab; } .dock .drag { opacity: .35; } .dock .card.drag { opacity: .85; cursor: grabbing; touch-action: none; }
+/* Einrichten-Fenster */
+dialog.homedlg { width: min(760px, 94vw); max-height: 90vh; padding: 0; } .homedlg .dlg-in { padding: 20px 24px 26px; max-height: 90vh; overflow: auto; }
+.homedlg h1 { margin: 0; font-size: 20px; } .homedlg h3 { margin: 16px 0 8px; font-size: 13.5px; color: #c7c2e6; }
+.homedlg .hrow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; } .homedlg .hsp { flex: 1; } .homedlg .grow { flex: 1; min-width: 140px; }
+.homedlg label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #cfcbe6; margin: 6px 0; } .homedlg .hrow label { margin: 0; } .homedlg .chk { flex-direction: row; align-items: center; gap: 8px; } .homedlg .chk input { width: auto; height: auto; }
+.homedlg details { margin: 10px 0; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(255,255,255,.03); } .homedlg summary { cursor: pointer; padding: 12px 14px; font-weight: 600; } .homedlg .box { padding: 4px 14px 14px; }
+.homedlg .pick { max-height: 220px; overflow: auto; border-radius: 10px; background: rgba(0,0,0,.25); margin: 6px 0; } .homedlg .pick:empty { display: none; } .homedlg .pick .it { display: flex; gap: 10px; align-items: center; padding: 7px 10px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,.05); } .homedlg .pick .it:hover { background: rgba(255,255,255,.08); } .homedlg .pick .it.sel { background: color-mix(in srgb, var(--accent) 35%, transparent); } .homedlg .pick .id { color: #8c88a8; font-size: 12px; margin-left: auto; }
+.homedlg .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .homedlg .chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 16px; background: rgba(255,255,255,.1); font-size: 13px; } .homedlg .chip button { height: 26px; padding: 0 8px; background: transparent; font-size: 15px; }
+
+#wmenu { display: flex; flex-direction: column; gap: 2px; } #wmenu .chk { margin: 4px 0; } #wmenu em { font-style: normal; color: #8c88a8; font-size: 11.5px; margin-left: auto; }
+
+/* Andockstellen */
+.dock { display: grid; gap: 14px; align-content: start; }
+.dock.top, .dock.bottom { width: min(1240px, 94vw); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); margin-left: auto; margin-right: auto; } .dock.top { margin-bottom: 26px; } .dock.bottom { margin-top: 30px; }
+.dock:not(:has(.card:not([hidden]))) { display: none; }
+body.arrange .dock { display: grid !important; min-height: 74px; outline: 2px dashed rgba(255,255,255,.22); outline-offset: 4px; border-radius: 14px; }
+body.arrange .dock::before { content: attr(data-label); grid-column: 1 / -1; font-size: 11.5px; color: #9a96b8; text-align: center; }
+
+/* Mitte bleibt immer mittig: links und rechts je eine gleich breite Spalte */
+#mid { --cw: 1500px; display: grid; grid-template-columns: minmax(0, 1fr) min(var(--cw), 92vw) minmax(0, 1fr); gap: 16px; align-items: start; width: 100%; padding: 0 14px; box-sizing: border-box; } #mid:has(#grid.small) { --cw: 980px; }
+#center { width: 100%; min-width: 0; } #center #grid { width: 100% !important; }
+#side-l, #side-r { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; min-width: 0; } #side-l .dock.edgel { margin-right: auto; } #side-l .dock.left { margin-left: auto; } #side-r .dock.right { margin-right: auto; } #side-r .dock.edger { margin-left: auto; }
+.dock.edgel, .dock.left, .dock.right, .dock.edger { flex: 1 1 240px; min-width: 0; max-width: 320px; }
+@media (max-width: 1500px) { #mid { grid-template-columns: 1fr; justify-items: center; } #side-l, #side-r { flex-direction: column; align-items: center; width: 100%; } .dock.edgel, .dock.left, .dock.right, .dock.edger { width: min(1240px, 94vw); flex: none; margin: 0 !important; } #center { width: min(var(--cw), 92vw); } }
