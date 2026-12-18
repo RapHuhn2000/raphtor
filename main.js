@@ -914,6 +914,25 @@ async function lanFetch(href, opts) {
   const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 2097152) throw new Error('Antwort zu groß');
   return { status: r.status, text: buf.toString('utf8') };
 }
+// Webseiten (https) duerfen Geraete im Heimnetz (http) nur nach Freigabe fragen: Chromium sperrt das als "Mixed Content", deshalb laeuft die Anfrage ueber Raphtor (nur private Adressen)
+const LAN_DROP = new Set(['host', 'content-length', 'connection', 'cookie', 'origin', 'referer', 'transfer-encoding', 'upgrade', 'via', 'proxy-authorization', 'te', 'keep-alive']);
+async function pageLanFetch(e, req) {
+  const top = e.sender.getURL(); let topHost = ''; try { const p = new URL(top); if (!/^https?:$/.test(p.protocol)) throw 0; topHost = p.hostname; } catch (er) { throw new Error('Nicht erlaubt'); }
+  const q = req && typeof req === 'object' ? req : {};
+  let u; try { u = new URL(String(q.url)); } catch (er) { throw new Error('Ungültige Adresse'); }
+  if (u.protocol !== 'http:' || u.username || u.password) throw new Error('Nur http-Adressen im Heimnetz');
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  let ips; try { ips = net.isIP(host) ? [host] : (await require('dns').promises.lookup(host, { all: true })).map((x) => x.address); } catch (er) { throw new Error('Adresse nicht gefunden'); }
+  if (!ips.length || !ips.every(isPrivateIp)) throw new Error('Nur Geräte im Heimnetz erlaubt');
+  if (!(await askPermissions(topHost, ['lan']))) throw new Error('Nicht erlaubt');
+  const method = String(q.method || 'GET').toUpperCase(); if (!['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD'].includes(method)) throw new Error('Methode nicht erlaubt');
+  const headers = {}; for (const [k, v] of Array.isArray(q.headers) ? q.headers : []) { const kk = String(k).toLowerCase(); if (!LAN_DROP.has(kk) && !kk.startsWith('sec-') && /^[a-z0-9!#$%&'*+.^_`|~-]+$/.test(kk)) headers[kk] = String(v).slice(0, 2000); }
+  let body; if (method !== 'GET' && method !== 'HEAD' && q.body) { body = Buffer.from(q.body); if (body.length > 20 * 1024 * 1024) throw new Error('Daten zu groß'); }
+  const r = await fetch(u.href, { method, headers, body, redirect: 'manual', signal: AbortSignal.timeout(30000) });
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 20 * 1024 * 1024) throw new Error('Antwort zu groß');
+  const outH = []; r.headers.forEach((v, k) => { if (!['set-cookie', 'content-encoding', 'content-length', 'transfer-encoding'].includes(k)) outH.push([k, v]); });
+  return { status: r.status, statusText: r.statusText || '', headers: outH, body: [101, 204, 205, 304].includes(r.status) ? null : buf };
+}
 function setupSession() {
   ses = session.fromPartition(IS_PRIVATE ? 'private' : 'persist:main');
   ses.setUserAgent(app.userAgentFallback, ACCEPT_LANG);
@@ -1298,7 +1317,7 @@ function openPrompt() {
 function wcActive() { return wcOf(activeTab()); }
 function zoom(d) { const w = wcActive(); if (w) w.setZoomLevel(d === 0 ? 0 : w.getZoomLevel() + d); }
 // Berechtigungen pro Seite (Kamera, Mikrofon, Standort, Benachrichtigungen): fragen, merken, im Menue aenderbar
-const PERM_LABELS = { camera: 'Kamera', microphone: 'Mikrofon', geolocation: 'Standort', notifications: 'Benachrichtigungen' };
+const PERM_LABELS = { camera: 'Kamera', microphone: 'Mikrofon', geolocation: 'Standort', notifications: 'Benachrichtigungen', lan: 'Geräte in deinem Heimnetz' };
 function permKinds(permission, details) {
   if (permission === 'media') {
     const mt = (details && details.mediaTypes) || [];
@@ -1972,6 +1991,7 @@ function setupVaultIpc() {
     return items.length ? { state: 'ok', items } : { state: 'none' };
   });
   ipcMain.handle('pw:cred', (e, id) => { if (claudeBridge.running() || !vault.isUnlocked()) return null; pmTouch(); return vault.getCred(String(id), frameHost(e)); });
+  ipcMain.handle('page-lan', (e, req) => pageLanFetch(e, req));
   ipcMain.handle('pw:open', () => { openPasswordManager(); return true; });
   ipcMain.on('pw:capture', async (e, d) => {
     if (claudeBridge.running()) return;

@@ -7,6 +7,34 @@ const { contextBridge, ipcRenderer, webFrame } = require('electron');
 let adsOff = false;
 try { if (/^https?:$/.test(location.protocol)) adsOff = ipcRenderer.sendSync('ads-off', location.hostname) === true; } catch (e) { /* egal */ }
 
+// ---------------------------------------------------------------- Geraete im Heimnetz (http) von https-Seiten aus: Chromium sperrt das als Mixed Content,
+// deshalb laeuft fetch() zu privaten Adressen ueber Raphtor und fragt vorher nach (Berechtigung "Geraete in deinem Heimnetz")
+if (location.protocol === 'https:') {
+  try {
+    const key = '__rl' + Math.random().toString(36).slice(2, 10);
+    contextBridge.exposeInMainWorld(key, { go: (req) => ipcRenderer.invoke('page-lan', req) });
+    const shim = function (key) {
+      var of = window.fetch, B = window[key]; try { delete window[key]; } catch (e) { /* egal */ }
+      if (!B || !of) return;
+      var priv = function (u) { try { var x = new URL(u, location.href); if (x.protocol !== 'http:') return null; var h = x.hostname; if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(h) || /\.local$/i.test(h) || /^\[(fe80|fc|fd)/i.test(h)) return x; } catch (e) { /* egal */ } return null; };
+      var nf = function () { return new TypeError('Failed to fetch'); };
+      window.fetch = function (input, init) {
+        var url; try { url = typeof input === 'string' ? input : (input && input.url) || String(input); } catch (e) { return of.apply(this, arguments); }
+        var x = priv(url); if (!x) return of.apply(this, arguments);
+        return (async function () {
+          var rq; try { rq = new Request(input, init); } catch (e) { throw nf(); }
+          var method = rq.method.toUpperCase(), body = null;
+          if (method !== 'GET' && method !== 'HEAD') { try { body = await rq.arrayBuffer(); } catch (e) { throw nf(); } }
+          var hs = []; rq.headers.forEach(function (v, k) { hs.push([k, v]); });
+          var r; try { r = await B.go({ url: x.href, method: method, headers: hs, body: body && body.byteLength ? body : null }); } catch (e) { throw nf(); }
+          return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
+        })();
+      };
+    };
+    webFrame.executeJavaScript('(' + shim.toString() + ')(' + JSON.stringify(key) + ');');
+  } catch (e) { /* egal */ }
+}
+
 // ---------------------------------------------------------------- Gewaehlte Kamera/Mikrofon-Quelle (Menue -> Berechtigungen)
 if (/^https?:$/.test(location.protocol)) {
   try {
