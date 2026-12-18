@@ -4,6 +4,21 @@
 const http = require('http');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
+const nodeFs = require('fs'), nodePath = require('path'), nodeOs = require('os');
+// Ohne den Befehl "claude" (z. B. nur die Claude-App installiert): die Verbindung direkt in die Nutzer-Einstellungen von Claude Code eintragen (~/.claude.json, Eintrag mcpServers.raphtor). Nur dieser eine Eintrag wird gesetzt, der Rest der Datei bleibt unveraendert; vorher gibt es eine Sicherung.
+function writeUserMcp(url, token, file) {
+  const f = file || nodePath.join(nodeOs.homedir(), '.claude.json');
+  let j = {}, existed = false;
+  try { const t = nodeFs.readFileSync(f, 'utf8'); existed = true; j = JSON.parse(t.replace(/^\uFEFF/, '')); } catch (e) { if (existed || (e && e.code && e.code !== 'ENOENT')) return { ok: false, why: 'unlesbar' }; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { ok: false, why: 'unlesbar' };
+  try {
+    if (existed) { const bak = f + '.raphtor-sicherung'; if (!nodeFs.existsSync(bak)) nodeFs.copyFileSync(f, bak); }
+    if (!j.mcpServers || typeof j.mcpServers !== 'object' || Array.isArray(j.mcpServers)) j.mcpServers = {};
+    j.mcpServers.raphtor = { type: 'http', url, headers: { Authorization: 'Bearer ' + token } };
+    const tmp = f + '.raphtor-neu'; nodeFs.writeFileSync(tmp, JSON.stringify(j, null, 2), 'utf8'); nodeFs.renameSync(tmp, f);
+    return { ok: true, file: f };
+  } catch (e) { return { ok: false, why: 'schreiben' }; }
+}
 
 const FILE = 'claude-bridge.json'; // bewusst NICHT in settings.json: Sicherung, Import und Sync sollen den Schluessel nie mitnehmen
 const DEFAULT_PORT = 47615;
@@ -407,13 +422,14 @@ function create(d) {
       const r = await exec('claude mcp add --scope user --transport http raphtor ' + url + ' --header "Authorization: Bearer ' + cfg.token + '"');
       if (r.err) {
         const nf = /not recognized|nicht erkannt|nicht gefunden|ENOENT/i.test(r.out + String(r.err.message || ''));
+        if (nf) { const w = writeUserMcp(url, cfg.token); if (w.ok) return { ok: true, message: 'Verbindung in die Claude-Einstellungen eingetragen (der Befehl "claude" fehlt, deshalb direkt).', url, direct: true }; }
         return { ok: false, message: nf ? 'Claude Code wurde nicht gefunden (der Befehl "claude" fehlt). Benutze den Kopier-Befehl unten.' : 'Das Eintragen hat nicht geklappt. Benutze den Kopier-Befehl unten.', detail: r.out.replace(cfg.token, '***').slice(0, 300) };
       }
       return { ok: true, message: 'Verbindung eingetragen.', url };
     },
     async newToken() { cfg.token = crypto.randomBytes(24).toString('hex'); save(); return this.status(); },
-    _test: { rpc, cleanHost, validHost },
+    _test: { rpc, cleanHost, validHost, writeUserMcp },
   };
 }
 
-module.exports = { create };
+module.exports = { create, writeUserMcp };
