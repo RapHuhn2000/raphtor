@@ -1,0 +1,18 @@
+{
+  "id": "watchparty",
+  "type": "pagescript",
+  "name": "Gemeinsam schauen",
+  "version": "1.0.0",
+  "author": "RapHuhn2000",
+  "description": "Videos und Streams zusammen mit Freunden schauen: Knopf am Video (oder Alt+G), Link verschicken, fertig. Pause, Start und Spulen gelten für alle, mit Chat. Jeder lädt das Video selbst, deine Freunde brauchen Raphtor und dieses Add-On.",
+  "minVersion": "0.3.47",
+  "script": "party.js",
+  "permissions": [
+    "clipboard"
+  ],
+  "matches": [
+    "*"
+  ],
+  "help": "help.json",
+  "category": "Komfort"
+}

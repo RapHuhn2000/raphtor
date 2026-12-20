@@ -1,0 +1,9 @@
+{
+  "title": "Gemeinsam schauen",
+  "sections": [
+    { "h": "Party starten", "p": "Öffne ein Video, fahre mit der Maus darüber und klicke auf „Gemeinsam schauen“ (oder drücke Alt+G). Der Link liegt dann in der Zwischenablage. Schick ihn deinen Freunden." },
+    { "h": "Mitmachen", "p": "Raphtor und dieses Add-On installieren, dann den Link in Raphtor öffnen. Mehr ist nicht nötig." },
+    { "h": "Gut zu wissen", "p": "Es wird nur gesteuert, nicht übertragen: Jeder lädt das Video selbst (bei Bezahldiensten braucht jeder ein eigenes Konto). Werbung wird abgewartet, danach holt die Wiedergabe auf. Bei Livestreams werden nur Start und Pause geteilt. Player in eingebetteten Rahmen und Netflix werden nicht unterstützt. Erprobt mit YouTube; andere Seiten mit normalem Videoplayer sollten ebenfalls gehen." },
+    { "h": "Sicherheit", "p": "Die Nachrichten laufen verschlüsselt über kostenlose öffentliche Vermittler (Nostr-Relays). Wer den Link hat, kann mitmachen. Gib ihn nur Leuten, die du dabeihaben willst." }
+  ]
+}

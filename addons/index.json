@@ -518,6 +518,36 @@
    ]
   },
   {
+   "id": "watchparty",
+   "type": "pagescript",
+   "name": "Gemeinsam schauen",
+   "version": "1.0.0",
+   "author": "RapHuhn2000",
+   "description": "Videos und Streams zusammen mit Freunden schauen: Knopf am Video (oder Alt+G), Link verschicken, fertig. Pause, Start und Spulen gelten für alle, mit Chat. Jeder lädt das Video selbst, deine Freunde brauchen Raphtor und dieses Add-On.",
+   "category": "Komfort",
+   "minVersion": "0.3.47",
+   "permissions": [
+    "clipboard"
+   ],
+   "matches": [
+    "*"
+   ],
+   "files": [
+    {
+     "path": "help.json",
+     "sha256": "82417976650aaa5d225cf69db6841501f68504ea72687813841be4d2057d1ed8"
+    },
+    {
+     "path": "manifest.json",
+     "sha256": "1e9536a2bc11530ae5e7de928d4ff3fbb222d8fa1160bfb8e60fa2dcfbbc7cea"
+    },
+    {
+     "path": "party.js",
+     "sha256": "9204ebcafc54f75d3c57823cc0102a925647dc1d07269ef0fb7aeadaa9a43c2a"
+    }
+   ]
+  },
+  {
    "id": "zoom",
    "type": "pagescript",
    "name": "Zoom mit Mausrad",
