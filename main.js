@@ -717,6 +717,12 @@ async function openExternalApp(u, fromUrl) {
   } catch (e) { return false; }
 }
 
+// Neue Claude-Code-Sitzung mit eigenem Ordner (dadurch lokal statt in der Cloud)
+function claudeLink(mode, folder) {
+  if (mode === 'continue') return 'claude://code/continue?session=last&source=desktop_action';
+  return 'claude://code/new?source=desktop_action' + (folder ? '&folder=' + encodeURIComponent(folder) : '');
+}
+
 function createTab(url, activate = true, opts = {}) {
   const id = nextId++;
   const tab = { id, view: null, title: '', url: '', favicon: null, loading: false, pinned: !!opts.pinned, muted: false, audible: false,
@@ -2306,14 +2312,14 @@ function setupIpc() {
         const cm = addons.manifest('claude');
         if ((method === 'claude.connect' || method === 'claude.status') && mf.type === 'newtab' && settings.newtabAddon === id && e.senderFrame === e.sender.mainFrame && cm && cm.type === 'page' && addons.permsOf(cm).includes('claude') && grantedOf('claude').includes('claude')) {
           if (method === 'claude.status') { const s0 = claudeBridge.status(); return { enabled: !!s0.enabled, running: !!s0.running }; }
-          const r0 = await claudeBridge.connect(); if (r0.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(a[0] === 'continue' ? 'claude://code/continue?session=last&source=desktop_action' : 'claude://code/new?source=desktop_action'); r0.opened = true; } catch (er) { r0.opened = false; } }
+          const r0 = await claudeBridge.connect(); if (r0.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(claudeLink(a[0], r0.folder)); r0.opened = true; } catch (er) { r0.opened = false; } }
           return { ok: !!r0.ok, message: r0.message || '', opened: !!r0.opened };
         }
         if (!has('claude') || mf.type !== 'page') throw new Error('Recht fehlt');
         if (method === 'claude.status') return claudeBridge.status();
         if (method === 'claude.newToken') return claudeBridge.newToken();
-        if (method === 'claude.connect') { const r = await claudeBridge.connect(); if (r.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(a[0] === 'continue' ? 'claude://code/continue?session=last&source=desktop_action' : 'claude://code/new?source=desktop_action'); r.opened = true; } catch (er) { r.opened = false; } } return r; }
-        const o = a[0] && typeof a[0] === 'object' ? a[0] : {}; return claudeBridge.set({ enabled: typeof o.enabled === 'boolean' ? o.enabled : undefined, hosts: Array.isArray(o.hosts) ? o.hosts.map(String) : undefined, allow: o.allow && typeof o.allow === 'object' ? o.allow : undefined, rules: typeof o.rules === 'string' ? o.rules : undefined, port: o.port !== undefined ? Number(o.port) : undefined, clearLog: o.clearLog === true });
+        if (method === 'claude.connect') { const r = await claudeBridge.connect(); if (r.ok && !process.env.RAPHTOR_TEST_NO_OPEN) { try { await shell.openExternal(claudeLink(a[0], r.folder)); r.opened = true; } catch (er) { r.opened = false; } } return r; }
+        const o = a[0] && typeof a[0] === 'object' ? a[0] : {}; return claudeBridge.set({ enabled: typeof o.enabled === 'boolean' ? o.enabled : undefined, hosts: Array.isArray(o.hosts) ? o.hosts.map(String) : undefined, allow: o.allow && typeof o.allow === 'object' ? o.allow : undefined, rules: typeof o.rules === 'string' ? o.rules : undefined, browser: typeof o.browser === 'string' ? o.browser : undefined, port: o.port !== undefined ? Number(o.port) : undefined, clearLog: o.clearLog === true });
       }
       case 'zoom.step': {
         if (!has('zoom')) throw new Error('Recht fehlt'); if (e.senderFrame !== e.sender.mainFrame) return false;

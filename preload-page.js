@@ -289,7 +289,7 @@ function makeAddonApi(id) {
     lan: { fetch: (url, opts) => call('lan.fetch', String(url), opts && typeof opts === 'object' ? { method: opts.method, headers: opts.headers, body: opts.body } : undefined) },
     clipboard: { write: (t) => call('clipboard.write', String(t)), image: (u) => call('clipboard.image', String(u)) },
     design: { get: () => call('design.get'), apply: (d) => call('design.apply', d), clear: (id) => call('design.clear', id) },
-    claude: { status: () => call('claude.status'), set: (o) => call('claude.set', o && typeof o === 'object' ? { enabled: o.enabled, hosts: o.hosts, allow: o.allow, rules: o.rules, port: o.port, clearLog: o.clearLog } : {}), newToken: () => call('claude.newToken'), connect: (mode) => call('claude.connect', mode === 'continue' ? 'continue' : 'new') },
+    claude: { status: () => call('claude.status'), set: (o) => call('claude.set', o && typeof o === 'object' ? { enabled: o.enabled, hosts: o.hosts, allow: o.allow, rules: o.rules, browser: o.browser, port: o.port, clearLog: o.clearLog } : {}), newToken: () => call('claude.newToken'), connect: (mode) => call('claude.connect', mode === 'continue' ? 'continue' : 'new') },
     zoom: { step: (d) => call('zoom.step', Number(d) || 0) },
     capture: { page: () => call('capture.page') },
   };

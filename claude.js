@@ -20,6 +20,40 @@ function writeUserMcp(url, token, file) {
   } catch (e) { return { ok: false, why: 'schreiben' }; }
 }
 
+// Eigener Arbeitsordner fuer Claude Code: die App oeffnet ihn als lokale Sitzung. Die Regeln darin gelten nur fuer Sitzungen in diesem Ordner.
+const BROWSERS = ['raphtor', 'chrome', 'auto'];
+const MARK = '<!-- von Raphtor angelegt: wird beim naechsten Verbinden neu geschrieben; diese Zeile loeschen, um eigene Aenderungen zu behalten -->';
+const OTHER_BROWSERS = ['mcp__claude-in-chrome', 'mcp__Claude_Browser'];
+function prepareFolder(browser, home, appData) {
+  try {
+    const h = home || nodeOs.homedir(), dir = nodePath.join(h, 'Raphtor-Claude'), dot = nodePath.join(dir, '.claude');
+    nodeFs.mkdirSync(dot, { recursive: true });
+    // Regeln: andere Browser sperren (nur bei "raphtor"), Raphtor-Daten samt Tresor nie lesen oder aendern
+    const data = nodePath.join(appData || process.env.APPDATA || nodePath.join(h, 'AppData', 'Roaming'), 'Raphtor');
+    const posix = '//' + data.replace(/\\/g, '/').replace(/^([A-Za-z]):/, (m, d) => d.toLowerCase()).replace(/^\/+/, '');
+    const guard = ['Read(' + posix + '/**)', 'Edit(' + posix + '/**)'];
+    const file = nodePath.join(dot, 'settings.json');
+    let j = {}, broken = false;
+    try { j = JSON.parse(nodeFs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); } catch (e) { if (e && e.code !== 'ENOENT') broken = true; }
+    if (!j || typeof j !== 'object' || Array.isArray(j)) broken = true;
+    if (!broken) {
+      const p = j.permissions && typeof j.permissions === 'object' ? j.permissions : {};
+      const keep = (Array.isArray(p.deny) ? p.deny : []).filter((x) => !guard.includes(x) && !OTHER_BROWSERS.includes(x));
+      p.deny = keep.concat(guard, browser === 'raphtor' ? OTHER_BROWSERS : []);
+      j.permissions = p;
+      nodeFs.writeFileSync(file, JSON.stringify(j, null, 2), 'utf8');
+    }
+    const md = nodePath.join(dir, 'CLAUDE.md');
+    let old = null; try { old = nodeFs.readFileSync(md, 'utf8'); } catch (e) { /* noch keine */ }
+    if (old === null || old.startsWith(MARK)) {
+      const line = browser === 'raphtor' ? 'Bediene Webseiten ausschliesslich mit den Werkzeugen des MCP-Servers "raphtor" (Raphtor-Browser). Benutze weder Claude in Chrome noch einen eingebauten Browser.'
+        : browser === 'chrome' ? 'Bediene Webseiten mit Claude in Chrome.' : 'Waehle den Browser selbst.';
+      nodeFs.writeFileSync(md, MARK + '\n# Arbeiten mit dem Browser\n\n' + line + '\n\nAntworte auf Deutsch. Lies oder aendere nie Passwoerter oder die Daten des Browsers.\n', 'utf8');
+    }
+    return dir;
+  } catch (e) { return ''; }
+}
+
 const FILE = 'claude-bridge.json'; // bewusst NICHT in settings.json: Sicherung, Import und Sync sollen den Schluessel nie mitnehmen
 const DEFAULT_PORT = 47615;
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
@@ -106,9 +140,9 @@ const FORM_JS = (ref, value) => `(() => { const e = (window.__rcRefs || [])[${Nu
 
 function create(d) {
   const home = d.home || null; // { read(), write(cfg) }: Schalter der Startseite (nie Adresse oder Token weitergeben)
-  let cfg = { enabled: false, token: '', port: DEFAULT_PORT, hosts: [], allow: {}, rules: '' };
+  let cfg = { enabled: false, token: '', port: DEFAULT_PORT, hosts: [], allow: {}, rules: '', browser: 'raphtor' };
   let server = null, port = 0; const log = [];
-  const load = () => { const c = d.store.read(FILE, null); if (c && typeof c === 'object') cfg = { ...cfg, ...c }; if (!cfg.token) { cfg.token = crypto.randomBytes(24).toString('hex'); save(); } if (!Array.isArray(cfg.hosts)) cfg.hosts = []; if (!cfg.allow || typeof cfg.allow !== 'object') cfg.allow = {}; if (typeof cfg.rules !== 'string') cfg.rules = ''; };
+  const load = () => { const c = d.store.read(FILE, null); if (c && typeof c === 'object') cfg = { ...cfg, ...c }; if (!cfg.token) { cfg.token = crypto.randomBytes(24).toString('hex'); save(); } if (!Array.isArray(cfg.hosts)) cfg.hosts = []; if (!cfg.allow || typeof cfg.allow !== 'object') cfg.allow = {}; if (typeof cfg.rules !== 'string') cfg.rules = ''; if (!BROWSERS.includes(cfg.browser)) cfg.browser = 'raphtor'; };
   const save = () => d.store.write(FILE, cfg);
   const note = (tool, host, extra) => { log.push({ t: Date.now(), tool, host: host || '', extra: extra || '' }); if (log.length > 200) log.shift(); };
 
@@ -350,7 +384,7 @@ function create(d) {
     const err = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
     if (m.method === 'initialize') {
       const want = m.params && m.params.protocolVersion;
-      return ok({ protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'raphtor', version: d.version }, instructions: BASE_RULES + (cfg.rules ? ' Zusaetzliche Regeln des Nutzers: ' + cfg.rules : '') });
+      return ok({ protocolVersion: VERSIONS.includes(want) ? want : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'raphtor', version: d.version }, instructions: BASE_RULES + (cfg.browser === 'raphtor' ? ' Der Nutzer will, dass du Webseiten nur mit diesen raphtor-Werkzeugen bedienst, nicht mit Claude in Chrome oder einem anderen Browser.' : '') + (cfg.rules ? ' Zusaetzliche Regeln des Nutzers: ' + cfg.rules : '') });
     }
     if (m.method === 'ping') return ok({});
     if (m.method === 'tools/list') return ok({ tools: TOOLS.filter((t) => toolOn(t.name)) });
@@ -398,12 +432,13 @@ function create(d) {
   return {
     load, start, stop,
     running: () => !!server,
-    status: () => ({ enabled: !!cfg.enabled, running: !!server, port, url: server ? 'http://127.0.0.1:' + port + '/mcp' : '', token: cfg.token, hosts: cfg.hosts.slice(), allow: { tabs: cfg.allow.tabs !== false, input: cfg.allow.input !== false, shots: cfg.allow.shots !== false, upload: cfg.allow.upload !== false, js: cfg.allow.js !== false, dev: cfg.allow.dev !== false, home: cfg.allow.home !== false }, rules: cfg.rules, baseRules: BASE_RULES, portSetting: Number(cfg.port) || DEFAULT_PORT, defaultPort: DEFAULT_PORT, log: log.slice().reverse(), private: !!d.isPrivate }),
+    status: () => ({ enabled: !!cfg.enabled, running: !!server, port, url: server ? 'http://127.0.0.1:' + port + '/mcp' : '', token: cfg.token, hosts: cfg.hosts.slice(), allow: { tabs: cfg.allow.tabs !== false, input: cfg.allow.input !== false, shots: cfg.allow.shots !== false, upload: cfg.allow.upload !== false, js: cfg.allow.js !== false, dev: cfg.allow.dev !== false, home: cfg.allow.home !== false }, rules: cfg.rules, baseRules: BASE_RULES, portSetting: Number(cfg.port) || DEFAULT_PORT, defaultPort: DEFAULT_PORT, log: log.slice().reverse(), private: !!d.isPrivate, browser: cfg.browser }),
     async set(o) {
       if (o && Array.isArray(o.hosts)) cfg.hosts = [...new Set(o.hosts.map(cleanHost).filter(validHost))].slice(0, 50);
       if (o && typeof o.enabled === 'boolean') cfg.enabled = o.enabled;
       if (o && o.allow && typeof o.allow === 'object') for (const k of ['tabs', 'input', 'shots', 'upload', 'js', 'dev', 'home']) if (typeof o.allow[k] === 'boolean') cfg.allow[k] = o.allow[k];
       if (o && typeof o.rules === 'string') cfg.rules = o.rules.replace(/[\r\n]+/g, ' ').slice(0, 1000);
+      if (o && BROWSERS.includes(o.browser) && o.browser !== cfg.browser) { cfg.browser = o.browser; if (nodeFs.existsSync(nodePath.join(nodeOs.homedir(), 'Raphtor-Claude'))) prepareFolder(cfg.browser); }
       let restart = false;
       if (o && o.port !== undefined) { const p = Math.round(Number(o.port)); if (p >= 1024 && p <= 65535 && p !== cfg.port) { cfg.port = p; restart = true; } }
       if (o && o.clearLog) log.length = 0;
@@ -412,6 +447,9 @@ function create(d) {
     },
     // Traegt die Verbindung still in Claude Code ein (fester Befehl, keine freien Eingaben)
     async connect() {
+      const r0 = await this.register(); if (r0.ok) r0.folder = prepareFolder(cfg.browser); return r0;
+    },
+    async register() {
       cfg.enabled = true; save(); await start();
       if (!server) return { ok: false, message: 'Die Verbindung konnte nicht gestartet werden.' };
       const url = 'http://127.0.0.1:' + port + '/mcp';
@@ -428,8 +466,8 @@ function create(d) {
       return { ok: true, message: 'Verbindung eingetragen.', url };
     },
     async newToken() { cfg.token = crypto.randomBytes(24).toString('hex'); save(); return this.status(); },
-    _test: { rpc, cleanHost, validHost, writeUserMcp },
+    _test: { rpc, cleanHost, validHost, writeUserMcp, prepareFolder },
   };
 }
 
-module.exports = { create, writeUserMcp };
+module.exports = { create, writeUserMcp, prepareFolder };
