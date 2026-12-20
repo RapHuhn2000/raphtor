@@ -24,6 +24,7 @@
       var b = document.createElement('button'); b.type = 'button'; b.textContent = '×'; b.title = 'Entfernen'; b.addEventListener('click', function () { var p = parseRules(st.rules); push({ hosts: st.hosts.filter(function (x) { return x !== h; }), rules: composeRules(p.free, p.al.filter(function (x) { return hostOfUrl(x.url) !== h; })) }); });
       r.appendChild(s); r.appendChild(b); hs.appendChild(r);
     });
+    $('brow').hidden = $('browhint').hidden = !st.browser; if (st.browser && document.activeElement !== $('browser')) $('browser').value = st.browser;
     var ok1 = st.running, ok2 = st.hosts.length > 0, ok3 = st.log.length > 0; 
     mark('s1', ok1); mark('s2', ok2); mark('s3', ok3);
     $('portwarn').hidden = !(st.running && st.port !== st.portSetting);
@@ -63,6 +64,7 @@
     $('connect').disabled = !!(st && st.private); $('cont').disabled = false;
   }
   $('connect').addEventListener('click', function () { connect('new'); }); $('cont').addEventListener('click', function () { connect('continue'); });
+  $('browser').addEventListener('change', function () { push({ browser: $('browser').value }); });
   $('show').addEventListener('click', function () { shown = !shown; render(); });
   $('copycmd').addEventListener('click', async function () { try { await raphtor.clipboard.write(cmd()); $('cmsg').textContent = 'Kopiert. Öffne PowerShell, füge ein (Strg+V) und drück Enter. Claude Code startet danach von selbst.'; } catch (e) { $('cmsg').textContent = 'Kopieren hat nicht geklappt.'; } });
   $('newtok').addEventListener('click', async function () { try { st = await raphtor.claude.newToken(); render(); $('cmsg').textContent = 'Neuer Schlüssel. Der alte ist ungültig. Kopiere den Befehl in Schritt 3 neu und führe ihn noch einmal aus.'; } catch (e) { $('cmsg').textContent = 'Das hat nicht geklappt.'; } });

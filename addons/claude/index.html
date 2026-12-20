@@ -10,6 +10,8 @@
     <div class="step" id="s1"><span class="num">1</span><div class="body">
       <b>Claude öffnen und verbinden</b>
       <p class="muted">Ein Klick: Raphtor schaltet alles ein, trägt die Verbindung in Claude Code ein und öffnet Claude mit einer neuen Sitzung.</p>
+      <div class="row" id="brow" hidden><label for="browser">Browser für Claude</label><select id="browser"><option value="raphtor">Nur Raphtor (empfohlen)</option><option value="chrome">Claude in Chrome</option><option value="auto">Claude entscheidet</option></select></div>
+      <p class="muted small" id="browhint" hidden>Claude startet lokal auf diesem PC im Ordner „Raphtor-Claude“ (nicht in der Cloud). Die App fragt beim Öffnen, ob sie dem Ordner vertrauen darf. Die Wahl gilt für neue Sitzungen.</p>
       <div class="row"><button id="connect" class="primary big" type="button">Claude öffnen und verbinden</button><button id="cont" type="button">Letzte Sitzung fortsetzen</button></div>
       <p id="cmsg" class="muted"></p>
       <p id="portwarn" class="warn" hidden>Der Standard-Port war belegt, die Verbindung läuft auf einem anderen. Klick noch einmal auf „Claude öffnen und verbinden“.</p>

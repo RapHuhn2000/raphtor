@@ -2,7 +2,7 @@
   "id": "claude",
   "type": "page",
   "name": "Claude-Verbindung",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "author": "RapHuhn2000",
   "description": "Lass Claude für dich im Browser arbeiten, zum Beispiel in Home Assistant. Ein Klick verbindet alles und öffnet Claude. Standardmäßig aus, deine Passwörter bleiben immer gesperrt.",
   "page": "index.html",
@@ -11,5 +11,5 @@
     "claude",
     "clipboard"
   ],
-  "minVersion": "0.3.39"
+  "minVersion": "0.3.47"
 }
