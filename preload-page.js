@@ -453,7 +453,8 @@ if (isWeb) whenRoot(() => {
       d.onmousedown = (e) => { e.preventDefault(); fn(); };
       box.appendChild(d);
     };
-    if (r.state === 'locked') row('🔑 Tresor entsperren …', () => { hideBubble(); ipcRenderer.invoke('pw:open'); });
+    if (r.state === 'blocked') row('🔒 Claude benutzt diese Seite gerade. Kurz warten oder neu laden.', () => { dismissed.add(field); hideBubble(); });
+    else if (r.state === 'locked') row('🔑 Tresor entsperren …', () => { hideBubble(); ipcRenderer.invoke('pw:open'); });
     else r.items.forEach((it) => row('🔑 ' + (it.user || '(ohne Benutzername)'), async () => {
       hideBubble();
       const c = await ipcRenderer.invoke('pw:cred', it.id);

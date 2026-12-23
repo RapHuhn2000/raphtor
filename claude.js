@@ -167,11 +167,35 @@ function create(d) {
     if (await p) { if (!allowed(host)) { cfg.hosts.push(host); save(); } note('freigegeben', host, 'vom Nutzer erlaubt'); refused.delete(host); return; }
     refused.set(host, Date.now()); throw new Error('Der Nutzer hat ' + host + ' nicht erlaubt (abgelehnt oder keine Antwort). ' + notAllowedMsg(host));
   }
+  // Passwort-Safe und Claude kommen sich nie ins Gehege:
+  // - auf einem Tab, den Claude gerade bedient (30 s) oder auf dem Claude ein Skript ausgefuehrt hat (bis zum naechsten Seitenwechsel), fuellt der Safe nichts aus
+  // - hat der Safe auf einem Tab ausgefuellt und das Passwort steht noch in einem Feld, fasst Claude diesen Tab nicht an
+  const touched = new WeakMap(), filled = new WeakMap(), watched = new WeakSet();
+  function track(wc) {
+    if (watched.has(wc)) return; watched.add(wc);
+    wc.on('did-navigate', () => { const t = touched.get(wc); if (t) t.js = false; filled.delete(wc); });
+  }
+  function mark(wc, js) { track(wc); const t = touched.get(wc) || { at: 0, js: false }; t.at = Date.now(); if (js) t.js = true; touched.set(wc, t); }
+  // Fenster, die ein Tab selbst oeffnet, haengen ueber window.opener zusammen und koennen sich gegenseitig lesen: sie zaehlen als eine Gruppe
+  const family = new WeakMap();
+  const kin = (wc) => [...(family.get(wc) || [wc])].filter((x) => x && !x.isDestroyed());
+  function link(child, opener) { if (!child || !opener || child === opener) return; const g = new Set([...kin(opener), ...kin(child)]); for (const x of g) family.set(x, g); }
+  const blocksFill = (wc) => !!(server && wc && kin(wc).some((x) => { const t = touched.get(x); return t && (t.js || Date.now() - t.at < 30000); }));
+  function markFilled(wc) { track(wc); filled.set(wc, Date.now()); }
+  const PW_THERE = '(() => {' + DEEP + " return __all('input').some((x) => x.value && (x.type === 'password' || (x.type === 'text' && /pass|pwd|kennwort/i.test([x.name, x.id, x.autocomplete].join(' '))))); })()";
   async function guard(t) { // jeder Zugriff: nur http(s) und nur freigegebene Seiten
     const wc = d.wcOf(t); const url = wc ? wc.getURL() : t.url; const host = hostOf(url);
     if (!host) throw new Error('Diese Seite ist gesperrt (interne Seite oder keine Webseite).');
     await ensureAllowed(host);
     if (!wc) throw new Error('Der Tab ist eingeschlafen. Mit open_tab oder navigate neu laden.');
+    for (const x of kin(wc)) {
+      if (!filled.has(x)) continue;
+      // 130 s lang immer sperren (bei der Anmeldung in zwei Schritten kommt das Passwort erst noch), danach solange es im Feld steht
+      const there = Date.now() - filled.get(x) <= 130000 || await x.executeJavaScript(PW_THERE, false).catch(() => true);
+      if (there) throw new Error('Hier hat der Passwort-Safe gerade etwas ausgefuellt. Du darfst diesen Tab erst wieder bedienen, wenn der Nutzer sich angemeldet (oder die Seite neu geladen) hat. Bitte ihn darum.');
+      filled.delete(x);
+    }
+    mark(wc, false);
     return { wc, host };
   }
   const run = (wc, js) => wc.executeJavaScript(js, false);
@@ -362,6 +386,7 @@ function create(d) {
         return text(l.slice(-Math.max(1, Math.min(200, Number(a.limit) || 50))));
       }
       case 'javascript': {
+        { const x = d.wcOf(tabOf(a.tabId)); if (x) mark(x, true); }
         const { wc, host } = await guard(tabOf(a.tabId)); const code = String(a.code || '').slice(0, 20000); note(name, host, code.length + ' Zeichen'); await badge(wc);
         const wrapped = '(async () => { try { const __r = await (async () => { ' + (/^\s*(return\b|const\b|let\b|var\b|if\b|for\b|while\b|try\b|function\b|await\b|\{)/.test(code) || code.includes(';') || code.includes('\n') ? code : 'return (' + code + ')') + ' })(); let __s; try { __s = JSON.stringify(__r === undefined ? null : __r); } catch (e) { __s = String(__r); } return { ok: true, v: (__s || "null").slice(0, 20000) }; } catch (e) { return { err: String(e && e.message || e) }; } })()';
         const r = await run(wc, wrapped); if (r.err) throw new Error('Skriptfehler: ' + r.err);
@@ -430,7 +455,7 @@ function create(d) {
   function stop() { const s = server; server = null; port = 0; if (s) { try { s.close(); s.closeAllConnections(); } catch (e) { /* egal */ } } }
 
   return {
-    load, start, stop,
+    load, start, stop, blocksFill, markFilled, link,
     running: () => !!server,
     status: () => ({ enabled: !!cfg.enabled, running: !!server, port, url: server ? 'http://127.0.0.1:' + port + '/mcp' : '', token: cfg.token, hosts: cfg.hosts.slice(), allow: { tabs: cfg.allow.tabs !== false, input: cfg.allow.input !== false, shots: cfg.allow.shots !== false, upload: cfg.allow.upload !== false, js: cfg.allow.js !== false, dev: cfg.allow.dev !== false, home: cfg.allow.home !== false }, rules: cfg.rules, baseRules: BASE_RULES, portSetting: Number(cfg.port) || DEFAULT_PORT, defaultPort: DEFAULT_PORT, log: log.slice().reverse(), private: !!d.isPrivate, browser: cfg.browser }),
     async set(o) {

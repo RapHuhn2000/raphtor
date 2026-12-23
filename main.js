@@ -497,6 +497,7 @@ function createView(tab, given) {
     return { action: 'allow', createWindow: (options) => {
       useCtx(tab.ctx);
       const view = new WebContentsView(options.webContents ? { webContents: options.webContents } : { webPreferences: viewPrefs() });
+      claudeBridge.link(view.webContents, wc); // der Passwort-Safe behandelt beide wie einen Tab
       createTab(u, front, { view });
       return view.webContents;
     } };
@@ -2049,19 +2050,19 @@ function setupVaultIpc() {
 
   // Autofill: Passwoerter gehen nur an die Webseite, deren Adresse zum Eintrag passt
   ipcMain.handle('pw:query', (e) => {
-    if (claudeBridge.running()) return { state: 'none' }; // solange Claude verbunden ist, ruht das Autofill
     const host = frameHost(e);
     if (!host || !vault.exists()) return { state: 'none' };
+    if (claudeBridge.blocksFill(e.sender)) return { state: 'blocked' }; // Claude bedient gerade diesen Tab
     if (!vault.isUnlocked()) return { state: 'locked' };
     pmTouch();
     const items = vault.findForHost(host);
     return items.length ? { state: 'ok', items } : { state: 'none' };
   });
-  ipcMain.handle('pw:cred', (e, id) => { if (claudeBridge.running() || !vault.isUnlocked()) return null; pmTouch(); return vault.getCred(String(id), frameHost(e)); });
+  ipcMain.handle('pw:cred', (e, id) => { if (claudeBridge.blocksFill(e.sender) || !vault.isUnlocked()) return null; pmTouch(); const c = vault.getCred(String(id), frameHost(e)); if (c) claudeBridge.markFilled(e.sender); return c; });
   ipcMain.handle('page-lan', (e, req) => pageLanFetch(e, req));
   ipcMain.handle('pw:open', () => { openPasswordManager(); return true; });
   ipcMain.on('pw:capture', async (e, d) => {
-    if (claudeBridge.running()) return;
+    if (claudeBridge.blocksFill(e.sender)) return;
     const host = frameHost(e);
     if (!host || !d || typeof d.pass !== 'string' || !d.pass || d.pass.length > 500 || pwPrompting) return;
     const user = String(d.user || '').slice(0, 200);
